@@ -2,11 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck } from "lucide-react";
+import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import LogoFormaHome from "@/components/LogoFormaHome";
+import { SessaoProvider, useSessao } from "@/lib/sessao";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
@@ -20,12 +21,15 @@ const NAV = [
   { to: "/contabilidade", label: "Contabilidade", icon: BookOpenCheck, id: "contabilidade" },
   { to: "/fiscal", label: "Fiscal", icon: FileText, id: "fiscal" },
 ];
+const NAV_ADMIN = [{ to: "/usuarios", label: "Usuários", icon: Users, id: "usuarios" }];
 
 function NavItems({ onClick, compacto = false }) {
   const pathname = usePathname();
+  const { usuario } = useSessao();
+  const itens = usuario?.papel === "admin" ? [...NAV, ...NAV_ADMIN] : NAV;
   return (
     <nav className="flex flex-col gap-0.5">
-      {NAV.map(({ to, label, icon: Icon, id }) => {
+      {itens.map(({ to, label, icon: Icon, id }) => {
         const ativo = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
         return (
           <Link
@@ -59,7 +63,34 @@ const Brand = ({ compacto = false }) => (
   </div>
 );
 
+/** Usuário logado e botão de sair, no pé do menu. */
+function Conta({ compacto = false }) {
+  const { usuario, sair } = useSessao();
+  if (!usuario) return null;
+  const ini = usuario.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+  return (
+    <div className={`flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start" : ""}`}>
+      <span className="grid place-items-center h-9 w-9 shrink-0 rounded-full bg-lateral-ativo text-xs font-bold text-white" title={usuario.nome}>{ini}</span>
+      <div className={`min-w-0 flex-1 ${compacto ? "hidden xl:block" : ""}`}>
+        <div className="text-sm font-semibold text-white truncate">{usuario.nome}</div>
+        <div className="text-xs text-lateral-texto truncate">{usuario.papel === "admin" ? "Administrador" : usuario.email}</div>
+      </div>
+      <button type="button" onClick={sair} title="Sair" aria-label="Sair do sistema" data-testid="sair"
+        className={`grid place-items-center h-9 w-9 shrink-0 rounded-lg text-lateral-texto hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? "hidden xl:grid" : ""}`}>
+        <LogOut className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 export default function Shell({ children }) {
+  const pathname = usePathname();
+  // a tela de login ocupa a página inteira, sem menu
+  if (pathname === "/login") return <><Toaster richColors position="top-right" />{children}</>;
+  return <SessaoProvider><Moldura>{children}</Moldura></SessaoProvider>;
+}
+
+function Moldura({ children }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="min-h-screen flex">
@@ -67,7 +98,7 @@ export default function Shell({ children }) {
       <aside className="hidden md:flex w-[68px] xl:w-60 shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 xl:p-4 sticky top-0 h-screen">
         <Brand compacto />
         <NavItems compacto />
-        <div className="mt-auto px-3 pt-4 border-t border-lateral-borda text-xs text-lateral-texto/70 hidden xl:block">Sistema local · Forma Home</div>
+        <div className="mt-auto pt-4 border-t border-lateral-borda xl:px-1"><Conta compacto /></div>
       </aside>
       <div className="flex-1 min-w-0">
         <header className="md:hidden flex items-center justify-between bg-lateral text-white px-4 h-14 sticky top-0 z-30">
@@ -79,6 +110,7 @@ export default function Shell({ children }) {
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <Brand />
               <NavItems onClick={() => setOpen(false)} />
+              <div className="mt-6 pt-4 border-t border-lateral-borda"><Conta /></div>
             </SheetContent>
           </Sheet>
           <span className="inline-flex items-center gap-2 font-semibold text-sm"><LogoFormaHome className="h-7 w-7" traco={1} />Gestão Forma Home</span>

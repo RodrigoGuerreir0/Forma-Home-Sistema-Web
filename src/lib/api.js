@@ -4,6 +4,19 @@ import axios from "axios";
 // O Next.js repassa /api para a API NestJS (veja next.config.mjs)
 const API = "/api";
 
+// Sessão vencida ou sem login: qualquer chamada que volte 401 leva para a tela de login.
+if (typeof window !== "undefined" && !window.__fhInterceptor) {
+  window.__fhInterceptor = true;
+  axios.interceptors.response.use(undefined, (e) => {
+    const url = e?.config?.url || "";
+    if (e?.response?.status === 401 && !url.includes("/auth/login") && window.location.pathname !== "/login") {
+      const volta = window.location.pathname + window.location.search;
+      window.location.href = `/login?volta=${encodeURIComponent(volta)}`;
+    }
+    return Promise.reject(e);
+  });
+}
+
 export function useApi() {
   return useCallback(async (method, path, data, params, config) => {
     const res = await axios({ method, url: `${API}${path}`, data, params, ...config });
