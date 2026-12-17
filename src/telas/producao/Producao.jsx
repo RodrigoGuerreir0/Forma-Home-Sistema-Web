@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 
 // Abas da Produção (estoque de vasos impressos, separado do estoque de insumos)
 const ABAS = [
+  ["impressoras", "Impressoras"],
   ["estoque", "Estoque de vasos"],
   ["lancar", "Lançar produção"],
   ["baixa", "Baixa de vasos"],

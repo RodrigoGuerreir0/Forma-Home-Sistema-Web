@@ -83,14 +83,51 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
   );
 }
 
+/** Regras "arquivo de impressão -> modelo", criadas ao confirmar uma impressão com "Lembrar" no painel de impressoras. */
+function RegrasImpressao() {
+  const api = useApi();
+  const { data: regras, reload } = useResource("/producao/regras-impressao");
+  if (!regras) return null;
+  const apagar = async (r) => {
+    try { await api("post", `/producao/regras-impressao/${r.id}/apagar`); toast.success("Regra apagada: as próximas impressões deste arquivo vão pedir confirmação"); reload(); }
+    catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card className="shadow-none min-w-0" data-testid="regras-impressao">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Arquivos de impressão lembrados</CardTitle>
+        <p className="text-xs text-neutro-500">Impressões destes arquivos entram na produção sozinhas. Para criar, marque “Lembrar” ao confirmar uma impressão na aba Impressoras.</p>
+      </CardHeader>
+      <CardContent>
+        {!regras.length ? <p className="text-sm text-neutro-500">Nenhum arquivo lembrado ainda.</p> : (
+          <ul className="divide-y">
+            {regras.map((r) => (
+              <li key={r.id} className="py-2 flex items-center gap-2 text-sm">
+                <span className="flex-1 min-w-0 truncate" title={r.titulo}>{r.titulo}</span>
+                <span className="text-neutro-500 truncate max-w-[45%]">{r.quantidade}× {r.modelo} · {r.cor || "cor do filamento"}</span>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400 hover:text-red-600 shrink-0" title="Apagar regra" onClick={() => apagar(r)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Cadastros() {
   const { data, reload } = useResource("/producao/cadastros");
   if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Lista titulo="Modelos" tabela="modelos" itens={data.modelos} campoAtivo="ativo" reload={reload} ajuda="Ex.: Barril, Cilindro, Cone." />
-      <Lista titulo="Cores" tabela="cores" itens={data.cores} campoAtivo="ativo" comCor reload={reload} ajuda="Escolha também a cor da bolinha, para achar rápido." />
-      <Lista titulo="Impressoras" tabela="impressoras" itens={data.impressoras} campoAtivo="ativa" reload={reload} ajuda="Já vêm 18 cadastradas. Renomeie como quiser." />
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Lista titulo="Modelos" tabela="modelos" itens={data.modelos} campoAtivo="ativo" reload={reload} ajuda="Ex.: Barril, Cilindro, Cone." />
+        <Lista titulo="Cores" tabela="cores" itens={data.cores} campoAtivo="ativo" comCor reload={reload} ajuda="Escolha também a cor da bolinha, para achar rápido." />
+        <Lista titulo="Impressoras" tabela="impressoras" itens={data.impressoras} campoAtivo="ativa" reload={reload} ajuda="Já vêm 18 cadastradas. Renomeie como quiser." />
+      </div>
+      <RegrasImpressao />
     </div>
   );
 }
