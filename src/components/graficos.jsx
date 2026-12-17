@@ -3,13 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 // Cores (paleta validada para daltonismo): papel de cada cor é fixo em todo o Dashboard
 export const COR = {
-  saldo: "#257de0", // azul
-  entradas: "#00b894", // água
-  saidas: "#f47230", // laranja
-  negativo: "#ec4647", // vermelho (só para valor negativo)
-  grade: "#e5e7eb",
-  eixo: "#6b7280",
-  texto: "#111827",
+  saldo: "#2B4ACB", // cobalto
+  entradas: "#1F9D74", // verde
+  saidas: "#E07B3F", // laranja argila
+  negativo: "#C42B3A", // vermelho (só para valor negativo)
+  grade: "#E7E4DD",
+  eixo: "#5F6470",
+  texto: "#16181D",
 };
 
 const brlFmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -91,7 +91,7 @@ export function GraficoArea({ pontos, cor = COR.saldo, altura = 220, rotulo = "S
         </defs>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#9ca3af" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
+            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#94979F" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
             <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill={COR.eixo}>{brlCurto(t)}</text>
           </g>
         ))}
@@ -102,14 +102,14 @@ export function GraficoArea({ pontos, cor = COR.saldo, altura = 220, rotulo = "S
         <path d={linha} fill="none" stroke={cor} strokeWidth="2" strokeLinejoin="round" />
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={m.t + ih} stroke="#9ca3af" />
+            <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={m.t + ih} stroke="#94979F" />
             <circle cx={x(hover)} cy={y(pontos[hover].saldo)} r="4.5" fill={cor} stroke="#fff" strokeWidth="2" />
           </g>
         )}
       </svg>
       {hover !== null && (
         <Tooltip x={x(hover)} y={y(pontos[hover].saldo)} largura={w}>
-          <div className="text-slate-500">{diaMes(pontos[hover].data)}/{pontos[hover].data.slice(0, 4)}</div>
+          <div className="text-neutro-500">{diaMes(pontos[hover].data)}/{pontos[hover].data.slice(0, 4)}</div>
           <div className="font-semibold tnum" style={{ color: pontos[hover].saldo < 0 ? COR.negativo : COR.texto }}>{rotulo}: {brlC(pontos[hover].saldo)}</div>
         </Tooltip>
       )}
@@ -129,12 +129,17 @@ export function GraficoFluxo({ meses, altura = 240, testid, rotulos = ["Entradas
   const y = (v) => m.t + ih - (v / hi) * ih;
   const grupo = iw / meses.length;
   const barra = Math.min(28, (grupo - 16) / 2);
+  // em telas estreitas o rótulo de resultado vira "7,3k" para não encostar no vizinho
+  const estreito = grupo < 64;
+  const passo = grupo < 34 ? 2 : 1; // abaixo disso, um mês sim outro não (o detalhe fica no tooltip)
+  const mostra = (i) => (meses.length - 1 - i) % passo === 0;
+  const rotRes = (v) => (estreito ? brlCurto(v).replace("R$ ", "").replace(" mil", "k").replace(" mi", "M") : brlCurto(v));
   return (
     <div ref={ref} className="relative w-full" data-testid={testid}>
       <svg width={w} height={altura} role="img" aria-label="Fluxo de caixa por mês">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#9ca3af" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
+            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#94979F" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
             <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill={COR.eixo}>{brlCurto(t)}</text>
           </g>
         ))}
@@ -146,13 +151,13 @@ export function GraficoFluxo({ meses, altura = 240, testid, rotulos = ["Entradas
           };
           return (
             <g key={x.mes} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={m.l + grupo * i} y={m.t} width={grupo} height={ih} fill={hover === i ? "#f3f4f6" : "transparent"} />
+              <rect x={m.l + grupo * i} y={m.t} width={grupo} height={ih} fill={hover === i ? "#EDEBE5" : "transparent"} />
               {x.entradas > 0 && bar(x.entradas, -barra - 1, COR.entradas)}
               {x.saidas > 0 && bar(x.saidas, 1, COR.saidas)}
-              <text x={cx} y={altura - 26} textAnchor="middle" fontSize="11" fill={COR.eixo}>{nomeMes(x.mes)}</text>
-              <text x={cx} y={altura - 10} textAnchor="middle" fontSize="11" fontWeight="600" fill={x.resultado < 0 ? COR.negativo : COR.texto}>
-                {x.entradas || x.saidas ? brlCurto(x.resultado) : "—"}
-              </text>
+              {mostra(i) && <text x={cx} y={altura - 26} textAnchor="middle" fontSize="11" fill={COR.eixo}>{nomeMes(x.mes)}</text>}
+              {mostra(i) && <text x={cx} y={altura - 10} textAnchor="middle" fontSize={estreito ? 10 : 11} fontWeight="600" fill={x.resultado < 0 ? COR.negativo : COR.texto}>
+                {x.entradas || x.saidas ? rotRes(x.resultado) : "—"}
+              </text>}
             </g>
           );
         })}
@@ -173,7 +178,7 @@ export function GraficoFluxo({ meses, altura = 240, testid, rotulos = ["Entradas
 export function BarrasHorizontais({ itens, cor = COR.saldo, testid, vazio = "Sem dados.", fmt = brlC }) {
   const max = Math.max(1, ...itens.map((i) => Math.abs(i.valor)));
   const temNeg = itens.some((i) => i.valor < 0);
-  if (!itens.length) return <p className="text-sm text-slate-500 py-6 text-center">{vazio}</p>;
+  if (!itens.length) return <p className="text-sm text-neutro-500 py-6 text-center">{vazio}</p>;
   return (
     <div className="space-y-2.5" data-testid={testid}>
       {itens.map((i) => {
@@ -182,11 +187,11 @@ export function BarrasHorizontais({ itens, cor = COR.saldo, testid, vazio = "Sem
         return (
           <div key={i.nome} title={`${i.nome}: ${fmt(i.valor)}`}>
             <div className="flex justify-between gap-2 text-xs">
-              <span className="truncate text-slate-700">{i.nome}</span>
+              <span className="truncate text-neutro-700">{i.nome}</span>
               <span className="tnum font-medium shrink-0" style={{ color: neg ? COR.negativo : COR.texto }}>{fmt(i.valor)}</span>
             </div>
-            <div className="relative mt-1 h-2 rounded bg-slate-100">
-              {temNeg && <div className="absolute left-1/2 top-[-2px] bottom-[-2px] w-px bg-slate-300" />}
+            <div className="relative mt-1 h-2 rounded bg-neutro-100">
+              {temNeg && <div className="absolute left-1/2 top-[-2px] bottom-[-2px] w-px bg-neutro-300" />}
               <div className="absolute top-0 h-2 rounded" style={{
                 width: `${Math.max(pct, 0.8)}%`, background: neg ? COR.negativo : cor,
                 left: temNeg ? (neg ? `${50 - pct}%` : "50%") : 0,
@@ -214,7 +219,7 @@ export function Sparkline({ valores, cor = COR.saldo, largura = 120, altura = 32
 
 export function Legenda({ itens }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutro-600">
       {itens.map(([nome, cor]) => <span key={nome} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: cor }} />{nome}</span>)}
     </div>
   );
@@ -238,7 +243,7 @@ export function BarrasDiarias({ dias, series, altura = 220, testid, unidade = "v
       <svg width={w} height={altura} role="img" aria-label="Produção por dia">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#9ca3af" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
+            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#94979F" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
             <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill={COR.eixo}>{fmtEixo ? fmtEixo(t) : Math.round(t)}</text>
           </g>
         ))}
@@ -246,7 +251,7 @@ export function BarrasDiarias({ dias, series, altura = 220, testid, unidade = "v
           const x0 = m.l + grupo * i + (grupo - series.length * (barra + 2)) / 2;
           return (
             <g key={d.data} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={m.l + grupo * i} y={m.t} width={grupo} height={ih} fill={hover === i ? "#f3f4f6" : "transparent"} />
+              <rect x={m.l + grupo * i} y={m.t} width={grupo} height={ih} fill={hover === i ? "#EDEBE5" : "transparent"} />
               {series.map((s, j) => {
                 const v = d[s.chave] || 0;
                 if (!v) return null;
@@ -255,7 +260,7 @@ export function BarrasDiarias({ dias, series, altura = 220, testid, unidade = "v
                 const x = x0 + j * (barra + 2);
                 return <path key={s.chave} d={`M${x},${y(0)}v${-(h - r)}q0,${-r} ${r},${-r}h${barra - 2 * r}q${r},0 ${r},${r}v${h - r}z`} fill={s.cor} />;
               })}
-              {(i % passoX === 0 || i === dias.length - 1) && (
+              {(i % passoX === 0 || (i === dias.length - 1 && (i % passoX) * grupo >= 44)) && (
                 <text x={m.l + grupo * i + grupo / 2} y={altura - 8} textAnchor="middle" fontSize="11" fill={COR.eixo}>{rotuloX(d.data)}</text>
               )}
             </g>
@@ -301,7 +306,7 @@ export function BarrasMensais({ meses, cor = COR.saidas, altura = 230, seleciona
         </defs>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#9ca3af" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
+            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#94979F" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
             <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill={COR.eixo}>{brlCurto(t)}</text>
           </g>
         ))}
@@ -314,14 +319,14 @@ export function BarrasMensais({ meses, cor = COR.saidas, altura = 230, seleciona
           const x0 = cx - barra / 2;
           return (
             <g key={x.mes} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => onSelecionar?.(sel ? null : x.mes)} style={{ cursor: onSelecionar ? "pointer" : "default" }}>
-              <rect x={m.l + grupo * i} y={m.t - 18} width={grupo} height={ih + 18} fill={hover === i ? "#f3f4f6" : "transparent"} rx="4" />
+              <rect x={m.l + grupo * i} y={m.t - 18} width={grupo} height={ih + 18} fill={hover === i ? "#EDEBE5" : "transparent"} rx="4" />
               {h > 0 && (
                 <path d={`M${x0},${y(0)}v${-(h - r)}q0,${-r} ${r},${-r}h${barra - 2 * r}q${r},0 ${r},${r}v${h - r}z`}
                   fill={x.futuro ? "url(#hachura-futuro)" : cor} opacity={apagado ? 0.35 : 1}
                   stroke={sel ? COR.texto : x.futuro ? cor : "none"} strokeWidth={sel ? 1.5 : x.futuro ? 1 : 0} />
               )}
               {mostrarValor && x.valor > 0 && (
-                <text x={cx} y={y(x.valor) - 6} textAnchor="middle" fontSize="10.5" fontWeight={sel ? 700 : 600} fill={apagado ? "#9ca3af" : COR.texto}>{brlCurto(x.valor)}</text>
+                <text x={cx} y={y(x.valor) - 6} textAnchor="middle" fontSize="10.5" fontWeight={sel ? 700 : 600} fill={apagado ? "#94979F" : COR.texto}>{brlCurto(x.valor)}</text>
               )}
               <text x={cx} y={altura - 9} textAnchor="middle" fontSize="11" fontWeight={sel ? 700 : 400} fill={sel ? COR.texto : COR.eixo}>{nomeMes(x.mes)}</text>
             </g>
@@ -332,10 +337,10 @@ export function BarrasMensais({ meses, cor = COR.saidas, altura = 230, seleciona
         <Tooltip x={m.l + grupo * hover + grupo / 2} y={y(meses[hover].valor)} largura={w}>
           <div className="font-medium mb-1">{nomeMes(meses[hover].mes)}{meses[hover].futuro ? " · a vencer" : ""}</div>
           {(meses[hover].detalhe || []).map(([rot, v]) => (
-            <div key={rot} className="flex justify-between gap-4"><span className="text-slate-600">{rot}</span><b className="tnum">{brlC(v)}</b></div>
+            <div key={rot} className="flex justify-between gap-4"><span className="text-neutro-600">{rot}</span><b className="tnum">{brlC(v)}</b></div>
           ))}
           <div className="mt-1 border-t pt-1 flex justify-between gap-4"><span>{rotuloSerie}</span><b className="tnum">{brlC(meses[hover].valor)}</b></div>
-          {onSelecionar && <div className="mt-1 text-[10px] text-slate-400">clique para {selecionado === meses[hover].mes ? "ver todos os meses" : "ver só este mês"}</div>}
+          {onSelecionar && <div className="mt-1 text-[10px] text-neutro-400">clique para {selecionado === meses[hover].mes ? "ver todos os meses" : "ver só este mês"}</div>}
         </Tooltip>
       )}
     </div>

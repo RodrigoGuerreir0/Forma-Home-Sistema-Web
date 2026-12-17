@@ -29,7 +29,7 @@ function ItensNota({ itens, frete }) {
   const fretes = ratear(frete, itens.map((x) => x.valor_item ?? x.valor));
   return (
     <table className="w-full text-xs mt-1">
-      <thead className="text-slate-500"><tr><th className="text-left font-normal">Insumo</th><th className="text-right font-normal">Qtd</th><th className="text-right font-normal">Valor do item</th><th className="text-right font-normal">Frete rateado</th><th className="text-right font-normal">Custo final/un</th></tr></thead>
+      <thead className="text-neutro-500"><tr><th className="text-left font-normal">Insumo</th><th className="text-right font-normal">Qtd</th><th className="text-right font-normal">Valor do item</th><th className="text-right font-normal">Frete rateado</th><th className="text-right font-normal">Custo final/un</th></tr></thead>
       <tbody>
         {itens.map((x, i) => {
           const valor = x.valor_item ?? x.valor;
@@ -80,11 +80,11 @@ function SeletorNotas({ notas, escolhidas, onAdd }) {
     <div className="rounded-md border p-2 space-y-1" data-testid="frete-seletor">
       <Input placeholder="Buscar por número da NF ou fornecedor" value={busca} onChange={(e) => setBusca(e.target.value)} data-testid="frete-busca-input" />
       {lista.map((n) => (
-        <button key={n.id} className="w-full text-left text-sm px-2 py-1 rounded hover:bg-slate-50 flex justify-between" onClick={() => onAdd(n.id)} data-testid={`frete-opcao-${n.id}`}>
-          <span>NF {n.numero} · {n.fornecedor} · {dataBR(n.data_emissao)}</span><span className="tnum text-slate-500">{brl(n.valor_itens)}</span>
+        <button key={n.id} className="w-full text-left text-sm px-2 py-1 rounded hover:bg-neutro-50 flex justify-between" onClick={() => onAdd(n.id)} data-testid={`frete-opcao-${n.id}`}>
+          <span>NF {n.numero} · {n.fornecedor} · {dataBR(n.data_emissao)}</span><span className="tnum text-neutro-500">{brl(n.valor_itens)}</span>
         </button>
       ))}
-      {lista.length === 0 && <p className="text-xs text-slate-500 px-2">Nenhuma nota encontrada.</p>}
+      {lista.length === 0 && <p className="text-xs text-neutro-500 px-2">Nenhuma nota encontrada.</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ function EditorFrete({ lanc, obs, notas, onCancel, onSaved }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => setAbrir(!abrir)} data-testid="frete-vincular-notas-btn"><Plus className="h-4 w-4 mr-1" />Vincular notas</Button>
-        <span className="text-xs text-slate-500">Ratear por</span>
+        <span className="text-xs text-neutro-500">Ratear por</span>
         <Select value={criterio} onValueChange={(v) => { setCriterio(v); redistribuir(ids, v); }}>
           <SelectTrigger className="w-40 h-8" data-testid="frete-criterio-select"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="valor">Valor (padrão)</SelectItem><SelectItem value="quantidade">Quantidade</SelectItem></SelectContent>
@@ -152,7 +152,7 @@ function EditorFrete({ lanc, obs, notas, onCancel, onSaved }) {
         );
       })}
       {sel.length > 0 && (
-        <p className={`text-xs tnum ${fecha ? "text-slate-500" : "text-red-700"}`} data-testid="frete-soma">
+        <p className={`text-xs tnum ${fecha ? "text-neutro-500" : "text-red-700"}`} data-testid="frete-soma">
           Rateado: {brl(soma)} de {brl(total)}{fecha ? "" : ` · ${soma > total ? "passa" : "faltam"} ${brl(Math.abs(total - soma))}`}
         </p>
       )}
@@ -181,10 +181,10 @@ export function FreteSecao({ lanc, obs, onSaved }) {
   return (
     <div className="space-y-2 rounded-md border border-amber-200 p-3" data-testid="frete-secao">
       <Label className="text-sm">Frete referente às notas</Label>
-      <p className="text-xs text-slate-500">Soma ao custo dos insumos dessas notas. Não marca nenhuma nota como paga.</p>
+      <p className="text-xs text-neutro-500">Soma ao custo dos insumos dessas notas. Não marca nenhuma nota como paga.</p>
       {!editando && lanc.frete
         ? <FreteVinculado frete={lanc.frete} onEditar={() => setEditando(true)} onRemover={remover} />
-        : notas ? <EditorFrete lanc={lanc} obs={obs} notas={notas} onCancel={() => setEditando(false)} onSaved={onSaved} /> : <p className="text-sm text-slate-500">Carregando notas...</p>}
+        : notas ? <EditorFrete lanc={lanc} obs={obs} notas={notas} onCancel={() => setEditando(false)} onSaved={onSaved} /> : <p className="text-sm text-neutro-500">Carregando notas...</p>}
     </div>
   );
 }

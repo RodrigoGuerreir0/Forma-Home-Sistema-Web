@@ -15,11 +15,11 @@ function Kpi({ label, valor, detalhe, icon: Icon, negativo }) {
     <Card className="shadow-none min-w-0">
       <CardContent className="p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide leading-tight">{label}</span>
-          <Icon className="h-4 w-4 shrink-0 text-slate-400" />
+          <span className="text-xs font-medium text-neutro-500 uppercase tracking-wide leading-tight">{label}</span>
+          <Icon className="h-4 w-4 shrink-0 text-neutro-400" />
         </div>
-        <div className={`mt-2 text-2xl xl:text-xl 2xl:text-2xl font-semibold tnum ${negativo ? "text-red-600" : "text-slate-900"}`}>{valor}</div>
-        {detalhe && <div className="mt-1 text-xs text-slate-500">{detalhe}</div>}
+        <div className={`mt-2 text-2xl xl:text-xl 2xl:text-2xl font-semibold tnum ${negativo ? "text-red-600" : "text-neutro-900"}`}>{valor}</div>
+        {detalhe && <div className="mt-1 text-xs text-neutro-500">{detalhe}</div>}
       </CardContent>
     </Card>
   );
@@ -31,7 +31,7 @@ function Painel_({ titulo, subtitulo, acao, children, className = "" }) {
       <CardHeader className="pb-3 flex-row items-start justify-between gap-3 space-y-0">
         <div className="min-w-0">
           <CardTitle className="text-base">{titulo}</CardTitle>
-          {subtitulo && <p className="text-xs text-slate-500 mt-1">{subtitulo}</p>}
+          {subtitulo && <p className="text-xs text-neutro-500 mt-1">{subtitulo}</p>}
         </div>
         {acao}
       </CardHeader>
@@ -45,13 +45,13 @@ export default function Painel() {
   const mudar = (v) => { lembrar(v); setP(v); };
   const { data } = useResource("/vendas/resumo", p);
 
-  if (!data) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   if (!data.total_notas) {
     return (
       <Card className="shadow-none">
         <CardContent className="p-10 text-center space-y-3">
-          <p className="text-slate-700 font-medium">Nenhuma nota de venda importada ainda.</p>
-          <p className="text-sm text-slate-500">Baixe os XMLs das notas na UpSeller e importe aqui para ver o painel de vendas.</p>
+          <p className="text-neutro-700 font-medium">Nenhuma nota de venda importada ainda.</p>
+          <p className="text-sm text-neutro-500">Baixe os XMLs das notas na UpSeller e importe aqui para ver o painel de vendas.</p>
           <Button asChild><Link href="/vendas/importar"><Upload className="h-4 w-4" />Importar XML</Link></Button>
         </CardContent>
       </Card>
@@ -77,15 +77,15 @@ export default function Painel() {
       </div>
 
       {(t.canceladas.qtd > 0 || t.outras.qtd > 0) && (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-neutro-500">
           {t.canceladas.qtd > 0 && <span className="inline-flex items-center gap-1.5"><FileX2 className="h-3.5 w-3.5" />{num(t.canceladas.qtd)} nota(s) cancelada(s) ou estornada(s) ({brl(t.canceladas.valor)}) fora dos totais</span>}
           {t.outras.qtd > 0 && <span>{num(t.outras.qtd)} nota(s) que não são venda nem devolução (remessa, bonificação etc.): {brl(t.outras.valor)}</span>}
         </div>
       )}
 
       <Painel_ titulo={muitosDias ? "Vendas no período" : "Vendas por dia"} subtitulo="Valor das notas de venda e de devolução em cada dia"
-        acao={<Legenda itens={[["Vendas", COR.saldo], ["Devoluções", COR.saidas]]} />}>
-        <BarrasDiarias dias={data.por_dia} series={[{ chave: "vendas", nome: "Vendas", cor: COR.saldo }, { chave: "devolucoes", nome: "Devoluções", cor: COR.saidas }]}
+        acao={<Legenda itens={[["Vendas", COR.entradas], ["Devoluções", COR.saidas]]} />}>
+        <BarrasDiarias dias={data.por_dia} series={[{ chave: "vendas", nome: "Vendas", cor: COR.entradas }, { chave: "devolucoes", nome: "Devoluções", cor: COR.saidas }]}
           fmt={brlC} fmtEixo={brlCurto} altura={240} testid="grafico-vendas-dia" />
       </Painel_>
 
@@ -95,13 +95,13 @@ export default function Painel() {
           <GraficoFluxo meses={data.por_mes} rotulos={["Vendas", "Devoluções", "Líquido"]} testid="grafico-vendas-mes" />
         </Painel_>
         <Painel_ className="xl:col-span-2" titulo="Vendas por canal" subtitulo="Pelo intermediador informado na nota"
-          acao={<Link href="/vendas/notas#canais" className="text-xs text-emerald-700 hover:underline whitespace-nowrap">Nomear canais</Link>}>
+          acao={<Link href="/vendas/notas#canais" className="text-xs text-brand-700 hover:underline whitespace-nowrap">Nomear canais</Link>}>
           <BarrasHorizontais itens={data.por_canal.map((c) => ({ nome: `${c.nome} · ${num(c.qtd)} notas`, valor: c.valor }))} testid="vendas-canal" vazio="Sem vendas no período." />
           {data.por_canal.some((c) => c.devolucoes) && (
             <div className="mt-4 border-t pt-3 space-y-1">
-              <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">Devoluções por canal</div>
+              <div className="text-xs font-medium text-neutro-500 uppercase tracking-wide">Devoluções por canal</div>
               {data.por_canal.filter((c) => c.devolucoes).map((c) => (
-                <div key={c.cnpj} className="flex justify-between text-xs"><span className="text-slate-600 truncate">{c.nome}</span><span className="tnum">{brl(c.devolucoes)}</span></div>
+                <div key={c.cnpj} className="flex justify-between text-xs"><span className="text-neutro-600 truncate">{c.nome}</span><span className="tnum">{brl(c.devolucoes)}</span></div>
               ))}
             </div>
           )}
@@ -110,9 +110,9 @@ export default function Painel() {
 
       <div className="grid gap-4 xl:grid-cols-5">
         <Painel_ className="xl:col-span-3" titulo="Produtos mais vendidos" subtitulo="Por valor nas notas de venda do período">
-          {!data.produtos.length ? <p className="text-sm text-slate-500 py-4">Sem vendas no período.</p> : (
+          {!data.produtos.length ? <p className="text-sm text-neutro-500 py-4">Sem vendas no período.</p> : (
             <table className="w-full text-sm table-fixed">
-              <thead><tr className="text-xs text-slate-500 border-b"><th className="text-left font-medium py-1.5">Produto</th><th className="text-right font-medium py-1.5 w-24">Qtd.</th><th className="text-right font-medium py-1.5 w-32">Valor</th></tr></thead>
+              <thead><tr className="text-xs text-neutro-500 border-b"><th className="text-left font-medium py-1.5">Produto</th><th className="text-right font-medium py-1.5 w-12 sm:w-24">Qtd.</th><th className="text-right font-medium py-1.5 w-24 sm:w-32">Valor</th></tr></thead>
               <tbody className="tnum">
                 {data.produtos.map((x) => (
                   <tr key={x.nome} className="border-b last:border-0">
@@ -127,12 +127,12 @@ export default function Painel() {
         </Painel_>
         <Painel_ className="xl:col-span-2" titulo="Vendas por estado" subtitulo="Destino das notas de venda">
           <BarrasHorizontais itens={data.por_uf.slice(0, 8).map((u) => ({ nome: u.uf, valor: u.valor }))} testid="vendas-uf" vazio="Sem vendas no período." />
-          {data.por_uf.length > 8 && <p className="mt-2 text-xs text-slate-500">+ {data.por_uf.length - 8} estados</p>}
+          {data.por_uf.length > 8 && <p className="mt-2 text-xs text-neutro-500">+ {data.por_uf.length - 8} estados</p>}
         </Painel_>
       </div>
 
       <div className="flex justify-end">
-        <Link href="/vendas/notas" className="text-sm text-emerald-700 hover:underline inline-flex items-center gap-1">Ver as notas do período <ArrowRight className="h-3.5 w-3.5" /></Link>
+        <Link href="/vendas/notas" className="text-sm text-brand-700 hover:underline inline-flex items-center gap-1">Ver as notas do período <ArrowRight className="h-3.5 w-3.5" /></Link>
       </div>
     </div>
   );

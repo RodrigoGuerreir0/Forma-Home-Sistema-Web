@@ -22,7 +22,7 @@ const paraNumero = (t) => {
 };
 
 const Campo = ({ label, children }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+  <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 function calcularNecessidades(alvo, alvoId, qtd, insumos, produtos) {
@@ -45,24 +45,24 @@ const Previa = ({ linhas, mao, corte }) => {
   <Card className="shadow-none">
     <CardHeader className="pb-2"><CardTitle className="text-base">Prévia da baixa</CardTitle></CardHeader>
     <CardContent className="space-y-2" data-testid="baixa-previa">
-      {linhas.length === 0 && !mao && <p className="text-sm text-slate-500">Selecione o item e a quantidade.</p>}
+      {linhas.length === 0 && !mao && <p className="text-sm text-neutro-500">Selecione o item e a quantidade.</p>}
       {linhas.map((l) => {
         const falta = l.necessario > l.estoque_atual + 1e-9;
         return (
-          <div key={l.id} className={`flex justify-between text-sm rounded-md px-3 py-2 ${falta ? "bg-red-50 text-red-800" : "bg-slate-50"}`}>
+          <div key={l.id} className={`flex justify-between text-sm rounded-md px-3 py-2 ${falta ? "bg-red-50 text-red-800" : "bg-neutro-50"}`}>
             <span>{l.nome}</span>
             <span className="tnum" data-testid={`baixa-previa-qtd-${l.id}`}><QtdLinha l={l} /> · {brl(l.necessario * l.custo_medio)}</span>
           </div>
         );
       })}
       {mao && (
-        <div className="flex justify-between text-sm rounded-md px-3 py-2 bg-slate-50" data-testid="baixa-mao-de-obra">
+        <div className="flex justify-between text-sm rounded-md px-3 py-2 bg-neutro-50" data-testid="baixa-mao-de-obra">
           <span>Mão de obra – montagem</span>
           <span className="tnum">{num(mao.qtd)} un × {brl(mao.valor)} · {brl(mao.qtd * mao.valor)}</span>
         </div>
       )}
       {corte && (
-        <div className="flex justify-between text-sm rounded-md px-3 py-2 bg-slate-50" data-testid="baixa-corte-isopor">
+        <div className="flex justify-between text-sm rounded-md px-3 py-2 bg-neutro-50" data-testid="baixa-corte-isopor">
           <span>Corte do isopor</span>
           <span className="tnum">{num(corte.qtd)} un × {brl(corte.valor)} · {brl(corte.qtd * corte.valor)}</span>
         </div>
@@ -92,7 +92,7 @@ export default function Baixa() {
   const [nfOrigem, setNfOrigem] = useState("");
   const [valorReceber, setValorReceber] = useState(null);
   const [emCompra, setEmCompra] = useState(false);
-  if (!insumos || !produtos) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!insumos || !produtos) return <p className="text-sm text-neutro-500">Carregando...</p>;
 
   const insSel = alvo === "insumo" ? insumos.find((i) => i.id === alvoId) : null;
   const escolheUnidade = temConsumo(insSel);

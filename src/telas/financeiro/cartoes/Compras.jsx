@@ -33,13 +33,13 @@ function CompraDialog({ cartaoId, onClose, onSaved }) {
       <DialogContent data-testid="compra-dialog">
         <DialogHeader><DialogTitle>Nova compra no cartão</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">Descrição</Label><Input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Ex.: Filamentos Voolt" data-testid="compra-descricao-input" /></div>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Descrição</Label><Input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Ex.: Filamentos Voolt" data-testid="compra-descricao-input" /></div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5"><Label className="text-xs text-slate-600">Valor total (R$)</Label><Input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} placeholder="0,00" data-testid="compra-valor-input" /></div>
-            <div className="space-y-1.5"><Label className="text-xs text-slate-600">Nº de parcelas</Label><Input inputMode="numeric" value={f.parcelas} onChange={(e) => setF({ ...f, parcelas: e.target.value })} data-testid="compra-parcelas-input" /></div>
-            <div className="space-y-1.5"><Label className="text-xs text-slate-600">Data da compra</Label><DateField value={f.data} onChange={(v) => setF({ ...f, data: v })} clearable={false} testid="compra-data" /></div>
+            <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Valor total (R$)</Label><Input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} placeholder="0,00" data-testid="compra-valor-input" /></div>
+            <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Nº de parcelas</Label><Input inputMode="numeric" value={f.parcelas} onChange={(e) => setF({ ...f, parcelas: e.target.value })} data-testid="compra-parcelas-input" /></div>
+            <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Data da compra</Label><DateField value={f.data} onChange={(v) => setF({ ...f, data: v })} clearable={false} testid="compra-data" /></div>
           </div>
-          {valido && <p className="text-xs text-slate-500" data-testid="compra-previa">{n === 1 ? `À vista: ${brl(valor)}` : `${n}× de ${brl(parcela)} (ajuste de centavos na última)`}</p>}
+          {valido && <p className="text-xs text-neutro-500" data-testid="compra-previa">{n === 1 ? `À vista: ${brl(valor)}` : `${n}× de ${brl(parcela)} (ajuste de centavos na última)`}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} data-testid="compra-cancelar-btn">Cancelar</Button>
@@ -71,7 +71,7 @@ export function Compras({ cartaoId, onChange }) {
         <Button size="sm" onClick={() => setNova(true)} data-testid="nova-compra-btn"><Plus className="h-4 w-4 mr-1" />Nova compra</Button>
       </CardHeader>
       <CardContent>
-        {data && data.length === 0 ? <p className="text-sm text-slate-500 py-4">Nenhuma compra lançada neste cartão.</p> : (
+        {data && data.length === 0 ? <p className="text-sm text-neutro-500 py-4">Nenhuma compra lançada neste cartão.</p> : (
           <Table data-testid="compras-table">
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Valor total</TableHead><TableHead>Parcelas</TableHead><TableHead>1ª fatura</TableHead><TableHead /></TableRow></TableHeader>
             <TableBody>

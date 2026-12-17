@@ -47,11 +47,11 @@ export function IguaisDialog({ pedido, onClose, onDone }) {
         </label>
         <div className="max-h-72 overflow-y-auto divide-y rounded-md border">
           {pedido.iguais.map((l) => (
-            <label key={l.id} className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50">
+            <label key={l.id} className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-neutro-50">
               <Checkbox checked={sel.includes(l.id)} onCheckedChange={() => alternar(l.id)} data-testid={`iguais-item-${l.id}`} />
               <span className="tnum w-24 shrink-0">{dataBR(l.data)}</span>
-              <span className="flex-1">{l.descricao}{l.documento && <span className="block text-xs text-slate-500">Doc. {l.documento}</span>}</span>
-              <span className={`tnum ${l.valor < 0 ? "text-red-700" : "text-emerald-700"}`}>{brl(l.valor)}</span>
+              <span className="flex-1">{l.descricao}{l.documento && <span className="block text-xs text-neutro-500">Doc. {l.documento}</span>}</span>
+              <span className={`tnum ${l.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(l.valor)}</span>
             </label>
           ))}
         </div>

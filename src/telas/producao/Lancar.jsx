@@ -35,13 +35,13 @@ export function UltimosDoDia({ tipo, data, versao }) {
             <li key={m.id} className="flex items-center gap-3 py-2">
               <Bolinha hex={m.hex} />
               <span className="flex-1 min-w-0 truncate">{m.modelo} · {m.cor}</span>
-              <span className="text-xs text-slate-500 truncate hidden sm:inline">{[m.impressora, m.motivo_nome, m.responsavel].filter(Boolean).join(" · ")}</span>
+              <span className="text-xs text-neutro-500 truncate hidden sm:inline">{[m.impressora, m.motivo_nome, m.responsavel].filter(Boolean).join(" · ")}</span>
               <span className="font-semibold tnum w-14 text-right">{num(m.quantidade)}</span>
             </li>
           ))}
         </ul>
         <div className="mt-2 pt-2 border-t flex justify-between text-sm">
-          <span className="text-slate-500">Total do dia</span>
+          <span className="text-neutro-500">Total do dia</span>
           <span className="font-semibold tnum">{num(movs.reduce((a, m) => a + m.quantidade, 0))}</span>
         </div>
       </CardContent>
@@ -75,15 +75,15 @@ export default function Lancar() {
     setSalvando(false);
   };
 
-  if (!cad) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!cad) return <p className="text-sm text-neutro-500">Carregando...</p>;
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3 space-y-4">
         <SemCadastro cad={cad} />
         <Card className="shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><Printer className="h-4 w-4 text-slate-400" />Lançar vasos impressos</CardTitle>
-            <p className="text-xs text-slate-500">Entram no estoque de vasos prontos. O estoque de insumos não é alterado.</p>
+            <CardTitle className="text-base flex items-center gap-2"><Printer className="h-4 w-4 text-neutro-400" />Lançar vasos impressos</CardTitle>
+            <p className="text-xs text-neutro-500">Entram no estoque de vasos prontos. O estoque de insumos não é alterado.</p>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -100,7 +100,7 @@ export default function Lancar() {
             <ItensEditor linhas={linhas} setLinhas={setLinhas} cad={cad} />
             <Campo label="Observação (opcional)"><Input value={f.observacao} onChange={set("observacao")} data-testid="prod-obs" /></Campo>
             <div className="flex items-center justify-between border-t pt-4">
-              <span className="text-sm text-slate-600">Total: <b className="tnum text-slate-900">{num(total)}</b> vaso(s)</span>
+              <span className="text-sm text-neutro-600">Total: <b className="tnum text-neutro-900">{num(total)}</b> vaso(s)</span>
               <Button onClick={salvar} disabled={!validas.length || !f.data || salvando} data-testid="prod-salvar">{salvando ? "Salvando..." : "Lançar produção"}</Button>
             </div>
           </CardContent>

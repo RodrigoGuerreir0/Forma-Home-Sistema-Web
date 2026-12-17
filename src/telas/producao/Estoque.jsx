@@ -12,11 +12,11 @@ function Kpi({ label, valor, detalhe, icon: Icon, alerta }) {
     <Card className="shadow-none min-w-0">
       <CardContent className="p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide leading-tight">{label}</span>
-          <Icon className={`h-4 w-4 shrink-0 ${alerta ? "text-red-500" : "text-slate-400"}`} />
+          <span className="text-xs font-medium text-neutro-500 uppercase tracking-wide leading-tight">{label}</span>
+          <Icon className={`h-4 w-4 shrink-0 ${alerta ? "text-red-500" : "text-neutro-400"}`} />
         </div>
-        <div className="mt-2 text-2xl font-semibold tnum text-slate-900">{valor}</div>
-        {detalhe && <div className="mt-1 text-xs text-slate-500">{detalhe}</div>}
+        <div className="mt-2 text-2xl font-semibold tnum text-neutro-900">{valor}</div>
+        {detalhe && <div className="mt-1 text-xs text-neutro-500">{detalhe}</div>}
       </CardContent>
     </Card>
   );
@@ -42,7 +42,7 @@ export default function Estoque() {
     return { cores: cs, modelos: ms };
   }, [data]);
 
-  if (!data) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   const t = data.totais;
   const taxaDefeito = t.produzido_7_dias ? Math.round((t.defeito_7_dias / t.produzido_7_dias) * 1000) / 10 : 0;
   const maxCel = Math.max(1, ...data.itens.map((i) => i.saldo));
@@ -66,18 +66,18 @@ export default function Estoque() {
       <Card className="shadow-none min-w-0">
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Saldo por modelo e cor</CardTitle>
-          <p className="text-xs text-slate-500">Quanto mais escura a célula, mais vasos prontos daquele modelo e cor.</p>
+          <p className="text-xs text-neutro-500">Quanto mais escura a célula, mais vasos prontos daquele modelo e cor.</p>
         </CardHeader>
         <CardContent>
           {!matriz.modelos.length ? (
-            <p className="text-sm text-slate-500 py-6 text-center">
-              Nenhum vaso em estoque. Comece em <Link href="/producao/lancar" className="text-emerald-700 underline">Lançar produção</Link>.
+            <p className="text-sm text-neutro-500 py-6 text-center">
+              Nenhum vaso em estoque. Comece em <Link href="/producao/lancar" className="text-brand-700 underline">Lançar produção</Link>.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm" data-testid="matriz-estoque">
                 <thead>
-                  <tr className="text-xs text-slate-500 border-b">
+                  <tr className="text-xs text-neutro-500 border-b">
                     <th className="text-left font-medium py-2 pr-3 min-w-[140px]">Modelo</th>
                     {matriz.cores.map((c) => (
                       <th key={c.id} className="font-medium py-2 px-2 text-center min-w-[72px]">
@@ -90,14 +90,14 @@ export default function Estoque() {
                 <tbody className="tnum">
                   {matriz.modelos.map((m) => (
                     <tr key={m.id} className="border-b last:border-0">
-                      <td className="py-1.5 pr-3 font-medium text-slate-800">{m.nome}</td>
+                      <td className="py-1.5 pr-3 font-medium text-neutro-800">{m.nome}</td>
                       {matriz.cores.map((c) => {
                         const v = m.celulas[c.id] || 0;
-                        const forca = v > 0 ? 0.08 + (v / maxCel) * 0.55 : 0;
+                        const forca = v > 0 ? 0.07 + (v / maxCel) * 0.38 : 0;
                         return (
                           <td key={c.id} className="py-1 px-1 text-center">
-                            <div className={`rounded py-1.5 ${v < 0 ? "text-red-600" : v ? "text-slate-900 font-medium" : "text-slate-300"}`}
-                              style={{ background: v > 0 ? `rgba(37,125,224,${forca})` : "transparent" }} title={`${m.nome} ${c.nome}: ${v}`}>
+                            <div className={`rounded py-1.5 ${v < 0 ? "text-red-600" : v ? "text-neutro-900 font-medium" : "text-neutro-300"}`}
+                              style={{ background: v > 0 ? `rgba(43,74,203,${forca})` : "transparent" }} title={`${m.nome} ${c.nome}: ${v}`}>
                               {v || "–"}
                             </div>
                           </td>
@@ -106,10 +106,10 @@ export default function Estoque() {
                       <td className="py-1.5 pl-3 text-right font-semibold">{num(m.total)}</td>
                     </tr>
                   ))}
-                  <tr className="border-t-2 text-slate-600">
+                  <tr className="border-t-2 text-neutro-600">
                     <td className="py-2 pr-3 font-medium">Total</td>
                     {matriz.cores.map((c) => <td key={c.id} className="py-2 px-2 text-center font-medium">{num(c.total)}</td>)}
-                    <td className="py-2 pl-3 text-right font-semibold text-slate-900">{num(t.saldo)}</td>
+                    <td className="py-2 pl-3 text-right font-semibold text-neutro-900">{num(t.saldo)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -123,7 +123,7 @@ export default function Estoque() {
           <CardHeader className="pb-3 flex-row items-start justify-between gap-3 space-y-0">
             <div>
               <CardTitle className="text-base">Produção dos últimos 14 dias</CardTitle>
-              <p className="text-xs text-slate-500 mt-1">Vasos impressos e perdidos por defeito em cada dia</p>
+              <p className="text-xs text-neutro-500 mt-1">Vasos impressos e perdidos por defeito em cada dia</p>
             </div>
             <Legenda itens={[["Impressos", COR.saldo], ["Defeito", COR.saidas]]} />
           </CardHeader>
@@ -134,12 +134,12 @@ export default function Estoque() {
         <Card className="shadow-none min-w-0 xl:col-span-2">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Produção por impressora (7 dias)</CardTitle>
-            <p className="text-xs text-slate-500 mt-1">Só aparece quando a impressora é informada no lançamento</p>
+            <p className="text-xs text-neutro-500 mt-1">Só aparece quando a impressora é informada no lançamento</p>
           </CardHeader>
           <CardContent>
             <BarrasHorizontais itens={impressoras.map((i) => ({ nome: `${i.nome}${i.hoje ? ` · hoje ${i.hoje}` : ""}`, valor: i.semana }))}
               fmt={(v) => `${num(v)} vasos`} vazio="Nenhuma produção com impressora informada nos últimos 7 dias." testid="por-impressora" />
-            {data.sem_impressora_7_dias > 0 && <p className="mt-3 text-xs text-slate-500">+ {num(data.sem_impressora_7_dias)} vaso(s) lançados sem impressora.</p>}
+            {data.sem_impressora_7_dias > 0 && <p className="mt-3 text-xs text-neutro-500">+ {num(data.sem_impressora_7_dias)} vaso(s) lançados sem impressora.</p>}
           </CardContent>
         </Card>
       </div>

@@ -33,24 +33,24 @@ function Skus({ skus, produtos, onMudou, onCriarProduto }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-slate-800">Códigos (SKU) das notas de venda</div>
-        <button className="text-xs text-emerald-700 hover:underline" onClick={() => setMostrarTodos(!mostrarTodos)}>
+        <div className="text-sm font-medium text-neutro-800">Códigos (SKU) das notas de venda</div>
+        <button className="text-xs text-brand-700 hover:underline" onClick={() => setMostrarTodos(!mostrarTodos)}>
           {mostrarTodos ? "Mostrar só os sem vínculo" : `Mostrar todos (${skus.length})`}
         </button>
       </div>
       {!lista.length ? (
-        <p className="text-sm text-emerald-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Todos os SKUs vendidos estão ligados a um produto.</p>
+        <p className="text-sm text-green-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Todos os SKUs vendidos estão ligados a um produto.</p>
       ) : (
         <div className="rounded-md border divide-y max-h-[420px] overflow-y-auto">
           {lista.map((s) => (
             <div key={s.codigo} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_auto] items-center px-3 py-2">
               <div className="min-w-0">
-                <div className="font-mono text-xs text-slate-800">{s.codigo}</div>
-                <div className="text-xs text-slate-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
+                <div className="font-mono text-xs text-neutro-800">{s.codigo}</div>
+                <div className="text-xs text-neutro-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
               </div>
               <SelectBusca value={s.produto_id || ""} onChange={(v) => ligar(s.codigo, v)} opcoes={opcoes} placeholder="Ligar a um produto" testid={`sku-${s.codigo}`} />
               <div className="flex items-center gap-1 justify-end">
-                {salvando === s.codigo ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : !s.produto_id && (
+                {salvando === s.codigo ? <Loader2 className="h-4 w-4 animate-spin text-neutro-400" /> : !s.produto_id && (
                   <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onCriarProduto(s)} title="Cadastrar um produto novo já ligado a este SKU">
                     <Plus className="h-3.5 w-3.5" />Novo produto
                   </Button>
@@ -93,25 +93,25 @@ function DevolucaoDialog({ id, onClose, onSaved }) {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>Devolução de venda — o que volta ao estoque?</DialogTitle></DialogHeader>
-        {!data || !linhas ? <p className="text-sm text-slate-500">Carregando...</p> : (
+        {!data || !linhas ? <p className="text-sm text-neutro-500">Carregando...</p> : (
           <div className="space-y-4 text-sm">
-            <div className="rounded-md bg-slate-50 px-3 py-2 space-y-0.5">
+            <div className="rounded-md bg-neutro-50 px-3 py-2 space-y-0.5">
               <div><b>NF {data.nota.numero}</b> · {dataBR(data.nota.data)} · {data.nota.cliente} · <span className="tnum">{brl(data.nota.valor)}</span></div>
-              <div className="text-xs text-slate-500">{data.nota.itens.map((i) => `${num(i.quantidade)}× ${i.descricao || i.codigo}`).join("; ")}</div>
-              {data.venda_referenciada && <div className="text-xs text-slate-500">Devolve a venda NF {data.venda_referenciada.numero}{data.venda_referenciada.baixada ? " (a sugestão usa os insumos baixados nessa venda)" : ""}</div>}
+              <div className="text-xs text-neutro-500">{data.nota.itens.map((i) => `${num(i.quantidade)}× ${i.descricao || i.codigo}`).join("; ")}</div>
+              {data.venda_referenciada && <div className="text-xs text-neutro-500">Devolve a venda NF {data.venda_referenciada.numero}{data.venda_referenciada.baixada ? " (a sugestão usa os insumos baixados nessa venda)" : ""}</div>}
             </div>
             {data.aviso && <p className="text-xs text-amber-700 flex items-start gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{data.aviso}</p>}
-            <p className="text-xs text-slate-500">Marque só o que vai voltar para o estoque e ajuste as quantidades. O que não for marcado é considerado perdido.</p>
+            <p className="text-xs text-neutro-500">Marque só o que vai voltar para o estoque e ajuste as quantidades. O que não for marcado é considerado perdido.</p>
             <div className="rounded-md border divide-y">
               {linhas.map((l, i) => (
                 <div key={l.insumo_id} className="grid grid-cols-[24px_minmax(0,1fr)_120px_40px] items-center gap-2 px-3 py-2">
                   <Checkbox checked={l.marcado} onCheckedChange={(v) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, marcado: !!v } : x)))} />
-                  <span className={`truncate ${l.marcado ? "" : "text-slate-400 line-through"}`} title={l.nome}>{l.nome}</span>
+                  <span className={`truncate ${l.marcado ? "" : "text-neutro-400 line-through"}`} title={l.nome}>{l.nome}</span>
                   <Input value={l.qtd} onChange={(e) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, qtd: e.target.value } : x)))} className="h-8 tnum text-right" inputMode="decimal" disabled={!l.marcado} />
-                  <span className="text-xs text-slate-500">{l.unidade}</span>
+                  <span className="text-xs text-neutro-500">{l.unidade}</span>
                 </div>
               ))}
-              {!linhas.length && <p className="px-3 py-3 text-slate-500">Nenhum insumo sugerido.</p>}
+              {!linhas.length && <p className="px-3 py-3 text-neutro-500">Nenhum insumo sugerido.</p>}
             </div>
             {insumos && (
               <div className="max-w-sm">
@@ -130,7 +130,7 @@ function DevolucaoDialog({ id, onClose, onSaved }) {
   );
 }
 
-const STATUS_DEV = { devolvida: ["Insumos devolvidos", "text-emerald-700"], sem_retorno: ["Nada voltou", "text-slate-500"] };
+const STATUS_DEV = { devolvida: ["Insumos devolvidos", "text-green-700"], sem_retorno: ["Nada voltou", "text-neutro-500"] };
 
 export default function EstoqueVendas({ produtos, onCriarProduto, versao, onMudou }) {
   const api = useApi();
@@ -167,8 +167,8 @@ export default function EstoqueVendas({ produtos, onCriarProduto, versao, onMudo
       <CardHeader className="pb-3 cursor-pointer" onClick={() => setAberto(!aberto)}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <CardTitle className="text-base flex items-center gap-2"><Link2 className="h-4 w-4 text-slate-400" />Estoque pelas notas de venda</CardTitle>
-            <p className="text-xs text-slate-500 mt-1">
+            <CardTitle className="text-base flex items-center gap-2"><Link2 className="h-4 w-4 text-neutro-400" />Estoque pelas notas de venda</CardTitle>
+            <p className="text-xs text-neutro-500 mt-1">
               {data.inicio
                 ? <>Desde {dataBR(data.inicio)}: <b>{num(data.notas_baixadas)}</b> nota(s) já deram baixa nos insumos
                     {data.notas_pendentes ? <> · <span className="text-amber-700">{num(data.notas_pendentes)} aguardando vínculo de SKU</span></> : null}
@@ -183,8 +183,8 @@ export default function EstoqueVendas({ produtos, onCriarProduto, versao, onMudo
         <CardContent className="space-y-6">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div className="space-y-2">
-              <div className="text-sm font-medium text-slate-800">Data de início</div>
-              <p className="text-xs text-slate-500">Notas de venda a partir desta data dão baixa nos insumos (pela ficha técnica do produto) e entram no CMV. Use o dia em que você contou o estoque de insumos. Notas anteriores ficam só no faturamento.</p>
+              <div className="text-sm font-medium text-neutro-800">Data de início</div>
+              <p className="text-xs text-neutro-500">Notas de venda a partir desta data dão baixa nos insumos (pela ficha técnica do produto) e entram no CMV. Use o dia em que você contou o estoque de insumos. Notas anteriores ficam só no faturamento.</p>
               <div className="flex items-center gap-2">
                 <div className="w-44"><DateField value={inicio || ""} onChange={setInicio} /></div>
                 <Button onClick={salvarInicio} disabled={salvando || (inicio || "") === (data.inicio || "")} data-testid="estoque-vendas-salvar">{salvando ? "Processando..." : "Salvar"}</Button>
@@ -201,25 +201,25 @@ export default function EstoqueVendas({ produtos, onCriarProduto, versao, onMudo
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-slate-800">Notas de devolução {data.inicio ? `desde ${dataBR(data.inicio)}` : ""}</div>
+              <div className="text-sm font-medium text-neutro-800">Notas de devolução {data.inicio ? `desde ${dataBR(data.inicio)}` : ""}</div>
               {data.devolucoes.length > pendDev.length && (
-                <button className="text-xs text-emerald-700 hover:underline" onClick={() => setVerDev(!verDev)}>{verDev ? "Mostrar só as pendentes" : "Mostrar as já analisadas"}</button>
+                <button className="text-xs text-brand-700 hover:underline" onClick={() => setVerDev(!verDev)}>{verDev ? "Mostrar só as pendentes" : "Mostrar as já analisadas"}</button>
               )}
             </div>
-            {!data.inicio ? <p className="text-xs text-slate-500">Escolha a data de início primeiro.</p>
-              : !(verDev ? data.devolucoes : pendDev).length ? <p className="text-sm text-emerald-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Nenhuma devolução para analisar.</p>
+            {!data.inicio ? <p className="text-xs text-neutro-500">Escolha a data de início primeiro.</p>
+              : !(verDev ? data.devolucoes : pendDev).length ? <p className="text-sm text-green-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Nenhuma devolução para analisar.</p>
               : (
                 <div className="rounded-md border divide-y max-h-80 overflow-y-auto">
                   {(verDev ? data.devolucoes : pendDev).map((d) => (
                     <div key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                      <Undo2 className="h-4 w-4 text-orange-600 shrink-0" />
+                      <Undo2 className="h-4 w-4 text-argila-600 shrink-0" />
                       <span className="tnum w-20 shrink-0">{dataBR(d.data_emissao)}</span>
                       <span className="flex-1 min-w-0 truncate">NF {d.numero} · {d.cliente_nome}</span>
                       <span className="tnum w-24 text-right">{brl(d.valor_total)}</span>
                       {d.estoque_status ? (
                         <span className="flex items-center gap-2 w-56 justify-end">
                           <span className={`text-xs ${STATUS_DEV[d.estoque_status]?.[1]}`}>{STATUS_DEV[d.estoque_status]?.[0] || d.estoque_status}</span>
-                          <Button size="sm" variant="ghost" className="h-7 text-xs text-slate-500" onClick={() => desfazerDev(d.id)}><RotateCcw className="h-3 w-3" />Desfazer</Button>
+                          <Button size="sm" variant="ghost" className="h-7 text-xs text-neutro-500" onClick={() => desfazerDev(d.id)}><RotateCcw className="h-3 w-3" />Desfazer</Button>
                         </span>
                       ) : (
                         <span className="w-56 flex justify-end"><Button size="sm" className="h-8" onClick={() => setDev(d.id)} data-testid={`analisar-dev-${d.id}`}>Analisar</Button></span>

@@ -78,12 +78,12 @@ export function SelectBusca({ value, onChange, opcoes, placeholder = "Selecione"
         style={{ width: "max(var(--radix-popover-trigger-width), min(480px, calc(100vw - 24px)))", maxWidth: "calc(100vw - 24px)" }}
         onOpenAutoFocus={(e) => { e.preventDefault(); e.currentTarget.querySelector("input")?.focus(); }}>
         <div className="flex items-center gap-2 border-b px-3">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" />
+          <Search className="h-4 w-4 shrink-0 text-neutro-400" />
           <input value={termo} onChange={(e) => { setTermo(e.target.value); setAtivo(0); }} onKeyDown={teclas} placeholder={busca}
-            className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-slate-400" data-testid={testid ? `${testid}-busca` : undefined} />
+            className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-neutro-400" data-testid={testid ? `${testid}-busca` : undefined} />
         </div>
         <div ref={lista} className="max-h-80 overflow-y-auto p-1" role="listbox">
-          {filtradas.length === 0 && <p className="px-3 py-4 text-center text-sm text-slate-500">Nada encontrado.</p>}
+          {filtradas.length === 0 && <p className="px-3 py-4 text-center text-sm text-neutro-500">Nada encontrado.</p>}
           {filtradas.map(([v, t], i) => (
             <div key={v} role="option" aria-selected={v === value} data-indice={i}
               onMouseEnter={() => setAtivo(i)} onClick={() => escolher(v)}
@@ -97,13 +97,13 @@ export function SelectBusca({ value, onChange, opcoes, placeholder = "Selecione"
           <div className="border-t p-1">
             {podeCriar ? (
               <div role="option" aria-selected={false} data-indice={iCriar} onMouseEnter={() => setAtivo(iCriar)} onClick={criar}
-                className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-2 text-sm text-emerald-800", ativo === iCriar && "bg-emerald-50")}
+                className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-2 text-sm text-brand-800", ativo === iCriar && "bg-brand-50")}
                 data-testid={testid ? `${testid}-criar` : undefined}>
                 {criando ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Plus className="h-4 w-4 shrink-0" />}
                 <span className="break-words">Cadastrar {rotuloCriar} <b>"{nomeNovo}"</b></span>
               </div>
             ) : (
-              <p className="px-2 py-1.5 text-xs text-slate-500">Não achou? Digite o nome acima para cadastrar {rotuloCriar === "categoria" ? "uma nova categoria" : `um(a) novo(a) ${rotuloCriar}`}.</p>
+              <p className="px-2 py-1.5 text-xs text-neutro-500">Não achou? Digite o nome acima para cadastrar {rotuloCriar === "categoria" ? "uma nova categoria" : `um(a) novo(a) ${rotuloCriar}`}.</p>
             )}
           </div>
         )}

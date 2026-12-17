@@ -20,9 +20,9 @@ const Devolucao = ({ m }) => (
   <span className="flex flex-wrap items-center gap-1.5">
     <Badge variant="outline" className="bg-orange-50 text-orange-800 border-orange-200">{MOTIVOS[m.motivo]}</Badge>
     {m.devolucao.status === "conciliado"
-      ? <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200" data-testid={`mov-devolucao-status-${m.id}`}>Conciliado</Badge>
+      ? <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200" data-testid={`mov-devolucao-status-${m.id}`}>Conciliado</Badge>
       : <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" data-testid={`mov-devolucao-status-${m.id}`}>Aguardando extrato</Badge>}
-    {(m.devolucao.fornecedor || m.devolucao.nf_origem) && <span className="text-xs text-slate-500">{[m.devolucao.fornecedor, m.devolucao.nf_origem && `NF ${m.devolucao.nf_origem}`].filter(Boolean).join(" · ")}</span>}
+    {(m.devolucao.fornecedor || m.devolucao.nf_origem) && <span className="text-xs text-neutro-500">{[m.devolucao.fornecedor, m.devolucao.nf_origem && `NF ${m.devolucao.nf_origem}`].filter(Boolean).join(" · ")}</span>}
   </span>
 );
 
@@ -59,7 +59,7 @@ export const MovTable = ({ movs, testid = "mov-table", onExcluir }) => {
     {alvo && <ConfirmarExclusao mov={alvo} onCancel={() => setAlvo(null)} onConfirm={async () => { await onExcluir(alvo); setAlvo(null); }} />}
     <Table data-testid={testid}>
       <TableHeader>
-        <TableRow className="bg-slate-50">
+        <TableRow className="bg-neutro-50">
           <TableHead>Data</TableHead>
           <TableHead>Tipo</TableHead>
           <TableHead>Insumo</TableHead>
@@ -73,16 +73,16 @@ export const MovTable = ({ movs, testid = "mov-table", onExcluir }) => {
       </TableHeader>
       <TableBody>
         {movs.length === 0 && (
-          <TableRow><TableCell colSpan={onExcluir ? 9 : 8} className="text-center text-slate-500 py-8">Nenhuma movimentação encontrada.</TableCell></TableRow>
+          <TableRow><TableCell colSpan={onExcluir ? 9 : 8} className="text-center text-neutro-500 py-8">Nenhuma movimentação encontrada.</TableCell></TableRow>
         )}
         {movs.map((m) => (
           <TableRow key={m.id} data-testid={`mov-row-${m.id}`}>
             <TableCell className="tnum whitespace-nowrap">{dataBR(m.data)}</TableCell>
             <TableCell><Badge variant="outline" className={TIPO_CLASSE[m.tipo]}>{TIPOS[m.tipo]}</Badge></TableCell>
             <TableCell className="font-medium">{m.insumo_nome}</TableCell>
-            <TableCell className="text-slate-600">{m.produto_nome ? `${m.produto_nome} (${num(m.quantidade_produto)})` : "—"}</TableCell>
-            <TableCell className="text-slate-600">{m.devolucao ? <Devolucao m={m} /> : descricaoMov(m)}</TableCell>
-            <TableCell className={`text-right tnum whitespace-nowrap ${m.quantidade < 0 ? "text-red-700" : "text-emerald-700"}`}>
+            <TableCell className="text-neutro-600">{m.produto_nome ? `${m.produto_nome} (${num(m.quantidade_produto)})` : "—"}</TableCell>
+            <TableCell className="text-neutro-600">{m.devolucao ? <Devolucao m={m} /> : descricaoMov(m)}</TableCell>
+            <TableCell className={`text-right tnum whitespace-nowrap ${m.quantidade < 0 ? "text-red-700" : "text-green-700"}`}>
               {m.quantidade > 0 ? "+" : ""}{num(m.quantidade)} {m.unidade}
             </TableCell>
             <TableCell className="text-right tnum">{brl4(m.custo_unitario)}</TableCell>
@@ -90,7 +90,7 @@ export const MovTable = ({ movs, testid = "mov-table", onExcluir }) => {
             {onExcluir && (
               <TableCell className="text-right">
                 {ehBaixa(m) && (
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-red-600" title="Excluir baixa"
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir baixa"
                     onClick={() => setAlvo(m)} data-testid={`excluir-baixa-${m.id}`}><Trash2 className="h-4 w-4" /></Button>
                 )}
               </TableCell>

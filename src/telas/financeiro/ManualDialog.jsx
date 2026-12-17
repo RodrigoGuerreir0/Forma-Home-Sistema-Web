@@ -68,7 +68,7 @@ export function ManualDialog({ lanc, contas, categorias, onClose, onSaved }) {
           <div className="sm:col-span-2"><Campo label="Descrição"><Input value={f.descricao} onChange={set("descricao")} data-testid="manual-descricao-input" /></Campo></div>
           <div className="sm:col-span-2"><Campo label="Categoria"><SelectBusca onCriar={criarCategoria} value={f.categoria_id} onChange={set("categoria_id")} placeholder="Selecione" busca="Pesquisar classificação..." testid="manual-categoria-select" opcoes={(categorias || []).map((c) => [c.id, c.nome])} /></Campo>
             {destino?.transferencia && (destino.conta ? (
-              <p className="mt-2 flex items-start gap-1.5 rounded-md bg-sky-50 px-3 py-2 text-xs text-sky-900">
+              <p className="mt-2 flex items-start gap-1.5 rounded-md bg-brand-50 px-3 py-2 text-xs text-brand-900">
                 <ArrowLeftRight className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                 <span>Transferência entre contas: também vai aparecer em <b>{destino.conta.nome}</b> como {f.tipo === "saida" ? "entrada" : "saída"}. Se esse lançamento já existir lá (mesmo valor, até 3 dias de diferença), ele é ligado e não duplica.</span>
               </p>
@@ -80,7 +80,7 @@ export function ManualDialog({ lanc, contas, categorias, onClose, onSaved }) {
           </div>
           <div className="sm:col-span-2"><Campo label="Observação (opcional)"><Textarea rows={2} value={f.observacao} onChange={set("observacao")} data-testid="manual-observacao-input" /></Campo></div>
         </div>
-        {!valido && <p className="text-xs text-slate-500" data-testid="manual-validacao">Preencha descrição, conta, data, valor maior que zero e categoria.</p>}
+        {!valido && <p className="text-xs text-neutro-500" data-testid="manual-validacao">Preencha descrição, conta, data, valor maior que zero e categoria.</p>}
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} data-testid="manual-cancelar-btn">Cancelar</Button>
           {!lanc && <Button variant="outline" onClick={() => salvar(true)} disabled={!valido || salvando} data-testid="manual-salvar-outro-btn">Salvar e criar outro</Button>}

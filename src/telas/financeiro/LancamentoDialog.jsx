@@ -31,7 +31,7 @@ function LinhaVinculo({ v, idx, notas, atual, onChange, onRemove }) {
             {opcoes.map((x) => <SelectItem key={x.id} value={x.id}>NF {x.numero} · {x.fornecedor} · {dataBR(x.data_emissao)} · {brl(x.valor_total)}</SelectItem>)}
           </SelectContent>
         </Select>
-        {n && <div className="text-xs text-slate-500 mt-1">Em aberto para este pagamento: {brl(aberto)}</div>}
+        {n && <div className="text-xs text-neutro-500 mt-1">Em aberto para este pagamento: {brl(aberto)}</div>}
       </div>
       <Input className="col-span-4" type="number" step="0.01" min="0" value={v.valor} onChange={(e) => onChange({ ...v, valor: e.target.value })} data-testid={`vinculo-valor-${idx}`} />
       <Button variant="ghost" size="icon" className="col-span-1" onClick={onRemove} data-testid={`vinculo-remover-${idx}`}><Trash2 className="h-4 w-4" /></Button>
@@ -48,7 +48,7 @@ function Sugestoes({ lista, onLigar }) {
         <div key={`${x.origem}-${x.id}`} className="flex items-center gap-2 rounded bg-white border px-2.5 py-1.5" data-testid={`sugestao-${x.id}`}>
           <div className="min-w-0 flex-1 text-sm">
             <div className="truncate"><b>{x.rotulo}</b> · {x.nome}</div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-neutro-500">
               Emitida em {dataBR(x.data)} ({x.dias > 0 ? `${x.dias} dia(s) antes do pagamento` : x.dias < 0 ? `${-x.dias} dia(s) depois` : "no mesmo dia"}) · {brl(x.valor)}
               {x.origem === "fiscal" && <Badge variant="outline" className="ml-1.5 py-0 text-[10px]">do Fiscal</Badge>}
             </div>
@@ -126,9 +126,9 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" data-testid="lancamento-dialog">
         <DialogHeader><DialogTitle>Detalhes do lançamento</DialogTitle></DialogHeader>
-        <div className="rounded-md bg-slate-50 px-4 py-3 text-sm flex flex-wrap justify-between gap-2">
-          <span><b>{dataBR(lanc.data)}</b> · {lanc.descricao} <span className="text-slate-500">· {lanc.conta_nome}</span></span>
-          <span className={`tnum font-semibold ${pagamento ? "text-red-700" : "text-emerald-700"}`}>{brl(lanc.valor)}</span>
+        <div className="rounded-md bg-neutro-50 px-4 py-3 text-sm flex flex-wrap justify-between gap-2">
+          <span><b>{dataBR(lanc.data)}</b> · {lanc.descricao} <span className="text-neutro-500">· {lanc.conta_nome}</span></span>
+          <span className={`tnum font-semibold ${pagamento ? "text-red-700" : "text-green-700"}`}>{brl(lanc.valor)}</span>
         </div>
         {pagamento && (
           <div className="space-y-2">
@@ -143,7 +143,7 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
                 else setFisc([...fisc.filter((v) => v.doc_id), { doc_id: x.id, valor }]);
                 toast.success(`${x.rotulo} adicionada. Confira e clique em Salvar.`);
               }} />
-            {vinc.length === 0 && fisc.length === 0 && <p className="text-sm text-slate-500">Nenhuma nota ligada.</p>}
+            {vinc.length === 0 && fisc.length === 0 && <p className="text-sm text-neutro-500">Nenhuma nota ligada.</p>}
             {notas && vinc.map((v, idx) => (
               <LinhaVinculo key={idx} idx={idx} v={v} notas={notas} atual={lanc.vinculos}
                 onChange={(nv) => setVinc(vinc.map((x, i) => (i === idx ? nv : x)))} onRemove={() => setVinc(vinc.filter((_, i) => i !== idx))} />
@@ -163,8 +163,8 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
                 <Button variant="ghost" size="icon" className="col-span-1" onClick={() => setFisc(fisc.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button>
                 {v.doc_id && (() => {
                   const d = infoFiscal(v.doc_id);
-                  if (d.tipo === "nfse") return <p className="col-span-12 -mt-1 text-xs text-slate-500">Nota de serviço: não entra no estoque.</p>;
-                  if (d.importada) return <p className="col-span-12 -mt-1 text-xs text-emerald-700 flex items-center gap-1"><PackageCheck className="h-3.5 w-3.5" />Já deu entrada no estoque.</p>;
+                  if (d.tipo === "nfse") return <p className="col-span-12 -mt-1 text-xs text-neutro-500">Nota de serviço: não entra no estoque.</p>;
+                  if (d.importada) return <p className="col-span-12 -mt-1 text-xs text-green-700 flex items-center gap-1"><PackageCheck className="h-3.5 w-3.5" />Já deu entrada no estoque.</p>;
                   return (
                     <div className="col-span-12 -mt-1 flex flex-wrap items-center gap-2">
                       {d.resumo ? (
@@ -176,7 +176,7 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
                         </>
                       ) : (
                         <>
-                          <span className="text-xs text-slate-500">Esta NF-e ainda não entrou no estoque.</span>
+                          <span className="text-xs text-neutro-500">Esta NF-e ainda não entrou no estoque.</span>
                           <Button size="sm" className="h-7" disabled={saving} onClick={() => darEntrada(v.doc_id)} data-testid={`fiscal-dar-entrada-${idx}`}>
                             <PackagePlus className="h-3.5 w-3.5 mr-1" />Dar entrada no estoque
                           </Button>
@@ -188,7 +188,7 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
               </div>
             ))}
             {(vinc.length > 0 || fisc.length > 0) && (
-              <p className={`text-xs tnum ${restante < -0.005 ? "text-red-700" : "text-slate-500"}`} data-testid="vinculo-restante">
+              <p className={`text-xs tnum ${restante < -0.005 ? "text-red-700" : "text-neutro-500"}`} data-testid="vinculo-restante">
                 Ligado: {brl(total)} · {restante < -0.005 ? `excede o pagamento em ${brl(-restante)}` : `sem nota: ${brl(restante)}`}
               </p>
             )}

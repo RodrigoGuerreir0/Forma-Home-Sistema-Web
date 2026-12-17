@@ -45,24 +45,24 @@ export default function Baixa() {
     setSalvando(false);
   };
 
-  if (!cad) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!cad) return <p className="text-sm text-neutro-500">Carregando...</p>;
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3 space-y-4">
         <SemCadastro cad={cad} />
         <Card className="shadow-none">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><PackageMinus className="h-4 w-4 text-slate-400" />Baixa de vasos impressos</CardTitle>
-            <p className="text-xs text-slate-500">Tira do saldo de vasos prontos. <b>Não</b> mexe no estoque de insumos nem no CMV.</p>
+            <CardTitle className="text-base flex items-center gap-2"><PackageMinus className="h-4 w-4 text-neutro-400" />Baixa de vasos impressos</CardTitle>
+            <p className="text-xs text-neutro-500">Tira do saldo de vasos prontos. <b>Não</b> mexe no estoque de insumos nem no CMV.</p>
           </CardHeader>
           <CardContent className="space-y-4">
             <Campo label="Motivo">
               <div className="grid gap-2 sm:grid-cols-2">
                 {MOTIVOS.map(([v, t, d]) => (
                   <button key={v} onClick={() => set("motivo")(v)} data-testid={`motivo-${v}`}
-                    className={`text-left rounded-md border px-3 py-2 transition-colors ${f.motivo === v ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "hover:bg-slate-50"}`}>
-                    <div className="text-sm font-medium text-slate-800">{t}</div>
-                    <div className="text-xs text-slate-500">{d}</div>
+                    className={`text-left rounded-md border px-3 py-2 transition-colors ${f.motivo === v ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "hover:bg-neutro-50"}`}>
+                    <div className="text-sm font-medium text-neutro-800">{t}</div>
+                    <div className="text-xs text-neutro-500">{d}</div>
                   </button>
                 ))}
               </div>
@@ -77,7 +77,7 @@ export default function Baixa() {
             <ItensEditor linhas={linhas} setLinhas={setLinhas} cad={cad} saldo={saldo} />
             <Campo label="Observação (opcional)"><Input value={f.observacao} onChange={set("observacao")} data-testid="baixa-obs" /></Campo>
             <div className="flex items-center justify-between border-t pt-4">
-              <span className="text-sm text-slate-600">Total: <b className="tnum text-slate-900">{num(total)}</b> vaso(s)</span>
+              <span className="text-sm text-neutro-600">Total: <b className="tnum text-neutro-900">{num(total)}</b> vaso(s)</span>
               <Button onClick={salvar} disabled={!validas.length || excede || !f.data || salvando} data-testid="baixa-salvar">{salvando ? "Salvando..." : "Registrar baixa"}</Button>
             </div>
           </CardContent>

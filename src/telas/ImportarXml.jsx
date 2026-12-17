@@ -32,10 +32,10 @@ function ItemRow({ item, idx, custo, insumos, onChange }) {
   };
   return (
     <TableRow data-testid={`item-row-${idx}`}>
-      <TableCell className="text-xs text-slate-500">{item.cProd}</TableCell>
+      <TableCell className="text-xs text-neutro-500">{item.cProd}</TableCell>
       <TableCell className="min-w-[180px]">
         <div className="font-medium text-sm">{item.xProd}</div>
-        <div className="text-xs text-slate-500 tnum">{num(item.qCom)} {item.uCom} × {brl4(item.vUnCom)} = {brl(item.vProd)}</div>
+        <div className="text-xs text-neutro-500 tnum">{num(item.qCom)} {item.uCom} × {brl4(item.vUnCom)} = {brl(item.vProd)}</div>
       </TableCell>
       <TableCell className="min-w-[240px]">
         <Select value={item.insumo_id} onValueChange={selecionar}>
@@ -46,19 +46,19 @@ function ItemRow({ item, idx, custo, insumos, onChange }) {
             {insumos.map((i) => <SelectItem key={i.id} value={i.id}>{i.nome} ({i.unidade})</SelectItem>)}
           </SelectContent>
         </Select>
-        {item.auto && <div className="mt-1 text-xs text-emerald-700 flex items-center gap-1"><Link2 className="h-3 w-3" />Vínculo memorizado</div>}
-        {ins?.embalagem_qtd && <div className="mt-1 text-xs text-slate-500">1 {ins.embalagem_nome || "embalagem"} = {num(ins.embalagem_qtd)} {ins.unidade}</div>}
+        {item.auto && <div className="mt-1 text-xs text-brand-700 flex items-center gap-1"><Link2 className="h-3 w-3" />Vínculo memorizado</div>}
+        {ins?.embalagem_qtd && <div className="mt-1 text-xs text-neutro-500">1 {ins.embalagem_nome || "embalagem"} = {num(ins.embalagem_qtd)} {ins.unidade}</div>}
         {imob && (
-          <div className="mt-2 space-y-2 rounded-md border border-violet-200 bg-violet-50/60 p-2" data-testid={`item-imob-${idx}`}>
-            <Input value={item.imobNome} onChange={(e) => onChange({ ...item, imobNome: e.target.value })} placeholder="Nome do bem" className="bg-white" data-testid={`item-imob-nome-${idx}`} />
+          <div className="mt-2 space-y-2 rounded-md border border-argila-200 bg-argila-50/60 p-2" data-testid={`item-imob-${idx}`}>
+            <Input value={item.imobNome} onChange={(e) => onChange({ ...item, imobNome: e.target.value })} placeholder="Nome do bem" className="bg-card" data-testid={`item-imob-nome-${idx}`} />
             <div className="flex gap-2">
               <Select value={item.imobConta} onValueChange={(v) => onChange({ ...item, imobConta: v, imobVida: String(CONTAS_IMOB.find((c) => c[0] === v)?.[2] || item.imobVida) })}>
-                <SelectTrigger className="bg-white" data-testid={`item-imob-conta-${idx}`}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="bg-card" data-testid={`item-imob-conta-${idx}`}><SelectValue /></SelectTrigger>
                 <SelectContent>{CONTAS_IMOB.map(([c, n]) => <SelectItem key={c} value={c}>{n}</SelectItem>)}</SelectContent>
               </Select>
-              <div className="flex items-center gap-1 shrink-0"><Input className="w-16 bg-white" inputMode="decimal" value={item.imobVida} onChange={(e) => onChange({ ...item, imobVida: e.target.value })} title="Vida útil em anos" /><span className="text-xs text-slate-500">anos</span></div>
+              <div className="flex items-center gap-1 shrink-0"><Input className="w-16 bg-card" inputMode="decimal" value={item.imobVida} onChange={(e) => onChange({ ...item, imobVida: e.target.value })} title="Vida útil em anos" /><span className="text-xs text-neutro-500">anos</span></div>
             </div>
-            <div className="text-[11px] text-violet-800 flex items-center gap-1"><Landmark className="h-3 w-3" />Não entra no estoque: vai para Contabilidade › Imobilizado, com o XML anexado.</div>
+            <div className="text-[11px] text-argila-800 flex items-center gap-1"><Landmark className="h-3 w-3" />Não entra no estoque: vai para Contabilidade › Imobilizado, com o XML anexado.</div>
           </div>
         )}
         {item.insumo_id === NOVO && (
@@ -79,14 +79,14 @@ function ItemRow({ item, idx, custo, insumos, onChange }) {
         )}
       </TableCell>
       <TableCell className="w-28">
-        {imob ? <span className="text-xs text-slate-400">—</span> : <>
+        {imob ? <span className="text-xs text-neutro-400">—</span> : <>
         <Input type="number" step="any" min="0" value={item.fator} onChange={(e) => onChange({ ...item, fator: e.target.value })} data-testid={`item-fator-${idx}`} />
         {item.insumo_id && !(Number(item.fator) > 0)
           ? <div className="text-[11px] text-amber-700 mt-1" data-testid={`item-fator-aviso-${idx}`}>Informe quanto 1 {item.uCom} vale em {unidade || "unidade do insumo"}</div>
-          : <div className="text-[11px] text-slate-500 mt-1">1 {item.uCom} = {item.fator || 0} {unidade || ""}</div>}
+          : <div className="text-[11px] text-neutro-500 mt-1">1 {item.uCom} = {item.fator || 0} {unidade || ""}</div>}
         </>}
       </TableCell>
-      <TableCell className="text-right tnum whitespace-nowrap">{imob ? <span className="text-violet-700 text-xs">imobilizado</span> : <>{num(qtd)} {unidade || ""}</>}</TableCell>
+      <TableCell className="text-right tnum whitespace-nowrap">{imob ? <span className="text-argila-700 text-xs">imobilizado</span> : <>{num(qtd)} {unidade || ""}</>}</TableCell>
       <TableCell className="text-right tnum">{brl(custo)}</TableCell>
       <TableCell className="text-right tnum font-medium" data-testid={`item-custo-unit-${idx}`}>{imob ? "—" : qtd > 0 ? brl4(custo / qtd) : "—"}</TableCell>
     </TableRow>
@@ -133,12 +133,12 @@ function NotaCard({ nota, insumos, onUpdate, onRemove, onConfirmed }) {
               <span className="font-semibold">NF-e {nota.numero}</span>
               {nota.duplicada && <Badge variant="outline" className="bg-red-50 text-red-800 border-red-200" data-testid="nota-duplicada-badge"><AlertOctagon className="h-3 w-3 mr-1" />Nota já importada</Badge>}
             </div>
-            <div className="text-sm text-slate-600">{nota.fornecedor} · CNPJ {nota.cnpj_fornecedor} · {dataBR(nota.data_emissao)}</div>
-            <div className="text-xs text-slate-400 break-all">Chave: {nota.chave_acesso}</div>
+            <div className="text-sm text-neutro-600">{nota.fornecedor} · CNPJ {nota.cnpj_fornecedor} · {dataBR(nota.data_emissao)}</div>
+            <div className="text-xs text-neutro-400 break-all">Chave: {nota.chave_acesso}</div>
           </div>
           <Button variant="ghost" size="icon" onClick={onRemove} data-testid="nota-remover-btn"><X className="h-4 w-4" /></Button>
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600 tnum pt-2">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-neutro-600 tnum pt-2">
           <span>Total NF: <b>{brl(nota.valor_total)}</b></span>
           <span>Frete: {brl(nota.v_frete)}</span><span>Seguro: {brl(nota.v_seg)}</span>
           <span>Outras: {brl(nota.v_outro)}</span><span>Desconto: −{brl(nota.v_desc)}</span>
@@ -150,7 +150,7 @@ function NotaCard({ nota, insumos, onUpdate, onRemove, onConfirmed }) {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50">
+              <TableRow className="bg-neutro-50">
                 <TableHead>Código</TableHead><TableHead>Item da nota</TableHead><TableHead>Insumo</TableHead>
                 <TableHead>Fator</TableHead><TableHead className="text-right">Entrada</TableHead>
                 <TableHead className="text-right">Custo total do item</TableHead><TableHead className="text-right">Custo unit.</TableHead>
@@ -239,16 +239,16 @@ export default function ImportarXml() {
   return (
     <div>
       <Card
-        className="shadow-none border-dashed border-2 mb-6 cursor-pointer hover:bg-emerald-50/40 transition-colors"
+        className="shadow-none border-dashed border-2 mb-6 cursor-pointer hover:bg-brand-50/40 transition-colors"
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); carregar(Array.from(e.dataTransfer.files)); }}
         data-testid="xml-dropzone"
       >
         <CardContent className="py-10 flex flex-col items-center text-center">
-          <FileUp className="h-8 w-8 text-emerald-700" />
+          <FileUp className="h-8 w-8 text-brand-700" />
           <p className="mt-3 font-medium">Clique ou arraste um ou vários arquivos XML de NF-e</p>
-          <p className="text-sm text-slate-500">Os arquivos são lidos no navegador</p>
+          <p className="text-sm text-neutro-500">Os arquivos são lidos no navegador</p>
           <input ref={inputRef} type="file" accept=".xml,text/xml" multiple className="hidden" data-testid="xml-file-input"
             onChange={(e) => { carregar(Array.from(e.target.files)); e.target.value = ""; }} />
         </CardContent>

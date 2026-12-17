@@ -31,14 +31,14 @@ function exportarCSV(movs) {
 }
 
 const Filtro = ({ label, children }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+  <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 const ResumoCard = ({ label, valor, periodo, testid }) => (
   <Card className="shadow-none p-5">
-    <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</div>
+    <div className="text-xs font-medium text-neutro-500 uppercase tracking-wide">{label}</div>
     <div className="mt-2 text-2xl font-semibold tnum" data-testid={testid}>{valor == null ? "…" : brl(valor)}</div>
-    <div className="text-xs text-slate-500 mt-1">{periodo} · filtros de tipo e insumo não se aplicam</div>
+    <div className="text-xs text-neutro-500 mt-1">{periodo} · filtros de tipo e insumo não se aplicam</div>
   </Card>
 );
 
@@ -80,7 +80,7 @@ export default function Movimentacoes() {
         <Filtro label="Até"><DateField value={fim} onChange={setFim} testid="filtro-fim" /></Filtro>
         <Filtro label="Tipo">
           <Select value={tipo} onValueChange={setTipo}>
-            <SelectTrigger className="bg-white" data-testid="filtro-tipo"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="bg-card" data-testid="filtro-tipo"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={TODOS}>Todos os tipos</SelectItem>
               {Object.entries(TIPOS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
@@ -89,7 +89,7 @@ export default function Movimentacoes() {
         </Filtro>
         <Filtro label="Insumo">
           <Select value={insumo} onValueChange={setInsumo}>
-            <SelectTrigger className="bg-white" data-testid="filtro-insumo"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="bg-card" data-testid="filtro-insumo"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={TODOS}>Todos os insumos</SelectItem>
               {(insumos || []).map((i) => <SelectItem key={i.id} value={i.id}>{i.nome}</SelectItem>)}
@@ -103,7 +103,7 @@ export default function Movimentacoes() {
         <ResumoCard label="Uso e consumo do período" valor={resumo?.consumo} periodo={periodo} testid="resumo-consumo" />
       </div>
       <Card className="shadow-none"><MovTable movs={movs} onExcluir={excluir} /></Card>
-      <p className="text-xs text-slate-500 mt-2" data-testid="mov-contagem">{movs.length} movimentação(ões)</p>
+      <p className="text-xs text-neutro-500 mt-2" data-testid="mov-contagem">{movs.length} movimentação(ões)</p>
     </div>
   );
 }

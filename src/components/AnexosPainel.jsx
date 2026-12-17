@@ -91,19 +91,19 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
   return (
     <div className="space-y-3" data-testid="anexos-painel">
       <div className="space-y-2" data-testid="anexos-lista">
-        {anexos && anexos.length === 0 && <p className="text-sm text-slate-500">Nenhum {rotulo} anexado ainda.</p>}
+        {anexos && anexos.length === 0 && <p className="text-sm text-neutro-500">Nenhum {rotulo} anexado ainda.</p>}
         {(anexos || []).map((a) => {
           const daqui = (a.origem || origem) === origem;
           const base = BASE_ARQUIVO[a.origem || origem];
           return (
-            <div key={a.id} className="flex items-center gap-3 rounded-md border bg-white px-3 py-2" data-testid={`anexo-${a.id}`}>
-              <FileText className={`h-5 w-5 shrink-0 ${/xml/.test(a.mime || "") ? "text-sky-600" : /image/.test(a.mime || "") ? "text-violet-600" : "text-red-600"}`} />
+            <div key={a.id} className="flex items-center gap-3 rounded-md border bg-card px-3 py-2" data-testid={`anexo-${a.id}`}>
+              <FileText className={`h-5 w-5 shrink-0 ${/xml/.test(a.mime || "") ? "text-brand-600" : /image/.test(a.mime || "") ? "text-argila-600" : "text-red-600"}`} />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium truncate" title={a.nome}>{a.nome}</div>
-                <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5">
+                <div className="text-xs text-neutro-500 flex flex-wrap items-center gap-x-1.5">
                   <Badge variant="outline" className="py-0 text-[11px]">{TIPOS_ANEXO[a.tipo] || "Outro"}</Badge>
                   <span>{tamanhoTxt(a.tamanho)} · {dataBR(a.criado_em)}</span>
-                  {!daqui && <span className="text-violet-700">· vem de {a.origem_desc}</span>}
+                  {!daqui && <span className="text-argila-700">· vem de {a.origem_desc}</span>}
                 </div>
               </div>
               {excluir === a.id ? (
@@ -121,7 +121,7 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
                     <a href={`${base}/${a.id}?baixar=1`}><Download className="h-4 w-4" /></a>
                   </Button>
                   {daqui && (
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-500 hover:text-red-600" title="Excluir" onClick={() => setExcluir(a.id)} data-testid={`anexo-excluir-${a.id}`}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir" onClick={() => setExcluir(a.id)} data-testid={`anexo-excluir-${a.id}`}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
@@ -149,16 +149,16 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
           onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
           onDragLeave={() => setArrastando(false)}
           onDrop={(e) => { e.preventDefault(); setArrastando(false); enviar(e.dataTransfer.files); }}
-          className={`w-full rounded-md border-2 border-dashed px-4 ${compacto ? "py-3" : "py-6"} text-center transition-colors ${arrastando ? "border-emerald-600 bg-emerald-50" : "border-slate-300 bg-slate-50 hover:border-slate-400"}`}
+          className={`w-full rounded-md border-2 border-dashed px-4 ${compacto ? "py-3" : "py-6"} text-center transition-colors ${arrastando ? "border-brand-600 bg-brand-50" : "border-neutro-300 bg-neutro-50 hover:border-neutro-400"}`}
           data-testid="anexo-enviar"
         >
           {enviando ? (
-            <span className="inline-flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Enviando...</span>
+            <span className="inline-flex items-center gap-2 text-sm text-neutro-600"><Loader2 className="h-4 w-4 animate-spin" />Enviando...</span>
           ) : (
             <span className={compacto ? "inline-flex items-center gap-2 text-sm" : ""}>
-              <Upload className={`h-5 w-5 text-emerald-700 ${compacto ? "" : "mx-auto"}`} />
+              <Upload className={`h-5 w-5 text-brand-700 ${compacto ? "" : "mx-auto"}`} />
               <span className={compacto ? "font-medium" : "block mt-1 text-sm font-medium"}>Clique ou arraste {aceitaXmlImagem ? "o PDF, XML ou imagem" : "o PDF"} aqui</span>
-              {!compacto && <span className="block text-xs text-slate-500">Pode escolher vários de uma vez · até 20 MB cada</span>}
+              {!compacto && <span className="block text-xs text-neutro-500">Pode escolher vários de uma vez · até 20 MB cada</span>}
             </span>
           )}
         </button>

@@ -29,14 +29,14 @@ function ContaDialog({ conta, bancos, onClose, onSaved }) {
       <DialogContent data-testid="conta-dialog">
         <DialogHeader><DialogTitle>{conta.id ? "Editar conta" : "Nova conta bancária"}</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">Nome da conta</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Itaú PJ" data-testid="conta-nome-input" /></div>
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">Banco</Label>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Nome da conta</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Itaú PJ" data-testid="conta-nome-input" /></div>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Banco</Label>
             <Select value={f.banco} onValueChange={(v) => setF({ ...f, banco: v })}>
               <SelectTrigger data-testid="conta-banco-select"><SelectValue placeholder="Selecione" /></SelectTrigger>
               <SelectContent>{bancos.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">Tipo de conta</Label>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Tipo de conta</Label>
             <Select value={f.tipo} onValueChange={(v) => setF({ ...f, tipo: v })}>
               <SelectTrigger data-testid="conta-tipo-select"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -44,11 +44,11 @@ function ContaDialog({ conta, bancos, onClose, onSaved }) {
                 <SelectItem value="aplicacao">Aplicações (investimentos)</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-slate-500">Aplicações e resgates automáticos do extrato são ligados a contas deste tipo.</p>
+            <p className="text-xs text-neutro-500">Aplicações e resgates automáticos do extrato são ligados a contas deste tipo.</p>
           </div>
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">Saldo inicial (R$)</Label>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">Saldo inicial (R$)</Label>
             <Input type="number" step="0.01" value={f.saldo_inicial} onChange={(e) => setF({ ...f, saldo_inicial: e.target.value })} data-testid="conta-saldo-input" />
-            <p className="text-xs text-slate-500">Saldo da conta antes do primeiro lançamento que você vai importar.</p>
+            <p className="text-xs text-neutro-500">Saldo da conta antes do primeiro lançamento que você vai importar.</p>
           </div>
         </div>
         <DialogFooter>
@@ -71,11 +71,11 @@ function Contas() {
         <Button size="sm" onClick={() => setEdit({})} disabled={!bancos} data-testid="nova-conta-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>
       </CardHeader>
       <CardContent>
-        {data && data.length === 0 && <p className="text-sm text-slate-500 py-4">Nenhuma conta cadastrada.</p>}
+        {data && data.length === 0 && <p className="text-sm text-neutro-500 py-4">Nenhuma conta cadastrada.</p>}
         <ul className="divide-y">
           {(data || []).map((c) => (
             <li key={c.id} className="flex items-center justify-between py-2.5 text-sm" data-testid={`conta-row-${c.id}`}>
-              <span><span className="font-medium">{c.nome}</span>{c.tipo === "aplicacao" && <span className="ml-2 text-[11px] rounded bg-violet-50 text-violet-800 border border-violet-200 px-1.5 py-0.5">Aplicações</span>} <span className="text-slate-500">· {c.banco} · saldo inicial {brl(c.saldo_inicial)}</span></span>
+              <span><span className="font-medium">{c.nome}</span>{c.tipo === "aplicacao" && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-violet-50 text-violet-800 border border-violet-200 px-1.5 py-0.5">Aplicações</span>} <span className="text-neutro-500">· {c.banco} · saldo inicial {brl(c.saldo_inicial)}</span></span>
               <span className="flex items-center gap-3"><span className="tnum font-medium">{brl(c.saldo)}</span>
                 <Button variant="ghost" size="icon" onClick={() => setEdit(c)} data-testid={`editar-conta-${c.id}`}><Pencil className="h-4 w-4" /></Button></span>
             </li>
@@ -105,14 +105,14 @@ function Categorias() {
           <Input placeholder="Ex.: Aluguel, Energia, Impostos" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.key === "Enter" && nome.trim() && criar()} data-testid="categoria-nome-input" />
           <Button onClick={criar} disabled={!nome.trim()} data-testid="categoria-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Adicionar</Button>
         </div>
-        {data && data.length === 0 && <p className="text-sm text-slate-500 py-2">Nenhuma categoria criada.</p>}
+        {data && data.length === 0 && <p className="text-sm text-neutro-500 py-2">Nenhuma categoria criada.</p>}
         <ul className="divide-y">
           {(data || []).map((c) => (
             <li key={c.id} className="flex items-center justify-between py-2 text-sm gap-2" data-testid={`categoria-row-${c.id}`}>
               {editando?.id === c.id ? (
                 <Input value={editando.nome} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} onKeyDown={(e) => e.key === "Enter" && renomear()} onBlur={renomear} autoFocus data-testid="categoria-editar-input" />
               ) : (
-                <span><span className="font-medium">{c.nome}</span>{c.sistema && <span className="ml-2 text-[11px] rounded bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5">{c.sistema === "frete_compra" ? "vai para o custo dos insumos" : "entra no CMV"}</span>} <span className="text-slate-500">· {c.usos} lançamento(s)</span></span>
+                <span><span className="font-medium">{c.nome}</span>{c.sistema && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-brand-50 text-brand-800 border border-brand-200 px-1.5 py-0.5">{c.sistema === "frete_compra" ? "vai para o custo dos insumos" : "entra no CMV"}</span>} <span className="text-neutro-500">· {c.usos} lançamento(s)</span></span>
               )}
               <span className="flex shrink-0">
                 <Button variant="ghost" size="icon" onClick={() => setEditando({ id: c.id, nome: c.nome })} data-testid={`editar-categoria-${c.id}`}><Pencil className="h-4 w-4" /></Button>

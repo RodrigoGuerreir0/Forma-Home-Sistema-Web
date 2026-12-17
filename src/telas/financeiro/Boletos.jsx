@@ -27,25 +27,25 @@ function Resumo({ titulo, qtd, valor, icon: Icon, tom }) {
     <Card className="shadow-none min-w-0">
       <CardContent className="p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide leading-tight">{titulo}</span>
-          <Icon className={`h-4 w-4 shrink-0 ${tom || "text-slate-400"}`} />
+          <span className="text-xs font-medium text-neutro-500 uppercase tracking-wide leading-tight">{titulo}</span>
+          <Icon className={`h-4 w-4 shrink-0 ${tom || "text-neutro-400"}`} />
         </div>
-        <div className={`mt-2 text-xl font-semibold tnum ${tom === "text-red-600" && qtd ? "text-red-600" : "text-slate-900"}`}>{valor != null ? brl(valor) : qtd}</div>
-        <div className="text-xs text-slate-500">{valor != null ? `${qtd} boleto${qtd === 1 ? "" : "s"}` : "boletos"}</div>
+        <div className={`mt-2 text-xl font-semibold tnum ${tom === "text-red-600" && qtd ? "text-red-600" : "text-neutro-900"}`}>{valor != null ? brl(valor) : qtd}</div>
+        <div className="text-xs text-neutro-500">{valor != null ? `${qtd} boleto${qtd === 1 ? "" : "s"}` : "boletos"}</div>
       </CardContent>
     </Card>
   );
 }
 
 function Prazo({ b }) {
-  if (!b.vencimento) return <span className="text-slate-400">sem data</span>;
+  if (!b.vencimento) return <span className="text-neutro-400">sem data</span>;
   const n = b.dias;
   const pendente = b.status === "pendente";
-  const cor = !pendente ? "text-slate-500" : n < 0 ? "text-red-600 font-medium" : n <= 7 ? "text-amber-700 font-medium" : "text-slate-500";
+  const cor = !pendente ? "text-neutro-500" : n < 0 ? "text-red-600 font-medium" : n <= 7 ? "text-amber-700 font-medium" : "text-neutro-500";
   const txt = n === 0 ? "vence hoje" : n === 1 ? "vence amanhã" : n < 0 ? `venceu há ${-n} dia${n === -1 ? "" : "s"}` : `em ${n} dias`;
   return (
     <div>
-      <div className="tnum text-slate-800">{dataBR(b.vencimento)}</div>
+      <div className="tnum text-neutro-800">{dataBR(b.vencimento)}</div>
       {pendente && <div className={`text-xs ${cor}`}>{txt}</div>}
     </div>
   );
@@ -54,24 +54,24 @@ function Prazo({ b }) {
 function Origem({ b }) {
   if (b.origem === "nfe") {
     return (
-      <Link href={`/fiscal/notas?busca=${b.numero_nf}`} className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-emerald-700" title="Parcela que veio dentro da NF-e">
+      <Link href={`/fiscal/notas?busca=${b.numero_nf}`} className="inline-flex items-center gap-1 text-xs text-neutro-600 hover:text-brand-700" title="Parcela que veio dentro da NF-e">
         <FileText className="h-3.5 w-3.5" /> NF-e {b.numero_nf}{b.parcela ? ` · ${b.parcela}` : ""}
       </Link>
     );
   }
-  return <span className="inline-flex items-center gap-1 text-xs text-slate-600"><Barcode className="h-3.5 w-3.5" />{b.origem === "arquivo" ? "DDA do banco" : "Incluído à mão"}</span>;
+  return <span className="inline-flex items-center gap-1 text-xs text-neutro-600"><Barcode className="h-3.5 w-3.5" />{b.origem === "arquivo" ? "DDA do banco" : "Incluído à mão"}</span>;
 }
 
 function CopiarLinha({ linha, formatada }) {
   const [ok, setOk] = useState(false);
-  if (!linha) return <span className="text-xs text-slate-400" title="A NF-e informa só a parcela. A linha digitável aparece quando você importa a lista do DDA ou inclui o boleto.">sem linha digitável</span>;
+  if (!linha) return <span className="text-xs text-neutro-400" title="A NF-e informa só a parcela. A linha digitável aparece quando você importa a lista do DDA ou inclui o boleto.">sem linha digitável</span>;
   const copiar = async () => {
     try { await navigator.clipboard.writeText(linha); setOk(true); setTimeout(() => setOk(false), 1500); } catch { toast.error("Não foi possível copiar"); }
   };
   return (
-    <button onClick={copiar} className="group flex items-center gap-1.5 text-left text-[11px] font-mono text-slate-600 hover:text-slate-900 min-w-0 max-w-full" title="Copiar linha digitável">
+    <button onClick={copiar} className="group flex items-center gap-1.5 text-left text-[11px] font-mono text-neutro-600 hover:text-neutro-900 min-w-0 max-w-full" title="Copiar linha digitável">
       <span className="truncate">{formatada}</span>
-      {ok ? <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> : <Copy className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700 shrink-0" />}
+      {ok ? <Check className="h-3.5 w-3.5 text-green-600 shrink-0" /> : <Copy className="h-3.5 w-3.5 text-neutro-400 group-hover:text-neutro-700 shrink-0" />}
     </button>
   );
 }
@@ -113,7 +113,7 @@ function LancarDialog({ boleto, categorias, onClose, onSaved }) {
             <Campo label="Vencimento"><DateField value={f.vencimento} onChange={set("vencimento")} clearable={false} /></Campo>
             <Campo label="Valor (R$)"><Input value={f.valor} onChange={(e) => set("valor")(e.target.value)} inputMode="decimal" className="tnum" /></Campo>
           </div>
-          {boleto.linha_digitavel && <p className="text-xs text-slate-500">A linha digitável vai junto na observação da conta.</p>}
+          {boleto.linha_digitavel && <p className="text-xs text-neutro-500">A linha digitável vai junto na observação da conta.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
@@ -150,7 +150,7 @@ function ImportarDialog({ onClose, onSaved }) {
       <DialogContent className="max-w-xl">
         <DialogHeader><DialogTitle>Importar lista do DDA</DialogTitle></DialogHeader>
         <div className="space-y-4 text-sm">
-          <ol className="list-decimal pl-5 space-y-1 text-slate-600 text-xs">
+          <ol className="list-decimal pl-5 space-y-1 text-neutro-600 text-xs">
             <li>No internet banking (Itaú ou BB), abra <b>DDA / Boletos a pagar</b>.</li>
             <li>Exporte a lista em <b>Excel (.xlsx)</b> ou <b>CSV</b> e escolha o arquivo abaixo, <b>ou</b> selecione e copie a lista da tela e cole no campo de texto.</li>
           </ol>
@@ -160,7 +160,7 @@ function ImportarDialog({ onClose, onSaved }) {
           <Campo label="Ou cole aqui o texto copiado (pode ter várias linhas digitáveis)">
             <Textarea rows={6} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: 34191.79001 01043.510047 91020.150008 5 63290000026035" className="font-mono text-xs" data-testid="importar-texto" />
           </Campo>
-          <p className="text-xs text-slate-500">Se o boleto for de uma NF-e que já está na lista, o sistema só completa a linha digitável, sem duplicar.</p>
+          <p className="text-xs text-neutro-500">Se o boleto for de uma NF-e que já está na lista, o sistema só completa a linha digitável, sem duplicar.</p>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
@@ -205,7 +205,7 @@ function IncluirDialog({ onClose, onSaved }) {
             <Input value={f.linha} onChange={(e) => lerLinha(e.target.value)} className="font-mono text-xs" data-testid="incluir-linha" />
           </Campo>
           {lido && !lido.erro && (
-            <p className={`text-xs ${lido.valido ? "text-emerald-700" : "text-amber-700"}`}>
+            <p className={`text-xs ${lido.valido ? "text-green-700" : "text-amber-700"}`}>
               {lido.valido ? "Linha válida" : "Atenção: o dígito verificador não confere, confira a linha"} · {lido.banco}
             </p>
           )}
@@ -251,13 +251,13 @@ export default function Boletos() {
   const fechar = () => setDialogo(null);
   const salvo = () => { setDialogo(null); reload(); };
 
-  if (!data) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   const { resumo: r, contagem: c } = data;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-        <p className="text-sm text-slate-500 max-w-3xl">
+        <p className="text-sm text-neutro-500 max-w-3xl">
           Boletos emitidos contra o seu CNPJ. As parcelas das <b>NF-e recebidas</b> entram sozinhas; os demais boletos (serviços, aluguel etc.) entram
           quando você <b>importa a lista do DDA</b> do banco ou inclui o boleto pela linha digitável. Nada é lançado no contas a pagar sem você mandar.
         </p>
@@ -275,30 +275,30 @@ export default function Boletos() {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-md border bg-white p-1 w-fit">
+        <div className="flex gap-1 rounded-md border bg-card p-1 w-fit">
           {FILTROS.map(([v, t]) => (
             <button key={v} onClick={() => setFiltro(v)} data-testid={`filtro-${v}`}
-              className={`px-3 py-1.5 text-sm rounded ${filtro === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
-              {t} <span className={`ml-1 text-xs ${filtro === v ? "text-slate-300" : "text-slate-400"}`}>{c[v]}</span>
+              className={`px-3 py-1.5 text-sm rounded ${filtro === v ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-100"}`}>
+              {t} <span className={`ml-1 text-xs ${filtro === v ? "text-brand-100" : "text-neutro-400"}`}>{c[v]}</span>
             </button>
           ))}
         </div>
         <div className="relative sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-neutro-400" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar beneficiário, CNPJ, NF, valor" className="pl-8" data-testid="busca-boletos" />
         </div>
       </div>
 
-      <Card className="shadow-none">
+      <Card className="shadow-none overflow-x-auto">
         <CardContent className="p-0">
           {itens.length === 0 ? (
-            <p className="text-sm text-slate-500 p-8 text-center">
+            <p className="text-sm text-neutro-500 p-8 text-center">
               {filtro === "pendente" ? "Nenhum boleto a lançar." : "Nenhum boleto aqui."}
             </p>
           ) : (
-            <table className="w-full table-fixed text-sm" data-testid="tabela-boletos">
+            <table className="w-full min-w-[760px] table-fixed text-sm" data-testid="tabela-boletos">
               <thead>
-                <tr className="border-b text-xs text-slate-500 text-left">
+                <tr className="border-b text-xs text-neutro-500 text-left">
                   <th className="font-medium px-4 py-2.5 w-[120px]">Vencimento</th>
                   <th className="font-medium px-3 py-2.5">Beneficiário</th>
                   <th className="font-medium px-3 py-2.5 w-[120px] text-right">Valor</th>
@@ -308,31 +308,31 @@ export default function Boletos() {
               </thead>
               <tbody>
                 {itens.map((b) => (
-                  <tr key={b.id} className="border-b last:border-0 align-top hover:bg-slate-50/60" data-testid={`boleto-${b.id}`}>
+                  <tr key={b.id} className="border-b last:border-0 align-top hover:bg-neutro-50/60" data-testid={`boleto-${b.id}`}>
                     <td className="px-4 py-3"><Prazo b={b} /></td>
                     <td className="px-3 py-3 min-w-0">
-                      <div className="font-medium text-slate-800 truncate" title={b.beneficiario}>{b.beneficiario || b.banco || "—"}</div>
+                      <div className="font-medium text-neutro-800 truncate" title={b.beneficiario}>{b.beneficiario || b.banco || "—"}</div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                        {b.beneficiario_cnpj && <span className="text-xs text-slate-500 tnum">{fmtDoc(b.beneficiario_cnpj)}</span>}
+                        {b.beneficiario_cnpj && <span className="text-xs text-neutro-500 tnum">{fmtDoc(b.beneficiario_cnpj)}</span>}
                         <Origem b={b} />
-                        {b.banco && b.beneficiario && <span className="text-xs text-slate-400">{b.banco}</span>}
+                        {b.banco && b.beneficiario && <span className="text-xs text-neutro-400">{b.banco}</span>}
                       </div>
                       <div className="xl:hidden mt-1 min-w-0"><CopiarLinha linha={b.linha_digitavel} formatada={b.linha_formatada} /></div>
-                      {b.observacao && b.status === "ignorado" && <div className="text-xs text-slate-400 mt-0.5">{b.observacao}</div>}
+                      {b.observacao && b.status === "ignorado" && <div className="text-xs text-neutro-400 mt-0.5">{b.observacao}</div>}
                     </td>
-                    <td className="px-3 py-3 text-right font-semibold tnum text-slate-900">{brl(b.valor)}</td>
+                    <td className="px-3 py-3 text-right font-semibold tnum text-neutro-900">{brl(b.valor)}</td>
                     <td className="px-3 py-3 hidden xl:table-cell min-w-0"><CopiarLinha linha={b.linha_digitavel} formatada={b.linha_formatada} /></td>
                     <td className="px-4 py-3">
                       {b.status === "pendente" && (
                         <div className="space-y-2">
                           {b.sugestao?.tipo === "conta" && (
-                            <div className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900">
+                            <div className="rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-900">
                               Parece ser a conta <b>{b.sugestao.descricao}</b> ({dataBR(b.sugestao.vencimento)}).
                               <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/vincular`, { conta_pagar_id: b.sugestao.id }), "Boleto ligado à conta")}>Ligar</button>
                             </div>
                           )}
                           {b.sugestao?.tipo === "pago" && (
-                            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900" title={b.sugestao.descricao}>
+                            <div className="rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-900" title={b.sugestao.descricao}>
                               Parece já pago em {dataBR(b.sugestao.data)} (extrato: {String(b.sugestao.descricao).slice(0, 40)}).
                               <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/ignorar`, { motivo: `Pago em ${dataBR(b.sugestao.data)} (extrato)` }), "Marcado como já pago")}>Marcar como pago</button>
                             </div>
@@ -341,7 +341,7 @@ export default function Boletos() {
                             <Button size="sm" className="h-8" onClick={() => setDialogo({ tipo: "lancar", boleto: b })} data-testid={`lancar-${b.id}`}>
                               <CalendarPlus className="h-3.5 w-3.5" />Lançar no contas a pagar
                             </Button>
-                            <Button size="sm" variant="ghost" className="h-8 text-slate-500" title="Ignorar (já pago, cancelado ou não é da empresa)"
+                            <Button size="sm" variant="ghost" className="h-8 text-neutro-500" title="Ignorar (já pago, cancelado ou não é da empresa)"
                               onClick={() => acao(() => api("post", `/boletos/${b.id}/ignorar`, {}), "Boleto ignorado")} data-testid={`ignorar-${b.id}`}>
                               <EyeOff className="h-3.5 w-3.5" />Ignorar
                             </Button>
@@ -350,13 +350,13 @@ export default function Boletos() {
                       )}
                       {b.status === "lancado" && (
                         <div className="text-xs space-y-1">
-                          <Link href="/financeiro/contas-pagar" className="inline-flex items-center gap-1 text-emerald-700 hover:underline">
+                          <Link href="/financeiro/contas-pagar" className="inline-flex items-center gap-1 text-brand-700 hover:underline">
                             <Link2 className="h-3.5 w-3.5" />{b.conta?.descricao || "Conta a pagar"}
                           </Link>
-                          <div className="text-slate-500">
+                          <div className="text-neutro-500">
                             {b.conta?.status === "paga" ? `Pago em ${dataBR(b.conta.data_pagamento)}` : b.conta ? "Em aberto no contas a pagar" : "A conta foi apagada"}
                           </div>
-                          <button className="text-slate-400 hover:text-slate-700 inline-flex items-center gap-1" onClick={() => acao(() => api("post", `/boletos/${b.id}/restaurar`), "Ligação desfeita")}>
+                          <button className="text-neutro-400 hover:text-neutro-700 inline-flex items-center gap-1" onClick={() => acao(() => api("post", `/boletos/${b.id}/restaurar`), "Ligação desfeita")}>
                             <RotateCcw className="h-3 w-3" />Desfazer ligação
                           </button>
                         </div>
