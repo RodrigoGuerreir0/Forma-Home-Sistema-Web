@@ -8,11 +8,11 @@ export const num = (v) => new Intl.NumberFormat("pt-BR").format(Number(v) || 0);
 export const novaLinha = () => ({ k: Math.random().toString(36).slice(2), modelo_id: "", cor_id: "", quantidade: "" });
 
 export const Campo = ({ label, children, className = "" }) => (
-  <div className={`space-y-1.5 ${className}`}><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+  <div className={`space-y-1.5 ${className}`}><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 export const Bolinha = ({ hex, className = "h-3 w-3" }) => (
-  <span className={`inline-block rounded-full border border-slate-300 shrink-0 ${className}`} style={{ background: hex || "transparent" }} />
+  <span className={`inline-block rounded-full border border-neutro-300 shrink-0 ${className}`} style={{ background: hex || "transparent" }} />
 );
 
 /** Linhas de modelo + cor + quantidade (várias de uma vez). saldo: Map "modelo|cor" -> qtd (opcional, para a baixa). */
@@ -22,7 +22,7 @@ export function ItensEditor({ linhas, setLinhas, cad, saldo }) {
   const muda = (k, campo, v) => setLinhas((ls) => ls.map((l) => (l.k === k ? { ...l, [campo]: v } : l)));
   return (
     <div className="space-y-2">
-      <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px_40px] gap-2 text-xs text-slate-500 px-0.5">
+      <div className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_110px_40px] gap-2 text-xs text-neutro-500 px-0.5">
         <span>Modelo</span><span>Cor</span><span>Quantidade</span><span />
       </div>
       {linhas.map((l, i) => {
@@ -35,10 +35,10 @@ export function ItensEditor({ linhas, setLinhas, cad, saldo }) {
               <SelectBusca value={l.cor_id} onChange={(v) => muda(l.k, "cor_id", v)} opcoes={cores} placeholder="Cor" testid={`linha-${i}-cor`} />
               <Input value={l.quantidade} onChange={(e) => muda(l.k, "quantidade", e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="0"
                 className={`tnum ${passou ? "border-red-400" : ""}`} data-testid={`linha-${i}-qtd`} />
-              <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-600" disabled={linhas.length === 1}
+              <Button variant="ghost" size="icon" className="text-neutro-400 hover:text-red-600" disabled={linhas.length === 1}
                 onClick={() => setLinhas((ls) => ls.filter((x) => x.k !== l.k))} title="Remover linha"><Trash2 className="h-4 w-4" /></Button>
             </div>
-            {s != null && <p className={`text-xs mt-1 ${passou ? "text-red-600" : "text-slate-500"}`}>Em estoque: {num(s)}{passou ? " — quantidade maior que o saldo" : ""}</p>}
+            {s != null && <p className={`text-xs mt-1 ${passou ? "text-red-600" : "text-neutro-500"}`}>Em estoque: {num(s)}{passou ? " — quantidade maior que o saldo" : ""}</p>}
           </div>
         );
       })}

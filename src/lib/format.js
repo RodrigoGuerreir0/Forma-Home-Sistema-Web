@@ -24,9 +24,9 @@ export const TIPOS = { entrada_nf: "Entrada NF", baixa_manual: "Baixa manual", a
 export const MOTIVOS = { venda: "Venda", perda: "Perda", uso_interno: "Uso interno", ajuste: "Ajuste", devolucao_fornecedor: "Devolução ao fornecedor", compra: "Compra", estoque_inicial: "Estoque inicial", devolucao_venda: "Devolução de venda" };
 
 export const TIPO_CLASSE = {
-  entrada_nf: "bg-blue-50 text-blue-800 border-blue-200",
-  baixa_manual: "bg-slate-100 text-slate-700 border-slate-200",
+  entrada_nf: "bg-green-50 text-green-800 border-green-200",
+  baixa_manual: "bg-neutro-100 text-neutro-700 border-neutro-200",
   ajuste: "bg-amber-50 text-amber-800 border-amber-200",
-  baixa_venda: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  devolucao_venda: "bg-orange-50 text-orange-800 border-orange-200",
+  baixa_venda: "bg-brand-50 text-brand-800 border-brand-200",
+  devolucao_venda: "bg-argila-50 text-argila-800 border-argila-200",
 };

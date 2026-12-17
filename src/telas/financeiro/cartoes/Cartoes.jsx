@@ -46,7 +46,7 @@ const CORES_BANCO = [
   [/santander/i, "from-[#ec0000] to-[#9a0000]"],
   [/c6/i, "from-[#3a3a3a] to-[#111111]"],
 ];
-const corCartao = (c) => (CORES_BANCO.find(([re]) => re.test(`${c.banco} ${c.nome}`)) || [null, "from-slate-700 to-slate-900"])[1];
+const corCartao = (c) => (CORES_BANCO.find(([re]) => re.test(`${c.banco} ${c.nome}`)) || [null, "from-neutro-700 to-neutro-900"])[1];
 
 function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }) {
   return (
@@ -56,7 +56,7 @@ function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }
         return (
           <div key={c.id} role="button" tabIndex={0} onClick={() => onSel(c.id)} onKeyDown={(e) => e.key === "Enter" && onSel(c.id)} data-testid={`cartao-row-${c.id}`}
             className={`group relative shrink-0 w-[260px] h-[136px] rounded-2xl bg-gradient-to-br ${corCartao(c)} p-4 text-white cursor-pointer transition-all
-              ${sel ? "ring-4 ring-emerald-500/40 shadow-lg scale-[1.01]" : "opacity-75 hover:opacity-100 shadow-sm"}`}>
+              ${sel ? "ring-4 ring-brand-500/40 shadow-md scale-[1.01]" : "opacity-75 hover:opacity-100 shadow-sm"}`}>
             <div className="flex items-start justify-between">
               <div className="min-w-0">
                 <div className="text-[15px] font-semibold truncate">{c.nome}</div>
@@ -76,7 +76,7 @@ function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }
         );
       })}
       <button type="button" onClick={onNovo} disabled={!podeNovo} data-testid="novo-cartao-btn"
-        className="shrink-0 w-[180px] h-[136px] rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-emerald-600 hover:text-emerald-700 flex flex-col items-center justify-center gap-1 text-sm">
+        className="shrink-0 w-[180px] h-[136px] rounded-2xl border-2 border-dashed border-neutro-300 text-neutro-500 hover:border-brand-600 hover:text-brand-700 flex flex-col items-center justify-center gap-1 text-sm">
         <Plus className="h-5 w-5" />Novo cartão
       </button>
     </div>
@@ -100,7 +100,7 @@ export default function Cartoes() {
   return (
     <div className="space-y-6">
       <ListaCartoes cartoes={cartoes} selId={selId} onSel={setSelId} onEdit={setEdit} onDel={setDel} onNovo={() => setEdit({})} podeNovo={!!bancos} />
-      {cartoes && cartoes.length === 0 && <p className="text-sm text-slate-500">Cadastre um cartão para importar o extrato e lançar compras.</p>}
+      {cartoes && cartoes.length === 0 && <p className="text-sm text-neutro-500">Cadastre um cartão para importar o extrato e lançar compras.</p>}
       {sel && <DetalheCartao key={sel.id} cartao={sel} />}
       {edit && bancos && <CartaoDialog cartao={edit} bancos={bancos} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
       {del && <ExcluirCartao cartao={del} onClose={() => setDel(null)} onDone={() => { setDel(null); reload(); }} />}

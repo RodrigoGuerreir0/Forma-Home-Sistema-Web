@@ -17,7 +17,7 @@ export function DevolucaoSecao({ lanc, onSaved }) {
   if (lanc.devolucao) {
     const d = lanc.devolucao;
     return (
-      <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm flex flex-wrap items-center justify-between gap-2" data-testid="devolucao-conciliada">
+      <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900 flex flex-wrap items-center justify-between gap-2" data-testid="devolucao-conciliada">
         <span>Devolução conciliada: {d.insumo_nome}{d.fornecedor ? ` · ${d.fornecedor}` : ""}{d.nf_origem ? ` · NF ${d.nf_origem}` : ""} · a receber {brl(d.valor)} · recebido {brl(d.valor_recebido)}</span>
         <Button variant="ghost" size="sm" onClick={() => acao(() => api("delete", `/fin/devolucoes/${d.id}/vincular`), "Vínculo removido")} data-testid="devolucao-desvincular-btn">Desvincular</Button>
       </div>
@@ -26,7 +26,7 @@ export function DevolucaoSecao({ lanc, onSaved }) {
   return (
     <div className="space-y-2">
       <Label className="text-sm">Devolução a receber (aguardando extrato)</Label>
-      {pendentes && pendentes.length === 0 ? <p className="text-sm text-slate-500">Nenhuma devolução aguardando extrato.</p> : (
+      {pendentes && pendentes.length === 0 ? <p className="text-sm text-neutro-500">Nenhuma devolução aguardando extrato.</p> : (
         <>
           <Select value={devId} onValueChange={setDevId}>
             <SelectTrigger data-testid="devolucao-select"><SelectValue placeholder="Selecione a devolução" /></SelectTrigger>

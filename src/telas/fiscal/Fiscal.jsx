@@ -22,7 +22,7 @@ export default function Fiscal({ children }) {
           return (
             <Link key={id} href={href} data-testid={`fiscal-aba-${id}`}
               className={`px-3 xl:px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                ativo ? "border-emerald-700 text-emerald-800" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+                ativo ? "border-brand-700 text-brand-800" : "border-transparent text-neutro-500 hover:text-neutro-800"}`}>
               {label}
             </Link>
           );

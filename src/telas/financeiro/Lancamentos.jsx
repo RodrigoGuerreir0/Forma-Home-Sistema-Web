@@ -79,8 +79,8 @@ function SugeridasBar({ sugeridas, contasAplic, onConfirmar }) {
   );
 }
 
-const Filtro = ({ label, children }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+const Filtro = ({ label, children, className = "" }) => (
+  <div className={`space-y-1.5 min-w-0 ${className}`}><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 const Opcoes = ({ value, onChange, itens, testid }) => (
@@ -94,15 +94,15 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
   const identificado = l.categoria_id || l.vinculos.length > 0 || (l.docs_fiscais || []).length > 0 || l.transferencia;
   return (
     <TableRow data-testid={`lanc-row-${l.id}`} data-ultimo-do-dia={ultimoDoDia ? "" : undefined}
-      className={ultimoDoDia ? "bg-emerald-50 border-b-emerald-200 hover:bg-emerald-100/60" : undefined}>
+      className={ultimoDoDia ? "bg-neutro-100/60 border-b-neutro-300 hover:bg-neutro-100" : undefined}>
       <TableCell className="align-top">
-        <div className="tnum whitespace-nowrap text-[12.5px] font-medium text-slate-800">{dataBR(l.data)}</div>
-        <div className="text-[11px] text-slate-500 truncate" title={l.conta_nome}>{l.conta_nome}</div>
+        <div className="tnum whitespace-nowrap text-[12.5px] font-medium text-neutro-800">{dataBR(l.data)}</div>
+        <div className="text-[11px] text-neutro-500 truncate" title={l.conta_nome}>{l.conta_nome}</div>
       </TableCell>
-      <TableCell className="align-top text-[12.5px] leading-snug text-slate-800 break-words">
+      <TableCell className="align-top text-[12.5px] leading-snug text-neutro-800 break-words">
         {l.descricao}
-        {l.manual && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-slate-100 text-slate-700 border-slate-300" data-testid={`lanc-manual-${l.id}`}>Manual</Badge>}
-        {l.observacao && <div className="text-xs text-slate-500">{l.observacao}</div>}
+        {l.manual && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-neutro-100 text-neutro-700 border-neutro-300" data-testid={`lanc-manual-${l.id}`}>Manual</Badge>}
+        {l.observacao && <div className="text-xs text-neutro-500">{l.observacao}</div>}
         <div className="flex flex-wrap gap-1 mt-1 empty:hidden">
           {l.par_transf && (
             <Badge variant="outline" className="bg-violet-50 text-violet-800 border-violet-200 gap-1"
@@ -110,9 +110,9 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
               <ArrowLeftRight className="h-3 w-3" />{l.valor < 0 ? "para" : "de"} {l.par_transf.conta_nome}{l.par_transf.automatico ? " · criado automaticamente" : ""}
             </Badge>
           )}
-          {l.vinculos.map((v) => <Badge key={v.nota_id} variant="outline" className="bg-sky-50 text-sky-800 border-sky-200">NF {v.numero} · {brl(v.valor)}</Badge>)}
+          {l.vinculos.map((v) => <Badge key={v.nota_id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200">NF {v.numero} · {brl(v.valor)}</Badge>)}
           {(l.docs_fiscais || []).map((d) => (
-            <Badge key={d.doc_id} variant="outline" className="bg-indigo-50 text-indigo-800 border-indigo-200"
+            <Badge key={d.doc_id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200"
               title={d.tipo === "nfe" && !d.importada ? `${d.emitente_nome} · ainda não entrou no estoque` : d.emitente_nome}>
               {d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero} · {brl(d.valor_ligado)}
               {d.tipo === "nfe" && !d.importada && <button type="button" onClick={() => onAbrir(l)} className="ml-1 text-amber-700 underline">dar entrada no estoque</button>}
@@ -126,9 +126,9 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
             </button>
           )}
           {l.frete && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" data-testid={`lanc-frete-${l.id}`}>Frete vinculado: {l.frete.notas.map((n) => `NF ${n.numero}`).join(", ")}</Badge>}
-          {l.devolucao && <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200" data-testid={`lanc-devolucao-${l.id}`}>Devolução · {l.devolucao.insumo_nome}{l.devolucao.fornecedor ? ` · ${l.devolucao.fornecedor}` : ""}</Badge>}
+          {l.devolucao && <Badge variant="outline" className="bg-brand-50 text-brand-800 border-brand-200" data-testid={`lanc-devolucao-${l.id}`}>Devolução · {l.devolucao.insumo_nome}{l.devolucao.fornecedor ? ` · ${l.devolucao.fornecedor}` : ""}</Badge>}
           {l.devolucao_sugerida && (
-            <div className="text-xs text-emerald-700 flex items-center gap-2" data-testid={`lanc-sugestao-devolucao-${l.id}`}>
+            <div className="text-xs text-brand-700 flex items-center gap-2" data-testid={`lanc-sugestao-devolucao-${l.id}`}>
               Parece devolução a receber ({l.devolucao_sugerida.insumo_nome})
               <button className="underline font-medium" onClick={() => onVincularDev(l)} data-testid={`lanc-vincular-devolucao-${l.id}`}>Vincular</button>
             </div>
@@ -136,7 +136,7 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
         </div>
       </TableCell>
       <TableCell className="text-right tnum whitespace-nowrap align-top">
-        <div className={`text-[12.5px] font-medium ${l.valor < 0 ? "text-red-700" : "text-emerald-700"}`}>{brl(l.valor)}</div>
+        <div className={`text-[12.5px] font-medium ${l.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(l.valor)}</div>
       </TableCell>
       <TableCell className="min-w-0 align-top">
         {l.transferencia ? <Transferencia l={l} onDesfazer={onDesfazer} /> : (
@@ -148,7 +148,7 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
               busca="Pesquisar classificação..." quebrar
               className={`bg-white text-[12.5px] min-h-8 py-1 ${!identificado && l.valor < 0 ? "border-amber-300 bg-amber-50" : ""}`} testid={`lanc-categoria-${l.id}`} />
             {l.categoria_auto && l.categoria_id && (
-              <div className="mt-1 text-xs text-slate-500" data-testid={`lanc-categoria-auto-${l.id}`}>Automática (descrição idêntica)</div>
+              <div className="mt-1 text-xs text-neutro-500" data-testid={`lanc-categoria-auto-${l.id}`}>Automática (descrição idêntica)</div>
             )}
             {l.sugestao_aplicacao && (
               <div className="mt-1 flex items-center gap-2 text-xs text-violet-700" data-testid={`lanc-sugestao-aplicacao-${l.id}`}>
@@ -162,12 +162,12 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
       {mostrarSaldo && (
         <TableCell className="text-right tnum whitespace-nowrap align-top" data-testid={`lanc-saldo-${l.id}`}>
           {saldoApos != null && (
-            <div title="Saldo da conta depois deste lançamento" className={`inline-block rounded-md px-2 py-1 text-[14px] font-semibold ${saldoApos < 0 ? "bg-red-50 text-red-700" : "bg-slate-50 text-slate-900"}`}>{brl(saldoApos)}</div>
+            <div title="Saldo da conta depois deste lançamento" className={`inline-block rounded-md px-2 py-1 text-[14px] font-semibold ${saldoApos < 0 ? "bg-red-50 text-red-700" : "bg-neutro-50 text-neutro-900"}`}>{brl(saldoApos)}</div>
           )}
         </TableCell>
       )}
       <TableCell className="whitespace-nowrap text-right align-top">
-        <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}
+        <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
           title={l.anexos_qtd ? `${l.anexos_qtd} PDF(s) anexado(s)` : "Anexar recibo, boleto ou comprovante (PDF)"} onClick={() => onAnexos(l)} data-testid={`lanc-anexos-${l.id}`}>
           <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
         </Button>
@@ -177,7 +177,7 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
         {l.manual && (
           <span className="inline-flex">
             <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => onEditar(l)} data-testid={`lanc-editar-manual-${l.id}`}><Pencil className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-red-600" title="Excluir" onClick={() => onExcluir(l)} data-testid={`lanc-excluir-manual-${l.id}`}><Trash2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir" onClick={() => onExcluir(l)} data-testid={`lanc-excluir-manual-${l.id}`}><Trash2 className="h-4 w-4" /></Button>
           </span>
         )}
       </TableCell>
@@ -197,20 +197,20 @@ function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
       onFeito();
     } catch (e) { toast.error(errMsg(e)); setRodando(false); }
   };
-  const ACAO = { ligar: ["Já existe na outra conta: vai ligar", "text-emerald-700"], criar: ["Falta na outra conta: vai criar", "text-sky-700"], sem_conta: ["Não dá para saber a outra conta", "text-amber-700"] };
+  const ACAO = { ligar: ["Já existe na outra conta: vai ligar", "text-green-700"], criar: ["Falta na outra conta: vai criar", "text-brand-700"], sem_conta: ["Não dá para saber a outra conta", "text-amber-700"] };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl p-0 gap-0 flex flex-col overflow-hidden">
         <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0">
           <DialogTitle>Conferir transferências entre contas</DialogTitle>
-          <p className="text-sm text-slate-500">Lançamentos com categoria "Transferencia entre contas" {inicio || fim ? `de ${inicio ? dataBR(inicio) : "início"} a ${fim ? dataBR(fim) : "hoje"}` : "de todo o período"}.</p>
+          <p className="text-sm text-neutro-500">Lançamentos com categoria "Transferencia entre contas" {inicio || fim ? `de ${inicio ? dataBR(inicio) : "início"} a ${fim ? dataBR(fim) : "hoje"}` : "de todo o período"}.</p>
         </DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
-          {!data ? <p className="text-sm text-slate-500">Conferindo...</p> : (
+          {!data ? <p className="text-sm text-neutro-500">Conferindo...</p> : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                {[["Já nas duas contas", data.ja_nas_duas_contas, "text-slate-900"], ["Vão ser ligadas", data.ligar, "text-emerald-700"], ["Vão ser criadas", data.criar, "text-sky-700"], ["Sem conta definida", data.sem_conta, "text-amber-700"]].map(([t, v, c]) => (
-                  <div key={t} className="rounded-md border p-3"><div className={`text-xl font-semibold tnum ${c}`}>{v}</div><div className="text-xs text-slate-500">{t}</div></div>
+                {[["Já nas duas contas", data.ja_nas_duas_contas, "text-neutro-900"], ["Vão ser ligadas", data.ligar, "text-green-700"], ["Vão ser criadas", data.criar, "text-brand-700"], ["Sem conta definida", data.sem_conta, "text-amber-700"]].map(([t, v, c]) => (
+                  <div key={t} className="rounded-md border p-3"><div className={`text-xl font-semibold tnum ${c}`}>{v}</div><div className="text-xs text-neutro-500">{t}</div></div>
                 ))}
               </div>
               {data.itens.length > 0 ? (
@@ -218,9 +218,9 @@ function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
                   {data.itens.map((i) => (
                     <div key={i.id} className="px-3 py-2">
                       <div className="flex items-center gap-3">
-                        <span className="tnum w-20 shrink-0 text-slate-600">{dataBR(i.data)}</span>
+                        <span className="tnum w-20 shrink-0 text-neutro-600">{dataBR(i.data)}</span>
                         <span className="flex-1 min-w-0 truncate" title={i.descricao}>{i.conta} · {i.descricao}</span>
-                        <span className={`tnum shrink-0 ${i.valor < 0 ? "text-red-700" : "text-emerald-700"}`}>{brl(i.valor)}</span>
+                        <span className={`tnum shrink-0 ${i.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(i.valor)}</span>
                       </div>
                       <div className={`text-xs mt-0.5 ${ACAO[i.acao][1]}`}>
                         {ACAO[i.acao][0]}{i.outra_conta ? ` · ${i.outra_conta}` : ""}{i.existente ? ` (${dataBR(i.existente.data)} – ${i.existente.descricao})` : ""}{i.motivo ? ` · ${i.motivo}` : ""}
@@ -228,7 +228,7 @@ function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
                     </div>
                   ))}
                 </div>
-              ) : <p className="text-sm text-emerald-700">Todas as transferências do período já estão nas duas contas.</p>}
+              ) : <p className="text-sm text-green-700">Todas as transferências do período já estão nas duas contas.</p>}
             </>
           )}
         </div>
@@ -247,23 +247,23 @@ function SaldoConsolidado({ s, f, contaNome }) {
   const ontem = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - 1); return dataBR(d.toISOString().slice(0, 10)); };
   const celula = (rotulo, valor, cor, sinal) => (
     <div className="min-w-0 px-4 py-3">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500 truncate">{rotulo}</div>
-      <div className={`mt-0.5 text-lg font-semibold tnum ${cor || (valor < 0 ? "text-red-600" : "text-slate-900")}`}>{sinal}{brl(Math.abs(valor) === 0 ? 0 : sinal ? Math.abs(valor) : valor)}</div>
+      <div className="text-[11px] font-medium uppercase tracking-wide text-neutro-500 truncate">{rotulo}</div>
+      <div className={`mt-0.5 text-lg font-semibold tnum ${cor || (valor < 0 ? "text-red-600" : "text-neutro-900")}`}>{sinal}{brl(Math.abs(valor) === 0 ? 0 : sinal ? Math.abs(valor) : valor)}</div>
     </div>
   );
   return (
     <Card className="shadow-none mb-4 overflow-hidden" data-testid="lanc-saldo">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-4 py-2">
-        <span className="text-sm font-medium text-slate-800">Saldo {contaNome ? `da conta ${contaNome}` : `consolidado de todas as contas (${s.contas})`}</span>
-        <span className="text-xs text-slate-500">Saldo atual: <b className={`tnum ${s.saldo_atual < 0 ? "text-red-600" : "text-slate-900"}`}>{brl(s.saldo_atual)}</b></span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-neutro-50 px-4 py-2">
+        <span className="text-sm font-medium text-neutro-800">Saldo {contaNome ? `da conta ${contaNome}` : `consolidado de todas as contas (${s.contas})`}</span>
+        <span className="text-xs text-neutro-500">Saldo atual: <b className={`tnum ${s.saldo_atual < 0 ? "text-red-600" : "text-neutro-900"}`}>{brl(s.saldo_atual)}</b></span>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x">
         {celula(f.inicio ? `Saldo em ${ontem(f.inicio)}` : "Saldo inicial", s.saldo_anterior)}
-        {celula("(+) Entradas no período", s.entradas, "text-emerald-700", "+")}
+        {celula("(+) Entradas no período", s.entradas, "text-green-700", "+")}
         {celula("(−) Saídas no período", s.saidas, "text-red-700", "−")}
         {celula(f.fim ? `Saldo em ${dataBR(f.fim)}` : "Saldo final", s.saldo_final)}
       </div>
-      {!contaNome && <div className="border-t px-4 py-1.5 text-[11px] text-slate-500">Escolha uma conta no filtro para ver também o saldo após cada lançamento. Totais consideram todos os lançamentos do período (os filtros de tipo, situação e busca não mudam o saldo).</div>}
+      {!contaNome && <div className="border-t px-4 py-1.5 text-[11px] text-neutro-500">Escolha uma conta no filtro para ver também o saldo após cada lançamento. Totais consideram todos os lançamentos do período (os filtros de tipo, situação e busca não mudam o saldo).</div>}
     </Card>
   );
 }
@@ -356,20 +356,20 @@ export default function Lancamentos() {
   };
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 mb-4">
-        <Filtro label="Conta"><Opcoes value={f.conta} onChange={set("conta")} testid="lanc-filtro-conta" itens={[[TODOS, "Todas"], ...(contas || []).map((c) => [c.id, c.nome])]} /></Filtro>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 mb-4">
+        <Filtro label="Conta" className="col-span-2 sm:col-span-1"><Opcoes value={f.conta} onChange={set("conta")} testid="lanc-filtro-conta" itens={[[TODOS, "Todas"], ...(contas || []).map((c) => [c.id, c.nome])]} /></Filtro>
         <Filtro label="De"><DateField value={f.inicio} onChange={set("inicio")} testid="lanc-filtro-inicio" /></Filtro>
         <Filtro label="Até"><DateField value={f.fim} onChange={set("fim")} testid="lanc-filtro-fim" /></Filtro>
         <Filtro label="Tipo"><Opcoes value={f.tipo} onChange={set("tipo")} testid="lanc-filtro-tipo" itens={[[TODOS, "Entradas e saídas"], ["entrada", "Entradas"], ["saida", "Saídas (pagamentos)"]]} /></Filtro>
         <Filtro label="Situação"><Opcoes value={f.situacao} onChange={set("situacao")} testid="lanc-filtro-situacao"
           itens={[[TODOS, "Todas"], ["sem_identificacao", "Sem identificação"], ["com_nota", "Com nota"], ["com_categoria", "Com categoria"], ["sem_categoria", "Sem categoria"], ["aplicacao_sugerida", "Aplicações sugeridas"], ["aplicacao", "Aplicações/resgates"]]} /></Filtro>
         <Filtro label="Valor (+ ou −)">
-          <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">R$</span>
+          <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-neutro-400">R$</span>
             <Input className="pl-9 bg-white tnum" inputMode="decimal" value={f.valor || ""} onChange={set("valor")} placeholder="0,00" title="Mostra entradas e saídas com esse valor" data-testid="lanc-filtro-valor" /></div>
         </Filtro>
         <Filtro label="Buscar">
           <div className="flex gap-2">
-            <div className="relative flex-1"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div className="relative flex-1"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" />
               <Input className="pl-9 bg-white" value={f.busca} onChange={set("busca")} placeholder="Descrição" data-testid="lanc-filtro-busca" /></div>
             {alterado && (
               <Button variant="outline" size="icon" className="shrink-0" title="Limpar filtros" aria-label="Limpar filtros" onClick={limpar} data-testid="lanc-limpar-filtros-btn">
@@ -381,33 +381,33 @@ export default function Lancamentos() {
       </div>
       {saldo && <SaldoConsolidado s={saldo} f={f} contaNome={f.conta !== TODOS ? (contas || []).find((c) => c.id === f.conta)?.nome : null} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <span className="text-sm text-slate-500" data-testid="lanc-contagem">{lista.length} lançamento(s) na tela</span>
+        <span className="text-sm text-neutro-500" data-testid="lanc-contagem">{lista.length} lançamento(s) na tela</span>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setManual({})} data-testid="lanc-novo-manual-btn"><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>
           <Button variant="outline" size="sm" onClick={() => setConferir(true)} title="Garante que cada transferência entre contas esteja nas duas contas, sem duplicar" data-testid="lanc-conferir-transf-btn">
             <ArrowLeftRight className="h-4 w-4 mr-2 text-violet-700" />Conferir transferências
           </Button>
           <Button variant="outline" size="sm" onClick={exportar} disabled={exportando} data-testid="lanc-exportar-excel-btn">
-            <FileSpreadsheet className="h-4 w-4 mr-2 text-emerald-700" />{exportando ? "Gerando…" : "Relatório para contabilidade (Excel + XMLs + PDFs)"}
+            <FileSpreadsheet className="h-4 w-4 mr-2 text-brand-700" />{exportando ? "Gerando…" : "Relatório para contabilidade (Excel + XMLs + PDFs)"}
           </Button>
         </div>
       </div>
       <SugeridasBar sugeridas={lista.filter((l) => l.sugestao_aplicacao)} contasAplic={contasAplic} onConfirmar={onAplicar} />
       <Card className="shadow-none overflow-x-auto">
         <Table data-testid="lancamentos-table" className={`table-fixed ${mostrarSaldo ? "min-w-[880px]" : "min-w-[760px]"}`}>
-          <TableHeader><TableRow className="bg-slate-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-slate-500">
+          <TableHeader><TableRow className="bg-neutro-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
             <TableHead className="w-[104px]">Data / Conta</TableHead><TableHead>Descrição / Notas</TableHead><TableHead className="text-right w-[112px]">Valor</TableHead>
             <TableHead className="w-[27%]">Categoria</TableHead>
             {mostrarSaldo && <TableHead className="text-right w-[120px]" title="Saldo da conta depois de cada lançamento">Saldo</TableHead>}
             <TableHead className={mostrarSaldo ? "w-[136px] 2xl:w-[188px]" : "w-[172px] xl:w-[224px]"} />
           </TableRow></TableHeader>
           <TableBody>
-            {data && lista.length === 0 && <TableRow><TableCell colSpan={mostrarSaldo ? 6 : 5} className="text-center py-8 text-slate-500">Nenhum lançamento encontrado.</TableCell></TableRow>}
+            {data && lista.length === 0 && <TableRow><TableCell colSpan={mostrarSaldo ? 6 : 5} className="text-center py-8 text-neutro-500">Nenhum lançamento encontrado.</TableCell></TableRow>}
             {lista.map((l, i) => <Linha key={l.id} l={l} ultimoDoDia={i === lista.length - 1 || lista[i + 1].data !== l.data} saldoApos={mostrarSaldo ? saldo?.saldo_apos?.[l.id] : null} mostrarSaldo={mostrarSaldo} categorias={categorias || []} contasAplic={contasAplic} onCategoria={onCategoria} onAbrir={setAberto} onAnexos={setAnexosDe} onAplicar={onAplicar} onDesfazer={onDesfazer} onVincularDev={onVincularDev} onEditar={setManual} onExcluir={setExcluir} />)}
           </TableBody>
         </Table>
       </Card>
-      <p className="text-xs text-slate-500 mt-2" data-testid="lanc-contagem">{lista.length} lançamento(s)</p>
+      <p className="text-xs text-neutro-500 mt-2" data-testid="lanc-contagem">{lista.length} lançamento(s)</p>
       {conferir && <ConferirTransferencias inicio={f.inicio} fim={f.fim} onClose={() => setConferir(false)} onFeito={() => { setConferir(false); reload(); }} />}
       {manual && (
         <ManualDialog lanc={manual.id ? manual : null} contas={contas} categorias={categorias}

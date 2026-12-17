@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -6,33 +6,40 @@
 
 body {
     margin: 0;
-    font-family: "Plus Jakarta Sans", sans-serif;
+    font-family: "Manrope", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* Paleta Forma Home: cobalto (ação), grafite (texto e menu), porcelana (fundo), argila (detalhe).
+   Os valores em HSL alimentam as cores semânticas do Tailwind (bg-primary, text-muted-foreground...). */
 @layer base {
     :root {
-        --background: 210 40% 98%;
-        --foreground: 222 47% 11%;
+        --background: 45 17% 95%;          /* #F5F4F0 porcelana */
+        --foreground: 225 13% 10%;         /* #16181D grafite */
         --card: 0 0% 100%;
-        --card-foreground: 222 47% 11%;
+        --card-foreground: 225 13% 10%;
         --popover: 0 0% 100%;
-        --popover-foreground: 222 47% 11%;
-        --primary: 163 94% 24%;
+        --popover-foreground: 225 13% 10%;
+        --primary: 228 65% 48%;            /* #2B4ACB cobalto */
         --primary-foreground: 0 0% 100%;
-        --secondary: 210 40% 96%;
-        --secondary-foreground: 222 47% 11%;
-        --muted: 210 40% 96%;
-        --muted-foreground: 215 16% 47%;
-        --accent: 152 76% 96%;
-        --accent-foreground: 164 86% 20%;
-        --destructive: 0 74% 42%;
+        --secondary: 45 14% 91%;           /* #EDEBE5 */
+        --secondary-foreground: 225 13% 10%;
+        --muted: 45 14% 91%;
+        --muted-foreground: 223 8% 41%;    /* #5F6470 */
+        --accent: 228 70% 95%;             /* #E9EDFB cobalto suave */
+        --accent-foreground: 228 70% 39%;
+        --destructive: 354 64% 47%;        /* #C42B3A */
         --destructive-foreground: 0 0% 100%;
-        --border: 214 32% 91%;
-        --input: 214 32% 91%;
-        --ring: 163 94% 24%;
-        --radius: 0.5rem;
+        --border: 43 15% 86%;              /* #E2DFD7 */
+        --input: 43 13% 80%;
+        --ring: 228 65% 48%;
+        --radius: 0.625rem;
+        --chart-1: 228 65% 48%;
+        --chart-2: 161 67% 37%;
+        --chart-3: 22 72% 56%;
+        --chart-4: 354 64% 47%;
+        --chart-5: 19 56% 52%;
     }
 }
 
@@ -42,6 +49,9 @@ body {
     }
     body {
         @apply bg-background text-foreground;
+    }
+    ::selection {
+        @apply bg-brand-100 text-brand-900;
     }
 }
 

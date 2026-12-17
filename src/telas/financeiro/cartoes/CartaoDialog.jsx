@@ -10,7 +10,7 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { SelectBusca } from "@/components/ui/select-busca";
 
 const Campo = ({ label, children }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+  <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 export function CartaoDialog({ cartao, bancos, onClose, onSaved }) {
@@ -58,9 +58,9 @@ export function CartaoDialog({ cartao, bancos, onClose, onSaved }) {
           <Campo label="Categoria do pagamento da fatura no extrato do banco (opcional)">
             <SelectBusca onCriar={criarCategoria} value={f.categoria_pagamento_id || "__auto"} onChange={(v) => setF({ ...f, categoria_pagamento_id: v === "__auto" ? "" : v })}
               opcoes={[["__auto", "Descobrir pelo nome do cartão"], ...(categorias || []).map((c) => [c.id, c.nome])]} busca="Pesquisar categoria..." quebrar testid="cartao-categoria-pagamento" />
-            <p className="text-xs text-slate-500">Usada na Contabilidade: depois que o extrato deste cartão é importado, o pagamento da fatura no banco baixa a dívida do cartão em vez de virar despesa.</p>
+            <p className="text-xs text-neutro-500">Usada na Contabilidade: depois que o extrato deste cartão é importado, o pagamento da fatura no banco baixa a dívida do cartão em vez de virar despesa.</p>
           </Campo>
-          {cartao.id && <p className="text-xs text-slate-500">Mudar o fechamento vale para as próximas compras; as parcelas já lançadas não mudam de fatura.</p>}
+          {cartao.id && <p className="text-xs text-neutro-500">Mudar o fechamento vale para as próximas compras; as parcelas já lançadas não mudam de fatura.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} data-testid="cartao-cancelar-btn">Cancelar</Button>

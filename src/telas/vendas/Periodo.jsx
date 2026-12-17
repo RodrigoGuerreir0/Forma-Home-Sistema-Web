@@ -20,18 +20,18 @@ export function Periodo({ valor, onChange }) {
   const ps = presets();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex gap-1 rounded-md border bg-white p-1">
+      <div className="flex max-w-full gap-1 overflow-x-auto rounded-md border bg-card p-1">
         {ps.map(([k, t, i, f]) => {
           const ativo = valor.inicio === i && valor.fim === f;
           return (
             <button key={k} onClick={() => onChange({ inicio: i, fim: f })} data-testid={`periodo-${k}`}
-              className={`px-3 py-1.5 text-sm rounded whitespace-nowrap ${ativo ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{t}</button>
+              className={`px-3 py-1.5 text-sm rounded whitespace-nowrap ${ativo ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-100"}`}>{t}</button>
           );
         })}
       </div>
       <div className="flex items-center gap-1.5">
         <div className="w-40"><DateField value={valor.inicio} onChange={(v) => onChange({ ...valor, inicio: v })} clearable={false} /></div>
-        <span className="text-slate-400 text-sm">a</span>
+        <span className="text-neutro-400 text-sm">a</span>
         <div className="w-40"><DateField value={valor.fim} onChange={(v) => onChange({ ...valor, fim: v })} clearable={false} /></div>
       </div>
     </div>

@@ -64,10 +64,10 @@ function FichaLinha({ linha, idx, insumos, onChange, onRemove }) {
             <SelectTrigger className="px-2" data-testid={`ficha-unidade-select-${idx}`}><SelectValue /></SelectTrigger>
             <SelectContent>{opcoes.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
           </Select>
-        ) : <span className="text-sm text-slate-600 px-1" data-testid={`ficha-unidade-${idx}`}>{c.uso || ""}</span>}
+        ) : <span className="text-sm text-neutro-600 px-1" data-testid={`ficha-unidade-${idx}`}>{c.uso || ""}</span>}
       </div>
-      <span className="order-last md:order-none col-span-4 md:col-span-1 text-left md:text-right text-xs tnum text-slate-600 leading-tight" data-testid={`ficha-custo-${idx}`}>{info}</span>
-      <Button variant="ghost" size="icon" className="text-slate-400 hover:text-red-600" onClick={onRemove} title="Remover insumo" data-testid={`ficha-remover-${idx}`}><Trash2 className="h-4 w-4" /></Button>
+      <span className="order-last md:order-none col-span-4 md:col-span-1 text-left md:text-right text-xs tnum text-neutro-600 leading-tight" data-testid={`ficha-custo-${idx}`}>{info}</span>
+      <Button variant="ghost" size="icon" className="text-neutro-400 hover:text-red-600" onClick={onRemove} title="Remover insumo" data-testid={`ficha-remover-${idx}`}><Trash2 className="h-4 w-4" /></Button>
     </div>
   );
 }
@@ -128,15 +128,15 @@ function ProdutoDialog({ produto, insumos, corteGlobal, skus, produtos, onClose,
         <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0"><DialogTitle>{novo ? "Novo produto" : "Editar produto"}</DialogTitle></DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2 space-y-1.5"><Label className="text-xs text-slate-600">Nome</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} data-testid="produto-nome-input" /></div>
-          <div className="space-y-1.5"><Label className="text-xs text-slate-600">SKU</Label><Input value={sku} onChange={(e) => setSku(e.target.value)} data-testid="produto-sku-input" /></div>
+          <div className="sm:col-span-2 space-y-1.5"><Label className="text-xs text-neutro-600">Nome</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} data-testid="produto-nome-input" /></div>
+          <div className="space-y-1.5"><Label className="text-xs text-neutro-600">SKU</Label><Input value={sku} onChange={(e) => setSku(e.target.value)} data-testid="produto-sku-input" /></div>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs text-slate-600">Códigos (SKU) nas notas de venda — cada venda desses códigos dá baixa nesta ficha técnica</Label>
+          <Label className="text-xs text-neutro-600">Códigos (SKU) nas notas de venda — cada venda desses códigos dá baixa nesta ficha técnica</Label>
           <div className="flex flex-wrap items-center gap-1.5">
             {codigos.map((c) => (
-              <span key={c} className="inline-flex items-center gap-1 rounded border bg-slate-50 px-2 py-0.5 font-mono text-xs">
-                {c}<button onClick={() => setCodigos(codigos.filter((x) => x !== c))} className="text-slate-400 hover:text-red-600" title="Remover"><X className="h-3 w-3" /></button>
+              <span key={c} className="inline-flex items-center gap-1 rounded border bg-neutro-50 px-2 py-0.5 font-mono text-xs">
+                {c}<button onClick={() => setCodigos(codigos.filter((x) => x !== c))} className="text-neutro-400 hover:text-red-600" title="Remover"><X className="h-3 w-3" /></button>
               </span>
             ))}
             <div className="w-72">
@@ -164,9 +164,9 @@ function ProdutoDialog({ produto, insumos, corteGlobal, skus, produtos, onClose,
             <Button variant="outline" size="sm" onClick={() => setFicha([...ficha, { insumo_id: "", quantidade: "", unidade_uso: "" }])} data-testid="ficha-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Adicionar insumo</Button>
             </div>
           </div>
-          {ficha.length === 0 && <p className="text-sm text-slate-500">Nenhum insumo na ficha técnica.</p>}
+          {ficha.length === 0 && <p className="text-sm text-neutro-500">Nenhum insumo na ficha técnica.</p>}
           {ficha.length > 0 && (
-            <div className="hidden md:grid grid-cols-[minmax(0,1fr)_96px_92px_170px_36px] gap-x-2 text-xs text-slate-500 px-0.5">
+            <div className="hidden md:grid grid-cols-[minmax(0,1fr)_96px_92px_170px_36px] gap-x-2 text-xs text-neutro-500 px-0.5">
               <span>Insumo</span><span>Quantidade</span><span>Unidade</span><span className="text-right">Custo</span><span />
             </div>
           )}
@@ -178,27 +178,27 @@ function ProdutoDialog({ produto, insumos, corteGlobal, skus, produtos, onClose,
         </div>
         <div className="grid gap-4 sm:grid-cols-3 items-end">
           <div className="space-y-1.5">
-            <Label className="text-xs text-slate-600">Mão de obra de montagem (R$ por unidade)</Label>
+            <Label className="text-xs text-neutro-600">Mão de obra de montagem (R$ por unidade)</Label>
             <Input inputMode="decimal" value={mao} onChange={(e) => setMao(e.target.value)} placeholder="0,00" data-testid="produto-mao-de-obra-input" />
           </div>
-          <p className="sm:col-span-2 text-xs text-slate-500">Entra no CMV de cada unidade vendida. Os pagamentos ao montador são classificados no Financeiro com a categoria "Mão de obra – montagem".</p>
+          <p className="sm:col-span-2 text-xs text-neutro-500">Entra no CMV de cada unidade vendida. Os pagamentos ao montador são classificados no Financeiro com a categoria "Mão de obra – montagem".</p>
         </div>
         {usaIsopor && (
           <div className="grid gap-4 sm:grid-cols-3 items-end">
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-600">Corte do isopor (R$ por placa cortada)</Label>
+              <Label className="text-xs text-neutro-600">Corte do isopor (R$ por placa cortada)</Label>
               <Input inputMode="decimal" value={corteTxt} onChange={(e) => setCorteTxt(e.target.value)} placeholder="10,00" data-testid="produto-corte-isopor-input" />
             </div>
-            <p className="sm:col-span-2 text-xs text-slate-500">Valor único para todos os produtos com isopor: alterar aqui atualiza todos. Por unidade = bolinhas × (valor ÷ bolinhas por placa).</p>
+            <p className="sm:col-span-2 text-xs text-neutro-500">Valor único para todos os produtos com isopor: alterar aqui atualiza todos. Por unidade = bolinhas × (valor ÷ bolinhas por placa).</p>
           </div>
         )}
-        <div className="rounded-md bg-emerald-50 px-4 py-3 space-y-1">
-          <div className="flex justify-between text-xs text-emerald-800"><span>Insumos (ficha técnica)</span><span className="tnum">{brl(custoInsumos)}</span></div>
-          <div className="flex justify-between text-xs text-emerald-800"><span>Mão de obra</span><span className="tnum">{brl(maoNum)}</span></div>
-          {usaIsopor && <div className="flex justify-between text-xs text-emerald-800"><span>Corte do isopor</span><span className="tnum" data-testid="produto-corte-preview">{brl(custoCorte)}</span></div>}
-          <div className="flex justify-between items-center pt-1 border-t border-emerald-200">
-            <span className="text-sm text-emerald-900">CMV unitário calculado</span>
-            <span className="font-semibold tnum text-emerald-900" data-testid="produto-cmv-preview">{brl(cmv)}</span>
+        <div className="rounded-md bg-brand-50 px-4 py-3 space-y-1">
+          <div className="flex justify-between text-xs text-brand-800"><span>Insumos (ficha técnica)</span><span className="tnum">{brl(custoInsumos)}</span></div>
+          <div className="flex justify-between text-xs text-brand-800"><span>Mão de obra</span><span className="tnum">{brl(maoNum)}</span></div>
+          {usaIsopor && <div className="flex justify-between text-xs text-brand-800"><span>Corte do isopor</span><span className="tnum" data-testid="produto-corte-preview">{brl(custoCorte)}</span></div>}
+          <div className="flex justify-between items-center pt-1 border-t border-brand-200">
+            <span className="text-sm text-brand-900">CMV unitário calculado</span>
+            <span className="font-semibold tnum text-brand-900" data-testid="produto-cmv-preview">{brl(cmv)}</span>
           </div>
         </div>
         </div>
@@ -218,10 +218,10 @@ function BarraCusto({ p }) {
   const total = p.cmv_unitario;
   if (!total) return null;
   return (
-    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100" title={`Insumos ${brl(p.custo_insumos)} · Mão de obra ${brl(p.mao_de_obra)} · Corte ${brl(p.corte_isopor)}`}>
-      <div className="bg-[#257de0]" style={{ width: pct(p.custo_insumos, total) }} />
-      {p.mao_de_obra > 0 && <div className="bg-[#f47230] border-l-2 border-white" style={{ width: pct(p.mao_de_obra, total) }} />}
-      {p.corte_isopor > 0 && <div className="bg-[#00b894] border-l-2 border-white" style={{ width: pct(p.corte_isopor, total) }} />}
+    <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-neutro-100" title={`Insumos ${brl(p.custo_insumos)} · Mão de obra ${brl(p.mao_de_obra)} · Corte ${brl(p.corte_isopor)}`}>
+      <div className="bg-brand-600" style={{ width: pct(p.custo_insumos, total) }} />
+      {p.mao_de_obra > 0 && <div className="bg-argila-400 border-l-2 border-card" style={{ width: pct(p.mao_de_obra, total) }} />}
+      {p.corte_isopor > 0 && <div className="bg-green-500 border-l-2 border-card" style={{ width: pct(p.corte_isopor, total) }} />}
     </div>
   );
 }
@@ -250,12 +250,12 @@ function ReplicarDialog({ origem, produtos, onClose, onSaved }) {
       <DialogContent className="max-w-2xl p-0 gap-0 flex flex-col overflow-hidden">
         <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0">
           <DialogTitle>Replicar ficha técnica</DialogTitle>
-          <p className="text-sm text-slate-500">Copia os {origem.ficha.length} insumos de <b className="text-slate-700">{origem.nome}</b> (CMV {brl(origem.cmv_unitario)}) para os produtos marcados.</p>
+          <p className="text-sm text-neutro-500">Copia os {origem.ficha.length} insumos de <b className="text-neutro-700">{origem.nome}</b> (CMV {brl(origem.cmv_unitario)}) para os produtos marcados.</p>
         </DialogHeader>
         <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-neutro-400" />
               <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto ou SKU" className="pl-8" />
             </div>
             <Button variant="outline" size="sm" onClick={() => setSel([...new Set([...sel, ...visiveis.map((p) => p.id)])])}>Marcar os da lista</Button>
@@ -264,16 +264,16 @@ function ReplicarDialog({ origem, produtos, onClose, onSaved }) {
           </div>
           <div className="rounded-md border divide-y">
             {visiveis.map((p) => (
-              <label key={p.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-slate-50">
+              <label key={p.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-neutro-50">
                 <Checkbox checked={sel.includes(p.id)} onCheckedChange={() => alterna(p.id)} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm truncate" title={p.nome}>{p.nome}</span>
-                  <span className="block text-xs text-slate-500 font-mono">{p.sku || "—"}</span>
+                  <span className="block text-xs text-neutro-500 font-mono">{p.sku || "—"}</span>
                 </span>
-                {p.ficha.length ? <span className="text-xs text-amber-700 whitespace-nowrap">tem ficha ({brl(p.cmv_unitario)})</span> : <span className="text-xs text-slate-400 whitespace-nowrap">sem ficha</span>}
+                {p.ficha.length ? <span className="text-xs text-amber-700 whitespace-nowrap">tem ficha ({brl(p.cmv_unitario)})</span> : <span className="text-xs text-neutro-400 whitespace-nowrap">sem ficha</span>}
               </label>
             ))}
-            {!visiveis.length && <p className="px-3 py-4 text-sm text-slate-500">Nenhum produto encontrado.</p>}
+            {!visiveis.length && <p className="px-3 py-4 text-sm text-neutro-500">Nenhum produto encontrado.</p>}
           </div>
         </div>
         <div className="px-6 py-4 border-t shrink-0 space-y-3">
@@ -297,22 +297,22 @@ function FichaDetalhe({ p }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] py-1">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-slate-500 border-b"><th className="text-left font-medium py-1.5">Insumo</th><th className="text-right font-medium py-1.5 w-28">Quantidade</th><th className="text-right font-medium py-1.5 w-28">Custo</th></tr>
+          <tr className="text-xs text-neutro-500 border-b"><th className="text-left font-medium py-1.5">Insumo</th><th className="text-right font-medium py-1.5 w-28">Quantidade</th><th className="text-right font-medium py-1.5 w-28">Custo</th></tr>
         </thead>
         <tbody className="tnum">
           {p.ficha.map((f) => (
             <tr key={f.insumo_id} className="border-b last:border-0">
-              <td className="py-1.5 pr-2 text-slate-700">{f.insumo_nome}</td>
-              <td className="py-1.5 text-right text-slate-600 whitespace-nowrap">{String(Number(f.quantidade.toPrecision(6))).replace(".", ",")} {f.unidade_consumo || f.unidade}</td>
+              <td className="py-1.5 pr-2 text-neutro-700">{f.insumo_nome}</td>
+              <td className="py-1.5 text-right text-neutro-600 whitespace-nowrap">{String(Number(f.quantidade.toPrecision(6))).replace(".", ",")} {f.unidade_consumo || f.unidade}</td>
               <td className="py-1.5 text-right whitespace-nowrap">{brl(f.custo)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="rounded-md border bg-white p-3 space-y-1.5 text-sm h-fit">
-        <div className="flex justify-between"><span className="flex items-center gap-2 text-slate-600"><span className="h-2 w-2 rounded-sm bg-[#257de0]" />Insumos</span><span className="tnum">{brl(p.custo_insumos)}</span></div>
-        <div className="flex justify-between"><span className="flex items-center gap-2 text-slate-600"><span className="h-2 w-2 rounded-sm bg-[#f47230]" />Mão de obra</span><span className="tnum">{brl(p.mao_de_obra)}</span></div>
-        {p.corte_isopor > 0 && <div className="flex justify-between"><span className="flex items-center gap-2 text-slate-600"><span className="h-2 w-2 rounded-sm bg-[#00b894]" />Corte do isopor</span><span className="tnum">{brl(p.corte_isopor)}</span></div>}
+      <div className="rounded-md border bg-card p-3 space-y-1.5 text-sm h-fit">
+        <div className="flex justify-between"><span className="flex items-center gap-2 text-neutro-600"><span className="h-2 w-2 rounded-sm bg-brand-600" />Insumos</span><span className="tnum">{brl(p.custo_insumos)}</span></div>
+        <div className="flex justify-between"><span className="flex items-center gap-2 text-neutro-600"><span className="h-2 w-2 rounded-sm bg-argila-400" />Mão de obra</span><span className="tnum">{brl(p.mao_de_obra)}</span></div>
+        {p.corte_isopor > 0 && <div className="flex justify-between"><span className="flex items-center gap-2 text-neutro-600"><span className="h-2 w-2 rounded-sm bg-green-500" />Corte do isopor</span><span className="tnum">{brl(p.corte_isopor)}</span></div>}
         <div className="flex justify-between border-t pt-1.5 font-semibold"><span>CMV unitário</span><span className="tnum">{brl(p.cmv_unitario)}</span></div>
       </div>
     </div>
@@ -363,80 +363,80 @@ export default function Produtos() {
           ["CMV médio por unidade", brl(cmvMedio), null],
         ].map(([t, v, cor]) => (
           <Card key={t} className="shadow-none px-4 py-3">
-            <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">{t}</div>
-            <div className={`mt-1 text-xl font-semibold tnum ${cor || "text-slate-900"}`}>{v}</div>
+            <div className="text-xs font-medium text-neutro-500 uppercase tracking-wide">{t}</div>
+            <div className={`mt-1 text-xl font-semibold tnum ${cor || "text-neutro-900"}`}>{v}</div>
           </Card>
         ))}
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-        <div className="flex gap-1 rounded-md border bg-white p-1 w-fit">
+        <div className="flex gap-1 rounded-md border bg-card p-1 w-fit">
           {FILTROS.map(([v, t]) => (
-            <button key={v} onClick={() => setFiltro(v)} className={`px-3 py-1.5 text-sm rounded whitespace-nowrap ${filtro === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{t}</button>
+            <button key={v} onClick={() => setFiltro(v)} className={`px-3 py-1.5 text-sm rounded whitespace-nowrap ${filtro === v ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-100"}`}>{t}</button>
           ))}
         </div>
         <div className="relative sm:w-80">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-neutro-400" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou SKU" className="pl-8" data-testid="busca-produtos" />
         </div>
       </div>
 
       <Card className="shadow-none overflow-hidden">
-        <table className="w-full text-sm table-fixed" data-testid="produtos-table">
+        <table className="w-full text-sm md:table-fixed" data-testid="produtos-table">
           <thead>
-            <tr className="border-b bg-slate-50 text-xs text-slate-500 text-left">
+            <tr className="border-b bg-neutro-50 text-xs text-neutro-500 text-left">
               <th className="w-9" />
               <th className="font-medium px-3 py-2.5">Produto</th>
               <th className="font-medium px-3 py-2.5 hidden xl:table-cell w-[230px]">SKUs nas notas</th>
               <th className="font-medium px-3 py-2.5 w-[120px] hidden md:table-cell">Ficha técnica</th>
-              <th className="font-medium px-3 py-2.5 w-[170px] text-right">CMV unitário</th>
-              <th className="w-[92px]" />
+              <th className="font-medium px-3 py-2.5 w-[104px] sm:w-[170px] text-right">CMV unitário</th>
+              <th className="w-[84px] sm:w-[92px]" />
             </tr>
           </thead>
           <tbody>
-            {data && !lista.length && <tr><td colSpan={6} className="text-center py-10 text-slate-500">Nenhum produto encontrado.</td></tr>}
+            {data && !lista.length && <tr><td colSpan={6} className="text-center py-10 text-neutro-500">Nenhum produto encontrado.</td></tr>}
             {lista.map((p) => {
               const cods = skusDe(p.id);
               const exp = aberto === p.id;
               return [
-                <tr key={p.id} className={`border-b align-middle hover:bg-slate-50/70 ${exp ? "bg-slate-50/70" : ""}`} data-testid={`produto-row-${p.id}`}>
+                <tr key={p.id} className={`border-b align-middle hover:bg-neutro-50/70 ${exp ? "bg-neutro-50/70" : ""}`} data-testid={`produto-row-${p.id}`}>
                   <td className="pl-3">
                     {p.ficha.length > 0 && (
-                      <button onClick={() => setAberto(exp ? null : p.id)} className="text-slate-400 hover:text-slate-700" title={exp ? "Esconder ficha" : "Ver ficha técnica"}>
+                      <button onClick={() => setAberto(exp ? null : p.id)} className="text-neutro-400 hover:text-neutro-700" title={exp ? "Esconder ficha" : "Ver ficha técnica"}>
                         {exp ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                       </button>
                     )}
                   </td>
                   <td className="px-3 py-3 min-w-0">
-                    <div className="font-medium text-slate-900 line-clamp-2" title={p.nome}>{p.nome}</div>
-                    <div className="text-xs text-slate-500 font-mono mt-0.5">{p.sku || "sem SKU interno"}</div>
-                    <div className="xl:hidden mt-1 flex flex-wrap gap-1">{cods.map((c) => <span key={c} className="rounded bg-sky-50 text-sky-800 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>)}</div>
+                    <div className="font-medium text-neutro-900 line-clamp-2" title={p.nome}>{p.nome}</div>
+                    <div className="text-xs text-neutro-500 font-mono mt-0.5">{p.sku || "sem SKU interno"}</div>
+                    <div className="xl:hidden mt-1 flex flex-wrap gap-1">{cods.map((c) => <span key={c} className="rounded bg-neutro-100 text-neutro-700 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>)}</div>
                   </td>
                   <td className="px-3 py-3 hidden xl:table-cell">
                     {cods.length
-                      ? <div className="flex flex-wrap gap-1">{cods.map((c) => <span key={c} className="rounded bg-sky-50 text-sky-800 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>)}</div>
+                      ? <div className="flex flex-wrap gap-1">{cods.map((c) => <span key={c} className="rounded bg-neutro-100 text-neutro-700 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>)}</div>
                       : <span className="text-xs text-amber-700">nenhum ligado</span>}
                   </td>
                   <td className="px-3 py-3 hidden md:table-cell">
                     {p.ficha.length
-                      ? <button onClick={() => setAberto(exp ? null : p.id)} className="text-xs rounded-full bg-emerald-50 text-emerald-800 px-2 py-0.5 hover:bg-emerald-100">{p.ficha.length} insumos</button>
+                      ? <button onClick={() => setAberto(exp ? null : p.id)} className="text-xs rounded-full bg-brand-50 text-brand-800 px-2 py-0.5 hover:bg-brand-100">{p.ficha.length} insumos</button>
                       : <span className="text-xs rounded-full bg-amber-50 text-amber-800 px-2 py-0.5">sem ficha</span>}
                   </td>
                   <td className="px-3 py-3 text-right">
-                    <div className={`font-semibold tnum ${p.cmv_unitario ? "text-slate-900" : "text-slate-400"}`} data-testid={`produto-cmv-${p.id}`}>{brl(p.cmv_unitario)}</div>
-                    {p.cmv_unitario > 0 && <div className="mt-1.5 ml-auto w-28"><BarraCusto p={p} /></div>}
+                    <div className={`font-semibold tnum ${p.cmv_unitario ? "text-neutro-900" : "text-neutro-400"}`} data-testid={`produto-cmv-${p.id}`}>{brl(p.cmv_unitario)}</div>
+                    {p.cmv_unitario > 0 && <div className="mt-1.5 ml-auto w-20 sm:w-28"><BarraCusto p={p} /></div>}
                   </td>
                   <td className="pr-3 text-right whitespace-nowrap">
                     {p.ficha.length > 0 && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" title="Replicar esta ficha técnica para outros produtos" onClick={() => setReplicar(p)} data-testid={`replicar-produto-${p.id}`}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500" title="Replicar esta ficha técnica para outros produtos" onClick={() => setReplicar(p)} data-testid={`replicar-produto-${p.id}`}>
                         <Copy className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500" title="Editar" onClick={() => setEdit(p)} data-testid={`editar-produto-${p.id}`}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500" title="Editar" onClick={() => setEdit(p)} data-testid={`editar-produto-${p.id}`}><Pencil className="h-4 w-4" /></Button>
                   </td>
                 </tr>,
                 exp && (
-                  <tr key={`${p.id}-ficha`} className="border-b bg-slate-50/70">
+                  <tr key={`${p.id}-ficha`} className="border-b bg-neutro-50/70">
                     <td />
                     <td colSpan={5} className="px-3 pb-4"><FichaDetalhe p={p} /></td>
                   </tr>
@@ -447,9 +447,9 @@ export default function Produtos() {
         </table>
       </Card>
       {(data || []).some((p) => p.cmv_unitario > 0) && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 justify-end">
-          {[["Insumos", "#257de0"], ["Mão de obra", "#f47230"], ["Corte do isopor", "#00b894"]].map(([t, c]) => (
-            <span key={t} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c }} />{t}</span>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutro-500 justify-end">
+          {[["Insumos", "bg-brand-600"], ["Mão de obra", "bg-argila-400"], ["Corte do isopor", "bg-green-500"]].map(([t, c]) => (
+            <span key={t} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-sm ${c}`} />{t}</span>
           ))}
         </div>
       )}

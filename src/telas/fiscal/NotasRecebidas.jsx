@@ -17,7 +17,7 @@ import { fmtCnpj } from "@/telas/fiscal/Certificado";
 import { pedirXmlCompleto } from "@/lib/fiscal";
 
 const TODOS = "__todos__";
-const Campo = ({ label, children }) => <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>;
+const Campo = ({ label, children }) => <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>;
 const quando = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "nunca");
 
 function Situacao({ d }) {
@@ -25,9 +25,9 @@ function Situacao({ d }) {
     <div className="flex flex-wrap gap-1">
       {d.situacao === "cancelada" ? <Badge variant="outline" className="bg-red-50 text-red-800 border-red-200">Cancelada</Badge>
         : d.situacao === "denegada" ? <Badge variant="outline" className="bg-red-50 text-red-800 border-red-200">Denegada</Badge>
-        : <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200">Autorizada</Badge>}
+        : <Badge variant="outline" className="bg-neutro-50 text-neutro-700 border-neutro-200">Autorizada</Badge>}
       {d.tipo === "nfe" && d.resumo && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" title="A SEFAZ só liberou o resumo. Peça o XML completo.">Só resumo</Badge>}
-      {d.importada && <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200">No estoque</Badge>}
+      {d.importada && <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200">No estoque</Badge>}
     </div>
   );
 }
@@ -73,7 +73,7 @@ export default function NotasRecebidas() {
           <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0" />
           <div>
             <div className="font-semibold">Falta cadastrar o certificado digital</div>
-            <p className="text-sm text-slate-600 mt-1">Para buscar as notas emitidas contra o seu CNPJ, cadastre o certificado A1 (arquivo .pfx) da empresa.</p>
+            <p className="text-sm text-neutro-600 mt-1">Para buscar as notas emitidas contra o seu CNPJ, cadastre o certificado A1 (arquivo .pfx) da empresa.</p>
             <Button asChild className="mt-3"><Link href="/fiscal/certificado">Cadastrar certificado</Link></Button>
           </div>
         </div>
@@ -86,11 +86,11 @@ export default function NotasRecebidas() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div className="text-sm text-slate-600 space-y-0.5" data-testid="fiscal-status">
+        <div className="text-sm text-neutro-600 space-y-0.5" data-testid="fiscal-status">
           {st && <>
             <div>CNPJ {fmtCnpj(st.cnpj)}</div>
-            <div className="text-xs text-slate-500">NF-e: última busca {quando(st.nfe.ultima)}{st.nfe.mensagem ? ` · ${st.nfe.mensagem}` : ""}</div>
-            <div className="text-xs text-slate-500">NFS-e: última busca {quando(st.nfse.ultima)}{st.nfse.mensagem ? ` · ${st.nfse.mensagem}` : ""}</div>
+            <div className="text-xs text-neutro-500">NF-e: última busca {quando(st.nfe.ultima)}{st.nfe.mensagem ? ` · ${st.nfe.mensagem}` : ""}</div>
+            <div className="text-xs text-neutro-500">NFS-e: última busca {quando(st.nfse.ultima)}{st.nfse.mensagem ? ` · ${st.nfse.mensagem}` : ""}</div>
           </>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -105,7 +105,7 @@ export default function NotasRecebidas() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 mb-4">
         <Campo label="Tipo">
           <Select value={f.tipo} onValueChange={set("tipo")}>
-            <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="bg-card"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value={TODOS}>NF-e e NFS-e</SelectItem><SelectItem value="nfe">NF-e (produtos)</SelectItem><SelectItem value="nfse">NFS-e (serviços)</SelectItem></SelectContent>
           </Select>
         </Campo>
@@ -113,35 +113,35 @@ export default function NotasRecebidas() {
         <Campo label="Até"><DateField value={f.fim} onChange={set("fim")} testid="fiscal-fim" /></Campo>
         <Campo label="Situação">
           <Select value={f.situacao} onValueChange={set("situacao")}>
-            <SelectTrigger className="bg-white"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="bg-card"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value={TODOS}>Todas</SelectItem><SelectItem value="autorizada">Autorizadas</SelectItem><SelectItem value="cancelada">Canceladas</SelectItem></SelectContent>
           </Select>
         </Campo>
-        <Campo label="Buscar"><Input className="bg-white" value={f.busca} onChange={set("busca")} placeholder="Fornecedor, CNPJ, nº ou chave" /></Campo>
+        <Campo label="Buscar"><Input className="bg-card" value={f.busca} onChange={set("busca")} placeholder="Fornecedor, CNPJ, nº ou chave" /></Campo>
       </div>
       <Card className="shadow-none overflow-x-auto">
         <Table className="table-fixed min-w-[820px]" data-testid="fiscal-tabela">
           <TableHeader>
-            <TableRow className="bg-slate-50">
+            <TableRow className="bg-neutro-50">
               <TableHead className="w-[96px]">Emissão</TableHead><TableHead className="w-[110px]">Nota</TableHead><TableHead>Emitente</TableHead>
               <TableHead className="w-[120px] text-right">Valor</TableHead><TableHead className="w-[150px]">Situação</TableHead><TableHead className="w-[250px] text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {docs && lista.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="text-center text-sm text-slate-500 py-10">Nenhuma nota encontrada. Clique em <b>Buscar notas novas</b> para consultar a SEFAZ e o Ambiente Nacional da NFS-e.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-sm text-neutro-500 py-10">Nenhuma nota encontrada. Clique em <b>Buscar notas novas</b> para consultar a SEFAZ e o Ambiente Nacional da NFS-e.</TableCell></TableRow>
             )}
             {lista.map((d) => (
               <TableRow key={d.id} className={d.situacao === "cancelada" ? "opacity-60" : ""} data-testid={`fiscal-doc-${d.id}`}>
                 <TableCell className="tnum">{dataBR(d.data_emissao)}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={d.tipo === "nfe" ? "bg-blue-50 text-blue-800 border-blue-200" : "bg-violet-50 text-violet-800 border-violet-200"}>{d.tipo === "nfe" ? "NF-e" : "NFS-e"}</Badge>
+                  <Badge variant="outline" className={d.tipo === "nfe" ? "bg-brand-50 text-brand-800 border-brand-200" : "bg-argila-50 text-argila-800 border-argila-200"}>{d.tipo === "nfe" ? "NF-e" : "NFS-e"}</Badge>
                   <div className="text-sm tnum mt-0.5">nº {d.numero || "—"}</div>
                 </TableCell>
                 <TableCell className="min-w-0">
                   <div className="text-sm font-medium truncate" title={d.emitente_nome}>{d.emitente_nome || "—"}</div>
-                  <div className="text-xs text-slate-500">{fmtCnpj(d.emitente_cnpj)}</div>
-                  {d.descricao && <div className="text-xs text-slate-500 truncate" title={d.descricao}>{d.descricao}</div>}
+                  <div className="text-xs text-neutro-500">{fmtCnpj(d.emitente_cnpj)}</div>
+                  {d.descricao && <div className="text-xs text-neutro-500 truncate" title={d.descricao}>{d.descricao}</div>}
                 </TableCell>
                 <TableCell className="text-right tnum">{brl(d.valor)}</TableCell>
                 <TableCell><Situacao d={d} /></TableCell>
@@ -174,7 +174,7 @@ export default function NotasRecebidas() {
           </TableBody>
         </Table>
       </Card>
-      <p className="text-xs text-slate-500 mt-2">{lista.length} nota(s) · autorizadas somam {brl(total)}</p>
+      <p className="text-xs text-neutro-500 mt-2">{lista.length} nota(s) · autorizadas somam {brl(total)}</p>
     </div>
   );
 }

@@ -30,17 +30,17 @@ function Saidas({ contaId, data, valor, sel, setSel }) {
       {todas && <Input placeholder="Buscar na descrição" value={busca} onChange={(e) => setBusca(e.target.value)} data-testid="pagar-saidas-busca" />}
       <div className="max-h-56 overflow-y-auto border rounded-md">
         {lista && itens.length === 0 ? (
-          <p className="text-xs text-slate-500 p-3">{todas ? "Nenhuma saída encontrada." : "Nenhuma saída de mesmo valor até 3 dias da data. Você pode pagar sem vincular e vincular depois."}</p>
+          <p className="text-xs text-neutro-500 p-3">{todas ? "Nenhuma saída encontrada." : "Nenhuma saída de mesmo valor até 3 dias da data. Você pode pagar sem vincular e vincular depois."}</p>
         ) : (
           <Table>
             <TableHeader><TableRow><TableHead /><TableHead>Data</TableHead><TableHead>Conta</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
             <TableBody>
               {itens.map((l) => (
-                <TableRow key={l.id} className={`cursor-pointer ${sel === l.id ? "bg-emerald-50" : ""}`} onClick={() => setSel(sel === l.id ? "" : l.id)} data-testid={`pagar-saida-${l.id}`}>
+                <TableRow key={l.id} className={`cursor-pointer ${sel === l.id ? "bg-brand-50" : ""}`} onClick={() => setSel(sel === l.id ? "" : l.id)} data-testid={`pagar-saida-${l.id}`}>
                   <TableCell><input type="radio" readOnly checked={sel === l.id} /></TableCell>
                   <TableCell className="tnum whitespace-nowrap">{dataBR(l.data)}</TableCell>
-                  <TableCell className="text-xs text-slate-500 whitespace-nowrap">{l.conta_nome}</TableCell>
-                  <TableCell className="text-sm">{l.descricao}{l.sugerido && <Badge variant="outline" className="ml-2 bg-emerald-50 text-emerald-800 border-emerald-200">Sugerido</Badge>}</TableCell>
+                  <TableCell className="text-xs text-neutro-500 whitespace-nowrap">{l.conta_nome}</TableCell>
+                  <TableCell className="text-sm">{l.descricao}{l.sugerido && <Badge variant="outline" className="ml-2 bg-brand-50 text-brand-800 border-brand-200">Sugerido</Badge>}</TableCell>
                   <TableCell className="text-right tnum whitespace-nowrap">{brl(l.valor)}</TableCell>
                 </TableRow>
               ))}
@@ -81,7 +81,7 @@ export function PagarContaDialog({ conta, contasBancarias, somenteVincular, onCl
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="pagar-conta-dialog">
         <DialogHeader><DialogTitle>{somenteVincular ? "Vincular ao extrato" : "Pagar conta"}</DialogTitle></DialogHeader>
-        <p className="text-sm text-slate-600"><span className="font-medium text-slate-800">{conta.descricao}</span> · vence {dataBR(conta.vencimento)} · {brl(conta.valor)}{conta.valor_estimado && conta.status !== "paga" ? " (estimado)" : ""}</p>
+        <p className="text-sm text-neutro-600"><span className="font-medium text-neutro-800">{conta.descricao}</span> · vence {dataBR(conta.vencimento)} · {brl(conta.valor)}{conta.valor_estimado && conta.status !== "paga" ? " (estimado)" : ""}</p>
         {!somenteVincular && (
           <div className="grid grid-cols-3 gap-3">
             <Campo label="Data do pagamento"><DateField value={data} onChange={setData} clearable={false} testid="pagar-conta-data" /></Campo>

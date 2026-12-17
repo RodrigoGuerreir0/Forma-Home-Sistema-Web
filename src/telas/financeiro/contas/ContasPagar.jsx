@@ -23,23 +23,23 @@ import { AnexosDialog } from "@/telas/financeiro/contas/AnexosDialog";
 const SITUACAO = {
   vencida: ["Vencida", "bg-red-50 text-red-800 border-red-200", "bg-red-50/40"],
   hoje: ["Vence hoje", "bg-amber-50 text-amber-800 border-amber-300", "bg-amber-50/50"],
-  a_vencer: ["A vencer", "bg-slate-100 text-slate-700 border-slate-300", ""],
-  paga: ["Paga", "bg-emerald-50 text-emerald-800 border-emerald-200", ""],
-  conciliada: ["Conciliada", "bg-emerald-600 text-white border-emerald-600", ""],
+  a_vencer: ["A vencer", "bg-neutro-100 text-neutro-700 border-neutro-300", ""],
+  paga: ["Paga", "bg-green-50 text-green-800 border-green-200", ""],
+  conciliada: ["Conciliada", "bg-green-100 text-green-900 border-green-300", ""],
 };
 
-const ResumoCard = ({ label, valor, extra, cor = "text-slate-900", testid }) => (
+const ResumoCard = ({ label, valor, extra, cor = "text-neutro-900", testid }) => (
   <Card className="shadow-none p-4">
-    <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</div>
+    <div className="text-xs font-medium text-neutro-500 uppercase tracking-wide">{label}</div>
     <div className={`mt-1.5 text-xl font-semibold tnum ${cor}`} data-testid={testid}>{valor == null ? "…" : brl(valor)}</div>
-    {extra && <div className="text-xs text-slate-500 mt-0.5">{extra}</div>}
+    {extra && <div className="text-xs text-neutro-500 mt-0.5">{extra}</div>}
   </Card>
 );
 
 function Selos({ c }) {
   return (
     <span className="flex flex-wrap gap-1 mt-0.5">
-      {c.origem === "recorrente" && <Badge variant="outline" className="bg-sky-50 text-sky-800 border-sky-200" data-testid={`conta-selo-recorrente-${c.id}`}>Recorrente</Badge>}
+      {c.origem === "recorrente" && <Badge variant="outline" className="bg-brand-50 text-brand-800 border-brand-200" data-testid={`conta-selo-recorrente-${c.id}`}>Recorrente</Badge>}
       {c.origem === "fatura" && <Badge variant="outline" className="bg-violet-50 text-violet-800 border-violet-200">Fatura cartão</Badge>}
       {c.valor_estimado && c.status !== "paga" && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" data-testid={`conta-selo-estimado-${c.id}`}>Valor estimado</Badge>}
     </span>
@@ -58,30 +58,30 @@ function Linha({ c, onAcao }) {
       <TableCell className="tnum whitespace-nowrap">{dataBR(c.vencimento)}</TableCell>
       <TableCell>
         <div className="text-sm font-medium">{c.descricao}</div>
-        {c.fornecedor && <div className="text-xs text-slate-500">{c.fornecedor}</div>}
+        {c.fornecedor && <div className="text-xs text-neutro-500">{c.fornecedor}</div>}
         <Selos c={c} />
       </TableCell>
-      <TableCell className="text-sm text-slate-600">{c.categoria_nome || "—"}</TableCell>
+      <TableCell className="text-sm text-neutro-600">{c.categoria_nome || "—"}</TableCell>
       <TableCell className="text-right tnum whitespace-nowrap">
         {brl(paga ? c.valor_pago : c.valor)}
-        {paga && Math.abs((c.valor_pago || 0) - c.valor) >= 0.005 && <div className="text-xs text-slate-500">conta: {brl(c.valor)}</div>}
+        {paga && Math.abs((c.valor_pago || 0) - c.valor) >= 0.005 && <div className="text-xs text-neutro-500">conta: {brl(c.valor)}</div>}
       </TableCell>
       <TableCell>
         <Badge variant="outline" className={cls} data-testid={`conta-status-${c.id}`}>{rot}</Badge>
-        {paga && <div className="text-xs text-slate-500 mt-0.5">em {dataBR(c.data_pagamento)}</div>}
-        {c.lancamento && <div className="text-xs text-slate-500" title={c.lancamento.descricao}>Extrato: {dataBR(c.lancamento.data)} · {brl(c.lancamento.valor)}</div>}
+        {paga && <div className="text-xs text-neutro-500 mt-0.5">em {dataBR(c.data_pagamento)}</div>}
+        {c.lancamento && <div className="text-xs text-neutro-500" title={c.lancamento.descricao}>Extrato: {dataBR(c.lancamento.data)} · {brl(c.lancamento.valor)}</div>}
       </TableCell>
       <TableCell className="text-right whitespace-nowrap">
-        <Button variant="ghost" size="sm" className={`h-8 px-2 mr-1 ${c.anexos_qtd ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}
+        <Button variant="ghost" size="sm" className={`h-8 px-2 mr-1 ${c.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
           title={c.anexos_qtd ? `${c.anexos_qtd} PDF(s) anexado(s)` : "Anexar PDF (boleto, guia, comprovante)"} onClick={() => onAcao("anexos", c)} data-testid={`conta-anexos-${c.id}`}>
           <Paperclip className="h-4 w-4" />{c.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{c.anexos_qtd}</span>}
         </Button>
-        {!paga && <Button size="sm" onClick={() => onAcao("pagar", c)} data-testid={`conta-pagar-${c.id}`}>Pagar</Button>}
+        {!paga && <Button size="sm" variant="outline" className="h-8 border-brand-200 text-brand-700 hover:bg-brand-50 hover:text-brand-800" onClick={() => onAcao("pagar", c)} data-testid={`conta-pagar-${c.id}`}>Pagar</Button>}
         {paga && !c.lancamento_id && <Acao icon={Link2} title="Vincular ao extrato" acao="vincular" />}
         {paga && c.lancamento_id && <Acao icon={X} title="Desvincular do extrato" acao="desvincular" />}
         {paga && <Acao icon={Undo2} title="Desfazer pagamento" acao="desfazer" />}
         {!fatura && <Acao icon={Pencil} title="Editar" acao="editar" />}
-        {!fatura && <Acao icon={Trash2} title="Excluir" acao="excluir" cor="text-slate-500 hover:text-red-600" />}
+        {!fatura && <Acao icon={Trash2} title="Excluir" acao="excluir" cor="text-neutro-500 hover:text-red-600" />}
       </TableCell>
     </TableRow>
   );
@@ -178,7 +178,7 @@ export default function ContasPagar() {
         <ResumoCard label="Vencidas" valor={resumo?.vencidas_valor} extra={resumo ? `${resumo.vencidas_qtd} conta(s)` : ""} cor={resumo?.vencidas_qtd ? "text-red-700" : undefined} testid="contas-card-vencidas" />
         <ResumoCard label="Vence em 7 dias" valor={resumo?.vence_7_dias} testid="contas-card-7dias" />
         <ResumoCard label="A pagar no mês" valor={resumo?.a_pagar_mes} testid="contas-card-mes" />
-        <ResumoCard label="Pago no mês" valor={resumo?.pago_mes} cor="text-emerald-700" testid="contas-card-pago" />
+        <ResumoCard label="Pago no mês" valor={resumo?.pago_mes} cor="text-green-700" testid="contas-card-pago" />
         <ResumoCard label="Fixo mensal previsto" valor={resumo?.fixo_mensal} extra="recorrências ativas, por mês" testid="contas-card-fixo" />
       </div>
       <div className="flex flex-wrap gap-2 justify-end mb-3">
@@ -195,12 +195,12 @@ export default function ContasPagar() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {contas && lista.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-slate-500 py-8">Nenhuma conta encontrada.</TableCell></TableRow>}
+            {contas && lista.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-neutro-500 py-8">Nenhuma conta encontrada.</TableCell></TableRow>}
             {lista.map((c) => <Linha key={c.id} c={c} onAcao={onAcao} />)}
           </TableBody>
         </Table>
       </Card>
-      <p className="text-xs text-slate-500 mt-2" data-testid="contas-contagem">{lista.length} conta(s) · total {brl(lista.reduce((s, c) => s + (c.status === "paga" ? c.valor_pago || 0 : c.valor), 0))}</p>
+      <p className="text-xs text-neutro-500 mt-2" data-testid="contas-contagem">{lista.length} conta(s) · total {brl(lista.reduce((s, c) => s + (c.status === "paga" ? c.valor_pago || 0 : c.valor), 0))}</p>
 
       {dlg?.tipo === "editar" && (
         <ContaDialog conta={dlg.c} escopo={dlg.escopo} recorrencia={(recs || []).find((r) => r.id === dlg.c.recorrencia_id)}

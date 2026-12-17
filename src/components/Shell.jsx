@@ -24,7 +24,7 @@ const NAV = [
 function NavItems({ onClick, compacto = false }) {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-0.5">
       {NAV.map(({ to, label, icon: Icon, id }) => {
         const ativo = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
         return (
@@ -34,11 +34,13 @@ function NavItems({ onClick, compacto = false }) {
             onClick={onClick}
             title={label}
             data-testid={`nav-${id}`}
-            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${compacto ? "justify-center xl:justify-start" : ""} ${
-              ativo ? "bg-emerald-50 text-emerald-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? "justify-center xl:justify-start" : ""} ${
+              ativo
+                ? "bg-lateral-ativo text-white before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-argila-500"
+                : "text-lateral-texto hover:bg-white/5 hover:text-white"
             }`}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            <Icon className={`h-4 w-4 shrink-0 ${ativo ? "text-argila-300" : ""}`} />
             <span className={compacto ? "hidden xl:inline" : ""}>{label}</span>
           </Link>
         );
@@ -49,10 +51,10 @@ function NavItems({ onClick, compacto = false }) {
 
 const Brand = ({ compacto = false }) => (
   <div className={`mb-6 flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start px-1 xl:px-3" : "px-3"}`}>
-    <span title="Gestão Forma Home" className="shrink-0 text-slate-900"><LogoFormaHome className="h-10 w-10 xl:h-12 xl:w-12" /></span>
+    <span title="Gestão Forma Home" className="shrink-0 text-white"><LogoFormaHome className="h-10 w-10 xl:h-11 xl:w-11" traco={1.4} /></span>
     <div className={`min-w-0 ${compacto ? "hidden xl:block" : ""}`}>
-      <div className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500 leading-tight">Gestão</div>
-      <div className="text-base font-semibold text-slate-900 leading-tight">Forma Home</div>
+      <div className="text-xs font-medium text-lateral-texto leading-tight">Gestão</div>
+      <div className="text-base font-bold text-white leading-tight">Forma Home</div>
     </div>
   </div>
 );
@@ -62,18 +64,18 @@ export default function Shell({ children }) {
   return (
     <div className="min-h-screen flex">
       <Toaster richColors position="top-right" />
-      <aside className="hidden md:flex w-[68px] xl:w-60 shrink-0 flex-col border-r bg-white p-3 xl:p-4 sticky top-0 h-screen">
+      <aside className="hidden md:flex w-[68px] xl:w-60 shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 xl:p-4 sticky top-0 h-screen">
         <Brand compacto />
         <NavItems compacto />
-        <div className="mt-auto px-3 pt-4 border-t text-xs text-slate-400 hidden xl:block">Sistema local · Forma Home</div>
+        <div className="mt-auto px-3 pt-4 border-t border-lateral-borda text-xs text-lateral-texto/70 hidden xl:block">Sistema local · Forma Home</div>
       </aside>
       <div className="flex-1 min-w-0">
-        <header className="md:hidden flex items-center justify-between border-b bg-white px-4 h-14">
+        <header className="md:hidden flex items-center justify-between bg-lateral text-white px-4 h-14 sticky top-0 z-30">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" data-testid="menu-mobile"><Menu className="h-5 w-5" /></Button>
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" aria-label="Abrir menu" data-testid="menu-mobile"><Menu className="h-5 w-5" /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-4">
+            <SheetContent side="left" className="w-64 p-4 bg-lateral border-lateral-borda text-white [&>button]:text-white">
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <Brand />
               <NavItems onClick={() => setOpen(false)} />

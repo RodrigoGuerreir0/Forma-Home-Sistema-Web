@@ -16,7 +16,7 @@ import { paraNumero } from "@/telas/financeiro/cartoes/util";
 const SEM = "__sem__";
 
 export const Campo = ({ label, children }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}</div>
+  <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
 );
 
 const Escolha = ({ value, onChange, opcoes, testid }) => (
@@ -37,7 +37,7 @@ const inicial = (c, rec) => ({
 
 function CamposRecorrencia({ f, set, edicao }) {
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-md border bg-slate-50 p-3" data-testid="conta-recorrencia-campos">
+    <div className="grid grid-cols-2 gap-3 rounded-md border bg-neutro-50 p-3" data-testid="conta-recorrencia-campos">
       <Campo label="Periodicidade">
         {edicao ? <Input value={f.periodicidade} disabled /> : (
           <Escolha value={f.periodicidade} onChange={set("periodicidade")} testid="conta-periodicidade-select"
@@ -54,7 +54,7 @@ function CamposRecorrencia({ f, set, edicao }) {
       </Campo>
       {!edicao && <Campo label="Início"><DateField value={f.inicio} onChange={set("inicio")} testid="conta-inicio" /></Campo>}
       <Campo label="Término (opcional)"><DateField value={f.termino} onChange={set("termino")} testid="conta-termino" /></Campo>
-      {f.tipo_valor === "variavel" && <p className="col-span-2 text-xs text-slate-500">Valor variável: usa o valor acima como estimativa (ou a média das últimas 3 pagas) e, ao pagar, você informa o valor real.</p>}
+      {f.tipo_valor === "variavel" && <p className="col-span-2 text-xs text-neutro-500">Valor variável: usa o valor acima como estimativa (ou a média das últimas 3 pagas) e, ao pagar, você informa o valor real.</p>}
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function ContaDialog({ conta, recorrencia, escopo, categorias, onClose, o
             </div>
           )}
           {recorrente && <CamposRecorrencia f={f} set={set} edicao={edicao} />}
-          {!edicao && f.repeticao === "recorrente" && <p className="text-xs text-slate-500">As contas dos próximos 3 meses são geradas agora, e as seguintes conforme o tempo passa. Se o início ficar vazio, vale a data de vencimento.</p>}
+          {!edicao && f.repeticao === "recorrente" && <p className="text-xs text-neutro-500">As contas dos próximos 3 meses são geradas agora, e as seguintes conforme o tempo passa. Se o início ficar vazio, vale a data de vencimento.</p>}
           <Campo label="Observação"><Textarea rows={2} value={f.observacao} onChange={(e) => set("observacao")(e.target.value)} data-testid="conta-observacao-input" /></Campo>
         </div>
         <DialogFooter>

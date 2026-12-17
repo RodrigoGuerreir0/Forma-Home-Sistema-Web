@@ -29,7 +29,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
     <div className="flex flex-wrap gap-1">
       {CORES_SUGERIDAS.map((h) => (
         <button key={h} type="button" onClick={() => onChange(h)} title={h}
-          className={`h-5 w-5 rounded-full border ${valor === h ? "ring-2 ring-emerald-600 ring-offset-1" : "border-slate-300"}`} style={{ background: h }} />
+          className={`h-5 w-5 rounded-full border ${valor === h ? "ring-2 ring-brand-600 ring-offset-1" : "border-neutro-300"}`} style={{ background: h }} />
       ))}
       <input type="color" value={valor || "#ffffff"} onChange={(e) => onChange(e.target.value)} className="h-5 w-6 cursor-pointer" title="Outra cor" />
     </div>
@@ -39,7 +39,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
     <Card className="shadow-none min-w-0">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">{titulo}</CardTitle>
-        {ajuda && <p className="text-xs text-slate-500">{ajuda}</p>}
+        {ajuda && <p className="text-xs text-neutro-500">{ajuda}</p>}
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-2">
@@ -67,8 +67,8 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
                   <span className="flex-1 min-w-0 truncate text-sm">{i.nome}</span>
                   <Switch checked={i[campoAtivo]} title={i[campoAtivo] ? "Ativo (aparece nos lançamentos)" : "Inativo"}
                     onCheckedChange={(v) => run(() => api("put", `/producao/cadastros/${tabela}/${i.id}`, { nome: i.nome, hex: i.hex || "", ativo: v }))} />
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-400" title="Renomear" onClick={() => setEditando({ id: i.id, nome: i.nome })}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-400 hover:text-red-600" title="Excluir"
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400" title="Renomear" onClick={() => setEditando({ id: i.id, nome: i.nome })}><Pencil className="h-3.5 w-3.5" /></Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400 hover:text-red-600" title="Excluir"
                     onClick={() => run(() => api("delete", `/producao/cadastros/${tabela}/${i.id}`), (r) => (r.desativado ? "Já tem lançamentos: foi desativado em vez de excluído" : "Excluído"))}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -76,7 +76,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
               )}
             </li>
           ))}
-          {!itens.length && <li className="py-4 text-sm text-slate-500">Nada cadastrado ainda.</li>}
+          {!itens.length && <li className="py-4 text-sm text-neutro-500">Nada cadastrado ainda.</li>}
         </ul>
       </CardContent>
     </Card>
@@ -85,7 +85,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
 
 export default function Cadastros() {
   const { data, reload } = useResource("/producao/cadastros");
-  if (!data) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Lista titulo="Modelos" tabela="modelos" itens={data.modelos} campoAtivo="ativo" reload={reload} ajuda="Ex.: Barril, Cilindro, Cone." />

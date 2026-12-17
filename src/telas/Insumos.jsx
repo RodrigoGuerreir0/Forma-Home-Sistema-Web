@@ -18,14 +18,14 @@ import { temConsumo, nomeConsumo, estoqueDuplo, plural, fatorTroca, converter } 
 
 const VAZIO = { grupo: "producao", nome: "", unidade: "g", estoque_minimo: "0", estoque_inicial: "0", custo_inicial: "0", usaEmb: false, embalagem_nome: "rolo", embalagem_qtd: "1000", unidade_consumo_nome: "" };
 export const GRUPOS = {
-  producao: { titulo: "Produção (CMV)", curto: "Produção", ajuda: "Vira vaso. A baixa entra no CMV.", ativo: "border-emerald-600 bg-emerald-50 text-emerald-900" },
-  uso_consumo: { titulo: "Uso e consumo", curto: "Uso e consumo", ajuda: "Material da empresa. A baixa é despesa, fora do CMV.", ativo: "border-sky-600 bg-sky-50 text-sky-900" },
+  producao: { titulo: "Produção (CMV)", curto: "Produção", ajuda: "Vira vaso. A baixa entra no CMV.", ativo: "border-brand-600 bg-brand-50 text-brand-900" },
+  uso_consumo: { titulo: "Uso e consumo", curto: "Uso e consumo", ajuda: "Material da empresa. A baixa é despesa, fora do CMV.", ativo: "border-brand-600 bg-brand-50 text-brand-900" },
 };
 
 const ROLOS = [["1 kg", 1000], ["500 g", 500], ["250 g", 250]];
 
 const Campo = ({ label, children, hint }) => (
-  <div className="space-y-1.5"><Label className="text-xs text-slate-600">{label}</Label>{children}{hint && <p className="text-[11px] text-slate-500">{hint}</p>}</div>
+  <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}{hint && <p className="text-[11px] text-neutro-500">{hint}</p>}</div>
 );
 
 export const embalagemTexto = (i) => (i.embalagem_qtd ? `1 ${i.embalagem_nome || "embalagem"} = ${num(i.embalagem_qtd)} ${temConsumo(i) ? plural(nomeConsumo(i), i.embalagem_qtd) : i.unidade}` : "");
@@ -34,7 +34,7 @@ function EmbalagemCampos({ f, setF }) {
   const qtd = Number(f.embalagem_qtd) || 0;
   const cons = f.unidade_consumo_nome.trim() || f.unidade;
   return (
-    <div className="sm:col-span-2 rounded-md border bg-slate-50 p-3 space-y-3" data-testid="insumo-embalagem-box">
+    <div className="sm:col-span-2 rounded-md border bg-neutro-50 p-3 space-y-3" data-testid="insumo-embalagem-box">
       <div className="flex flex-wrap gap-2">
         {ROLOS.map(([l, q]) => (
           <Button key={q} type="button" size="sm" variant={f.unidade === "g" && qtd === q && f.embalagem_nome === "rolo" ? "default" : "outline"}
@@ -48,7 +48,7 @@ function EmbalagemCampos({ f, setF }) {
         <Campo label="Unidade de consumo" hint={`Opcional · vazio = ${f.unidade}`}><Input value={f.unidade_consumo_nome} onChange={(e) => setF({ ...f, unidade_consumo_nome: e.target.value })} placeholder="ex.: bolinha" data-testid="insumo-consumo-nome" /></Campo>
         <Campo label={`Quantidade por unidade de compra (${cons} por ${f.embalagem_nome || "compra"})`}><Input type="number" step="any" min="0" value={f.embalagem_qtd} onChange={(e) => setF({ ...f, embalagem_qtd: e.target.value })} data-testid="insumo-embalagem-qtd" /></Campo>
       </div>
-      {qtd > 0 && <p className="text-sm font-medium text-emerald-800" data-testid="insumo-embalagem-resumo">1 {f.embalagem_nome || "embalagem"} = {num(qtd)} {cons} · estoque e custo ficam em {cons}</p>}
+      {qtd > 0 && <p className="text-sm font-medium text-brand-800" data-testid="insumo-embalagem-resumo">1 {f.embalagem_nome || "embalagem"} = {num(qtd)} {cons} · estoque e custo ficam em {cons}</p>}
       <label className="flex items-center gap-3 text-sm cursor-pointer">
         <Switch checked={!!f.corte_isopor} onCheckedChange={(v) => setF({ ...f, corte_isopor: v })} data-testid="insumo-corte-switch" />
         Cobrar "Corte do isopor" por {f.embalagem_nome || "embalagem"} cortada no CMV dos produtos
@@ -101,7 +101,7 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
               <div className="grid grid-cols-2 gap-2" data-testid="insumo-grupo">
                 {Object.entries(GRUPOS).map(([v, g]) => (
                   <button key={v} type="button" onClick={() => setF({ ...f, grupo: v })}
-                    className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${f.grupo === v ? g.ativo : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+                    className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${f.grupo === v ? g.ativo : "border-neutro-200 bg-card text-neutro-600 hover:border-neutro-300"}`}
                     data-testid={`insumo-grupo-${v}`}>
                     <div className="font-medium">{g.titulo}</div>
                     <div className="text-xs opacity-80">{g.ajuda}</div>
@@ -148,7 +148,7 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
         {!novo && k === null && temDados && (
           <p className="text-xs text-red-700" data-testid="insumo-conversao-erro">Para trocar {insumo.unidade} por {f.unidade}, ligue "Comprado em embalagem" e informe a quantidade por unidade de compra.</p>
         )}
-        {!novo && <p className="text-xs text-slate-500">Estoque e custo médio mudam apenas por entradas de NF e baixas.</p>}
+        {!novo && <p className="text-xs text-neutro-500">Estoque e custo médio mudam apenas por entradas de NF e baixas.</p>}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} data-testid="insumo-cancelar-btn">Cancelar</Button>
           <Button onClick={salvar} disabled={saving || !f.nome.trim()} data-testid="insumo-salvar-btn">Salvar</Button>
@@ -165,27 +165,27 @@ function InsumoRow({ i, onEdit, onExcluir }) {
     <TableRow data-testid={`insumo-row-${i.id}`}>
       <TableCell className="font-medium">
         {i.nome}
-        {emb && <div className="text-xs font-normal text-slate-500" data-testid={`insumo-embalagem-${i.id}`}>{embalagemTexto(i)}</div>}
+        {emb && <div className="text-xs font-normal text-neutro-500" data-testid={`insumo-embalagem-${i.id}`}>{embalagemTexto(i)}</div>}
       </TableCell>
       <TableCell>{i.unidade}</TableCell>
       <TableCell className="text-right tnum">
         {num(i.estoque_atual)}
-        {emb && <div className="text-xs text-slate-500">{num(i.estoque_atual / emb)} {i.embalagem_nome || "emb."}</div>}
+        {emb && <div className="text-xs text-neutro-500">{num(i.estoque_atual / emb)} {i.embalagem_nome || "emb."}</div>}
       </TableCell>
       <TableCell className="text-right tnum">{num(i.estoque_minimo)}</TableCell>
       <TableCell className="text-right tnum">
         {brl4(i.custo_medio)}/{i.unidade}
-        {emb && <div className="text-xs text-slate-500">{brl(i.custo_medio * emb)}/{i.embalagem_nome || "emb."}</div>}
+        {emb && <div className="text-xs text-neutro-500">{brl(i.custo_medio * emb)}/{i.embalagem_nome || "emb."}</div>}
       </TableCell>
       <TableCell className="text-right tnum">{brl(i.valor_estoque)}</TableCell>
       <TableCell>
         {i.estoque_atual < i.estoque_minimo
           ? <Badge variant="outline" className="bg-red-50 text-red-800 border-red-200">Abaixo do mínimo</Badge>
-          : <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200">Regular</Badge>}
+          : <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200">Regular</Badge>}
       </TableCell>
       <TableCell className="whitespace-nowrap">
         <Button variant="ghost" size="icon" onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}><Pencil className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="text-slate-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
       </TableCell>
     </TableRow>
   );
@@ -193,7 +193,7 @@ function InsumoRow({ i, onEdit, onExcluir }) {
 
 const Status = ({ i }) => (i.estoque_atual < i.estoque_minimo
   ? <Badge variant="outline" className="bg-red-50 text-red-800 border-red-200">Abaixo do mínimo</Badge>
-  : <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200">Regular</Badge>);
+  : <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200">Regular</Badge>);
 
 function InsumoConsumoRow({ i, onEdit, onExcluir }) {
   const cons = nomeConsumo(i);
@@ -201,20 +201,20 @@ function InsumoConsumoRow({ i, onEdit, onExcluir }) {
     <TableRow data-testid={`insumo-row-${i.id}`}>
       <TableCell className="font-medium">
         {i.nome}
-        <div className="text-xs font-normal text-slate-500" data-testid={`insumo-embalagem-${i.id}`}>{embalagemTexto(i)}</div>
+        <div className="text-xs font-normal text-neutro-500" data-testid={`insumo-embalagem-${i.id}`}>{embalagemTexto(i)}</div>
       </TableCell>
       <TableCell>{cons}</TableCell>
       <TableCell className="text-right tnum whitespace-nowrap" data-testid={`insumo-estoque-${i.id}`}>{estoqueDuplo(i, i.estoque_atual)}</TableCell>
       <TableCell className="text-right tnum">{num(i.estoque_minimo)}</TableCell>
       <TableCell className="text-right tnum">
         {brl4(i.custo_medio)}/{cons}
-        <div className="text-xs text-slate-500">{brl(i.custo_medio * i.embalagem_qtd)}/{i.embalagem_nome}</div>
+        <div className="text-xs text-neutro-500">{brl(i.custo_medio * i.embalagem_qtd)}/{i.embalagem_nome}</div>
       </TableCell>
       <TableCell className="text-right tnum">{brl(i.valor_estoque)}</TableCell>
       <TableCell><Status i={i} /></TableCell>
       <TableCell className="whitespace-nowrap">
         <Button variant="ghost" size="icon" onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}><Pencil className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="text-slate-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
       </TableCell>
     </TableRow>
   );
@@ -281,25 +281,25 @@ export default function Insumos() {
           const ativo = grupo === g;
           return (
             <button key={g} type="button" onClick={() => setGrupo(g)} data-testid={`insumos-aba-${g}`}
-              className={`rounded-lg border-2 p-4 text-left transition-colors ${ativo ? info.ativo : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              className={`rounded-lg border-2 p-4 text-left transition-colors ${ativo ? info.ativo : "border-neutro-200 bg-card hover:border-neutro-300"}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{info.titulo}</span>
-                <span className="text-xs text-slate-500">{r.qtd} item(ns){r.baixo ? ` · ${r.baixo} abaixo do mínimo` : ""}</span>
+                <span className="text-xs text-neutro-500">{r.qtd} item(ns){r.baixo ? ` · ${r.baixo} abaixo do mínimo` : ""}</span>
               </div>
               <div className="mt-1 text-xl font-semibold tnum">{brl(r.valor)}</div>
-              <div className="text-xs text-slate-500">{info.ajuda}</div>
+              <div className="text-xs text-neutro-500">{info.ajuda}</div>
             </button>
           );
         })}
       </div>
       <div className="relative max-w-sm mb-4">
-        <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <Input placeholder="Buscar insumo..." className="pl-9 bg-white" value={busca} onChange={(e) => setBusca(e.target.value)} data-testid="insumo-busca-input" />
+        <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" />
+        <Input placeholder="Buscar insumo..." className="pl-9 bg-card" value={busca} onChange={(e) => setBusca(e.target.value)} data-testid="insumo-busca-input" />
       </div>
       <Card className="shadow-none overflow-x-auto">
         <Table data-testid="insumos-table">
           <TableHeader>
-            <TableRow className="bg-slate-50">
+            <TableRow className="bg-neutro-50">
               <TableHead>Nome</TableHead><TableHead>Unid.</TableHead>
               <TableHead className="text-right">Estoque</TableHead><TableHead className="text-right">Mínimo</TableHead>
               <TableHead className="text-right">Custo médio (PEPS)</TableHead><TableHead className="text-right">Valor em estoque</TableHead>
@@ -308,7 +308,7 @@ export default function Insumos() {
           </TableHeader>
           <TableBody>
             {data && lista.length === 0 && (
-              <TableRow><TableCell colSpan={8} className="text-center py-8 text-slate-500">
+              <TableRow><TableCell colSpan={8} className="text-center py-8 text-neutro-500">
                 {grupo === "uso_consumo" ? "Nenhum material de uso e consumo. Cadastre um novo ou edite um insumo e mude o Tipo de estoque." : "Nenhum insumo encontrado."}
               </TableCell></TableRow>
             )}

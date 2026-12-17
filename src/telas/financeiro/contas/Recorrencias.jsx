@@ -14,7 +14,7 @@ export function EscopoDialog({ acao, onEscolher, onClose }) {
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-sm" data-testid="escopo-dialog">
         <DialogHeader><DialogTitle>{acao === "excluir" ? "Excluir conta recorrente" : "Editar conta recorrente"}</DialogTitle></DialogHeader>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-neutro-600">
           {acao === "excluir" ? "Excluir somente esta conta ou esta e as próximas (encerra a recorrência; as pagas ficam no histórico)?" : "Aplicar a alteração somente a esta conta ou a esta e às próximas?"}
         </p>
         <DialogFooter className="gap-2">
@@ -48,15 +48,15 @@ export function RecorrenciasDialog({ onClose, onChange }) {
       <DialogContent className="max-w-3xl" data-testid="recorrencias-dialog">
         <DialogHeader><DialogTitle>Recorrências ativas</DialogTitle></DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto border rounded-md">
-          {data && data.length === 0 ? <p className="text-sm text-slate-500 p-4">Nenhuma recorrência cadastrada.</p> : (
+          {data && data.length === 0 ? <p className="text-sm text-neutro-500 p-4">Nenhuma recorrência cadastrada.</p> : (
             <Table>
               <TableHeader><TableRow><TableHead>Descrição</TableHead><TableHead>Periodicidade</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Próximo vencimento</TableHead><TableHead /></TableRow></TableHeader>
               <TableBody>
                 {(data || []).map((r) => (
                   <TableRow key={r.id} data-testid={`recorrencia-row-${r.id}`}>
-                    <TableCell className="text-sm">{r.descricao}{r.fornecedor && <div className="text-xs text-slate-500">{r.fornecedor}</div>}</TableCell>
+                    <TableCell className="text-sm">{r.descricao}{r.fornecedor && <div className="text-xs text-neutro-500">{r.fornecedor}</div>}</TableCell>
                     <TableCell className="text-sm">{PERIODO[r.periodicidade]} · dia {r.dia}{r.status === "pausada" && <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-800 border-amber-200">Pausada</Badge>}</TableCell>
-                    <TableCell className="text-right tnum whitespace-nowrap">{brl(r.valor_previsto)}{r.tipo_valor === "variavel" && <div className="text-xs text-slate-500">estimado</div>}</TableCell>
+                    <TableCell className="text-right tnum whitespace-nowrap">{brl(r.valor_previsto)}{r.tipo_valor === "variavel" && <div className="text-xs text-neutro-500">estimado</div>}</TableCell>
                     <TableCell className="tnum">{r.proximo_vencimento ? dataBR(r.proximo_vencimento) : "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap space-x-1">
                       {r.status === "ativa"

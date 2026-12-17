@@ -103,7 +103,7 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
 
   const campo = (k, rot, opcional) => (
     <div className="space-y-1">
-      <Label className="text-xs text-slate-600">{rot}</Label>
+      <Label className="text-xs text-neutro-600">{rot}</Label>
       <Select value={mapa[k] >= 0 ? String(mapa[k]) : NENHUMA} onValueChange={(v) => setMapa({ ...mapa, [k]: v === NENHUMA ? undefined : Number(v) })}>
         <SelectTrigger className="h-8 text-xs bg-white" data-testid={`imp-cartao-col-${k}`}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -125,22 +125,22 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
         {!arquivo ? (
           <button type="button" onClick={() => input.current?.click()}
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); abrir(e.dataTransfer.files?.[0]); }}
-            className="w-full rounded-md border-2 border-dashed border-slate-300 bg-slate-50 hover:border-slate-400 px-4 py-10 text-center" data-testid="importar-cartao-escolher">
-            <FileUp className="h-7 w-7 mx-auto text-emerald-700" />
+            className="w-full rounded-md border-2 border-dashed border-neutro-300 bg-neutro-50 hover:border-neutro-400 px-4 py-10 text-center" data-testid="importar-cartao-escolher">
+            <FileUp className="h-7 w-7 mx-auto text-brand-700" />
             <span className="block mt-2 text-sm font-medium">Clique ou arraste o arquivo OFX ou CSV aqui</span>
-            <span className="block text-xs text-slate-500">Funciona com o extrato/fatura de qualquer banco (Nubank, Itaú, Inter, Mercado Pago...)</span>
+            <span className="block text-xs text-neutro-500">Funciona com o extrato/fatura de qualquer banco (Nubank, Itaú, Inter, Mercado Pago...)</span>
           </button>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Badge variant="outline" className="uppercase">{arquivo.formato}</Badge>
               <span className="font-medium truncate max-w-[50%]" title={arquivo.nome}>{arquivo.nome}</span>
-              <span className="text-slate-500">· {linhas.length} linha(s)</span>
+              <span className="text-neutro-500">· {linhas.length} linha(s)</span>
               <Button variant="link" size="sm" className="h-auto p-0" onClick={() => { setArquivo(null); if (input.current) input.current.value = ""; }}>trocar arquivo</Button>
             </div>
 
             {arquivo.formato === "csv" && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-md border bg-slate-50/60 p-3">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-md border bg-neutro-50/60 p-3">
                 {campo("data", "Coluna da data")}
                 {campo("descricao", "Coluna da descrição")}
                 {campo("valor", "Coluna do valor")}
@@ -150,7 +150,7 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
 
             <div className="grid gap-3 md:grid-cols-2">
               <div className="rounded-md border p-3 space-y-1.5">
-                <Label className="text-xs text-slate-600">Fatura (mês do vencimento)</Label>
+                <Label className="text-xs text-neutro-600">Fatura (mês do vencimento)</Label>
                 <Select value={fatura} onValueChange={setFatura}>
                   <SelectTrigger className="bg-white" data-testid="importar-cartao-fatura"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -158,21 +158,21 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
                     {opcoesFatura.map((m) => <SelectItem key={m} value={m}>Fatura {mesBR(m)}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-slate-500">Se o arquivo é uma fatura fechada, escolha o mês dela: as parcelas antigas que vêm nela também ficam nessa fatura.</p>
+                <p className="text-xs text-neutro-500">Se o arquivo é uma fatura fechada, escolha o mês dela: as parcelas antigas que vêm nela também ficam nessa fatura.</p>
               </div>
               <div className="rounded-md border p-3 flex items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-medium">Inverter sinais</div>
-                  <p className="text-xs text-slate-500">Compras devem aparecer em vermelho (negativas). Alguns bancos mandam as compras positivas no CSV; se a prévia abaixo estiver ao contrário, ligue ou desligue aqui.</p>
+                  <p className="text-xs text-neutro-500">Compras devem aparecer em vermelho (negativas). Alguns bancos mandam as compras positivas no CSV; se a prévia abaixo estiver ao contrário, ligue ou desligue aqui.</p>
                 </div>
                 <Switch checked={inverter} onCheckedChange={setInverter} data-testid="importar-cartao-inverter" />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-red-700">{brl(-compras.reduce((s, l) => s + l.valor, 0))}</div><div className="text-xs text-slate-500">{compras.length} compra(s)</div></div>
-              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-slate-700">{brl(pags.reduce((s, l) => s + l.valor, 0))}</div><div className="text-xs text-slate-500">{pags.length} pagamento(s) de fatura</div></div>
-              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-emerald-700">{novas}</div><div className="text-xs text-slate-500">a importar · {dups.size} já importada(s){nJuntar ? ` · ${nJuntar} junta(m) com manual` : ""}</div></div>
+              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-red-700">{brl(-compras.reduce((s, l) => s + l.valor, 0))}</div><div className="text-xs text-neutro-500">{compras.length} compra(s)</div></div>
+              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-neutro-700">{brl(pags.reduce((s, l) => s + l.valor, 0))}</div><div className="text-xs text-neutro-500">{pags.length} pagamento(s) de fatura</div></div>
+              <div className="rounded-md border p-2"><div className="text-lg font-semibold tnum text-brand-700">{novas}</div><div className="text-xs text-neutro-500">a importar · {dups.size} já importada(s){nJuntar ? ` · ${nJuntar} junta(m) com manual` : ""}</div></div>
             </div>
 
             {linhas.length === 0 ? (
@@ -180,19 +180,19 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
             ) : (
               <div className="rounded-md border max-h-72 overflow-y-auto">
                 <Table className="text-[12.5px]">
-                  <TableHeader><TableRow className="bg-slate-50"><TableHead className="w-24">Data</TableHead><TableHead>Descrição</TableHead><TableHead className="w-28">Fatura</TableHead><TableHead className="w-28 text-right">Valor</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow className="bg-neutro-50"><TableHead className="w-24">Data</TableHead><TableHead>Descrição</TableHead><TableHead className="w-28">Fatura</TableHead><TableHead className="w-28 text-right">Valor</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {linhas.slice(0, 300).map((l, i) => (
                       <TableRow key={i} className={dups.has(i) ? "opacity-45" : ""}>
                         <TableCell className="tnum">{dataBR(l.data)}</TableCell>
-                        <TableCell>{l.descricao}{dups.has(i) && <Badge variant="outline" className="ml-2 text-[10px] py-0">já importada</Badge>}{juntar[i] && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-violet-50 text-violet-800 border-violet-200" title={`Lançamento manual: ${juntar[i]}`}>junta com lançamento manual</Badge>}{l.valor > 0 && RE_PAG.test(l.descricao) && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-slate-100">pagamento da fatura</Badge>}</TableCell>
-                        <TableCell className="tnum text-slate-500">{mesBR(fatura === "auto" ? faturaDaData(cartao, l.data) : fatura)}</TableCell>
-                        <TableCell className={`text-right tnum ${l.valor < 0 ? "text-red-700" : "text-emerald-700"}`}>{brl(l.valor)}</TableCell>
+                        <TableCell>{l.descricao}{dups.has(i) && <Badge variant="outline" className="ml-2 text-[10px] py-0">já importada</Badge>}{juntar[i] && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-violet-50 text-violet-800 border-violet-200" title={`Lançamento manual: ${juntar[i]}`}>junta com lançamento manual</Badge>}{l.valor > 0 && RE_PAG.test(l.descricao) && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-neutro-100">pagamento da fatura</Badge>}</TableCell>
+                        <TableCell className="tnum text-neutro-500">{mesBR(fatura === "auto" ? faturaDaData(cartao, l.data) : fatura)}</TableCell>
+                        <TableCell className={`text-right tnum ${l.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(l.valor)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-                {linhas.length > 300 && <p className="text-xs text-slate-500 p-2">Mostrando as primeiras 300 linhas de {linhas.length}.</p>}
+                {linhas.length > 300 && <p className="text-xs text-neutro-500 p-2">Mostrando as primeiras 300 linhas de {linhas.length}.</p>}
               </div>
             )}
           </div>

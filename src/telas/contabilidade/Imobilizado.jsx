@@ -18,11 +18,11 @@ import { brl, dataBR, hojeISO } from "@/lib/format";
 import { nomeMes } from "@/telas/contabilidade/comum";
 
 const ORIGEM = {
-  banco: ["Extrato bancário", Landmark, "bg-sky-50 text-sky-800 border-sky-200"],
-  cartao: ["Cartão de crédito", CreditCard, "bg-violet-50 text-violet-800 border-violet-200"],
-  manual: ["Cadastro manual", PenLine, "bg-slate-100 text-slate-700 border-slate-200"],
+  banco: ["Extrato bancário", Landmark, "bg-brand-50 text-brand-800 border-brand-200"],
+  cartao: ["Cartão de crédito", CreditCard, "bg-neutro-100 text-neutro-800 border-neutro-300"],
+  manual: ["Cadastro manual", PenLine, "bg-card text-neutro-600 border-neutro-200"],
   abertura: ["Saldo de abertura", FolderOpen, "bg-amber-50 text-amber-800 border-amber-200"],
-  nf: ["Nota fiscal (XML)", FileText, "bg-emerald-50 text-emerald-800 border-emerald-200"],
+  nf: ["Nota fiscal (XML)", FileText, "bg-argila-50 text-argila-800 border-argila-200"],
 };
 const MOTIVOS = { venda: "Venda", descarte: "Descarte", perda: "Perda / roubo", doacao: "Doação" };
 const TODOS = "__todos";
@@ -77,60 +77,60 @@ function GraficoValor({ serie, altura = 250 }) {
         </defs>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#9ca3af" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
+            <line x1={m.l} x2={w - m.r} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#94979F" : COR.grade} strokeDasharray={t === 0 ? "" : "3 3"} />
             <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize="11" fill={COR.eixo}>{brlCurto(t)}</text>
           </g>
         ))}
         {serie.map((p, i) => (i % passoX === 0 && ult - i >= passoX * 0.5) || i === ult ? <text key={p.mes} x={x(i)} y={altura - 8} textAnchor={i === 0 ? "start" : i === ult ? "end" : "middle"} fontSize="11" fill={COR.eixo}>{nomeMes(p.mes)}</text> : null)}
         {iHoje >= 0 && (
           <g>
-            <rect x={x(iHoje)} y={m.t} width={x(ult) - x(iHoje)} height={ih} fill="#f8fafc" />
-            <line x1={x(iHoje)} x2={x(iHoje)} y1={m.t} y2={m.t + ih} stroke="#94a3b8" strokeDasharray="4 3" />
+            <rect x={x(iHoje)} y={m.t} width={x(ult) - x(iHoje)} height={ih} fill="#F7F6F3" />
+            <line x1={x(iHoje)} x2={x(iHoje)} y1={m.t} y2={m.t + ih} stroke="#94979F" strokeDasharray="4 3" />
             <text x={x(iHoje) + 6} y={m.t + 12} fontSize="10.5" fill={COR.eixo}>projeção →</text>
           </g>
         )}
         <path d={area} fill="url(#imob-grad)" />
-        <path d={caminho("custo", 0, h)} fill="none" stroke="#94a3b8" strokeWidth="2" />
+        <path d={caminho("custo", 0, h)} fill="none" stroke="#94979F" strokeWidth="2" />
         <path d={caminho("liquido", 0, h)} fill="none" stroke={COR.saldo} strokeWidth="2.5" strokeLinejoin="round" />
-        {iHoje >= 0 && <path d={caminho("custo", h, ult)} fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5 4" />}
+        {iHoje >= 0 && <path d={caminho("custo", h, ult)} fill="none" stroke="#94979F" strokeWidth="2" strokeDasharray="5 4" />}
         {iHoje >= 0 && <path d={caminho("liquido", h, ult)} fill="none" stroke={COR.saldo} strokeWidth="2.5" strokeDasharray="5 4" />}
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={m.t + ih} stroke="#9ca3af" />
-            <circle cx={x(hover)} cy={y(serie[hover].custo)} r="4" fill="#94a3b8" stroke="#fff" strokeWidth="2" />
+            <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={m.t + ih} stroke="#94979F" />
+            <circle cx={x(hover)} cy={y(serie[hover].custo)} r="4" fill="#94979F" stroke="#fff" strokeWidth="2" />
             <circle cx={x(hover)} cy={y(serie[hover].liquido)} r="4.5" fill={COR.saldo} stroke="#fff" strokeWidth="2" />
           </g>
         )}
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute z-10 rounded-md border bg-white px-3 py-2 text-xs shadow-md whitespace-nowrap"
+        <div className="pointer-events-none absolute z-10 rounded-md border bg-popover px-3 py-2 text-xs shadow-sm whitespace-nowrap"
           style={{ left: x(hover) > w - 200 ? undefined : x(hover) + 12, right: x(hover) > w - 200 ? w - x(hover) + 12 : undefined, top: 8 }}>
           <div className="font-medium mb-1">{nomeMes(serie[hover].mes)}{serie[hover].futuro ? " · projeção" : ""}</div>
-          <div className="flex justify-between gap-4"><span className="text-slate-500">Custo dos bens</span><b className="tnum">{brlC(serie[hover].custo)}</b></div>
-          <div className="flex justify-between gap-4"><span className="text-slate-500">Valor contábil</span><b className="tnum">{brlC(serie[hover].liquido)}</b></div>
-          <div className="flex justify-between gap-4 border-t mt-1 pt-1"><span className="text-slate-500">Depreciação do mês</span><b className="tnum">{brlC(serie[hover].depreciacao)}</b></div>
+          <div className="flex justify-between gap-4"><span className="text-neutro-500">Custo dos bens</span><b className="tnum">{brlC(serie[hover].custo)}</b></div>
+          <div className="flex justify-between gap-4"><span className="text-neutro-500">Valor contábil</span><b className="tnum">{brlC(serie[hover].liquido)}</b></div>
+          <div className="flex justify-between gap-4 border-t mt-1 pt-1"><span className="text-neutro-500">Depreciação do mês</span><b className="tnum">{brlC(serie[hover].depreciacao)}</b></div>
         </div>
       )}
     </div>
   );
 }
 
-const Kpi = ({ titulo, valor, sub, destaque, cor = "text-slate-900" }) => (
-  <div className={`rounded-xl border px-4 py-3 ${destaque ? "bg-slate-900 border-slate-900" : "bg-white"}`}>
-    <div className={`text-[11px] font-semibold uppercase tracking-wide ${destaque ? "text-slate-300" : "text-slate-500"}`}>{titulo}</div>
+const Kpi = ({ titulo, valor, sub, destaque, cor = "text-neutro-900" }) => (
+  <div className={`rounded-xl border px-4 py-3 ${destaque ? "bg-neutro-900 border-neutro-900" : "bg-card"}`}>
+    <div className={`text-[11px] font-semibold uppercase tracking-wide ${destaque ? "text-neutro-300" : "text-neutro-500"}`}>{titulo}</div>
     <div className={`mt-1 text-xl font-semibold tnum ${destaque ? "text-white" : cor}`}>{valor}</div>
-    {sub && <div className={`text-xs mt-0.5 ${destaque ? "text-slate-300" : "text-slate-500"}`}>{sub}</div>}
+    {sub && <div className={`text-xs mt-0.5 ${destaque ? "text-neutro-300" : "text-neutro-500"}`}>{sub}</div>}
   </div>
 );
 
 const Barra = ({ pct, cor = COR.saldo }) => (
-  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: cor }} /></div>
+  <div className="h-1.5 w-full rounded-full bg-neutro-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: cor }} /></div>
 );
 
 const C = ({ label, children, className = "", dica }) => (
   <div className={`space-y-1.5 ${className}`}>
-    <Label className="text-xs text-slate-600">{label}</Label>{children}
-    {dica && <p className="text-[11px] text-slate-500">{dica}</p>}
+    <Label className="text-xs text-neutro-600">{label}</Label>{children}
+    {dica && <p className="text-[11px] text-neutro-500">{dica}</p>}
   </div>
 );
 
@@ -220,10 +220,10 @@ function BemDialog({ bem, contas, onClose, onSaved }) {
           <C label="Observação" className="col-span-2"><Input value={f.observacao} onChange={set("observacao")} /></C>
         </div>
         {valido && (
-          <div className="rounded-lg border bg-slate-50 px-4 py-3 grid grid-cols-3 gap-3 text-center text-sm">
-            <div><div className="text-[11px] uppercase tracking-wide text-slate-500">Depreciação mensal</div><div className="font-semibold tnum">{brl(mensal)}</div></div>
-            <div><div className="text-[11px] uppercase tracking-wide text-slate-500">Taxa ao ano</div><div className="font-semibold tnum">{(100 / vida).toFixed(1).replace(".", ",")}%</div></div>
-            <div><div className="text-[11px] uppercase tracking-wide text-slate-500">Totalmente depreciado em</div><div className="font-semibold">{fim ? nomeMes(fim) : "—"}</div></div>
+          <div className="rounded-lg border bg-neutro-50 px-4 py-3 grid grid-cols-3 gap-3 text-center text-sm">
+            <div><div className="text-[11px] uppercase tracking-wide text-neutro-500">Depreciação mensal</div><div className="font-semibold tnum">{brl(mensal)}</div></div>
+            <div><div className="text-[11px] uppercase tracking-wide text-neutro-500">Taxa ao ano</div><div className="font-semibold tnum">{(100 / vida).toFixed(1).replace(".", ",")}%</div></div>
+            <div><div className="text-[11px] uppercase tracking-wide text-neutro-500">Totalmente depreciado em</div><div className="font-semibold">{fim ? nomeMes(fim) : "—"}</div></div>
           </div>
         )}
         <DialogFooter>
@@ -251,7 +251,7 @@ function BaixaDialog({ bem, onClose, onSaved }) {
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-md" data-testid="imob-baixa-dialog">
         <DialogHeader>
-          <DialogTitle>Dar baixa: {bem.descricao}</DialogTitle>
+          <DialogTitle className="pr-6">Dar baixa: {bem.descricao}</DialogTitle>
           <DialogDescription>Use quando o bem foi vendido, descartado, perdido ou doado. Ele para de depreciar e sai do balanço; o valor contábil restante ({brl(bem.dep.liquido)}) vira "Baixa de imobilizado" no resultado.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
@@ -278,7 +278,7 @@ function NotasDialog({ bem, onClose, onChange }) {
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="imob-notas-dialog">
         <DialogHeader>
-          <DialogTitle>Nota fiscal e documentos · {bem.descricao}</DialogTitle>
+          <DialogTitle className="pr-6">Nota fiscal e documentos · {bem.descricao}</DialogTitle>
           <DialogDescription>Aquisição em {dataBR(bem.data_aquisicao)} · {brl(bem.valor)}. Anexe a nota fiscal de compra (PDF ou XML), garantia, manual ou foto do bem.</DialogDescription>
         </DialogHeader>
         <AnexosPainel caminho={`/contabil/imobilizado/${bem.id}`} origem="imobilizado" tipoInicial="nota" aceitaXmlImagem onChange={onChange} />
@@ -320,15 +320,15 @@ export default function Imobilizado() {
     try { const r = await api("delete", `/contabil/imobilizado/${excluir.id}`); toast.success(r?.pagamento_continua ? "Bem excluído. O pagamento continua classificado como imobilizado — se não for, troque a categoria dele." : "Bem excluído"); setExcluir(null); reload(); } catch (e) { toast.error(errMsg(e)); setExcluir(null); }
   };
 
-  if (!data) return <p className="text-sm text-slate-500">Carregando...</p>;
+  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   const pctMedio = r.custo ? (r.acumulada / r.custo) * 100 : 0;
 
   return (
     <div className="space-y-5" data-testid="imobilizado">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500 max-w-3xl">Os bens aparecem aqui sozinhos quando um pagamento do <b>extrato</b> ou uma compra no <b>cartão</b> é classificada numa categoria de imobilizado. Confira o nome, o tipo e a vida útil de cada um. A depreciação vai para o DRE e o balancete automaticamente.</p>
+        <p className="text-sm text-neutro-500 max-w-3xl">Os bens aparecem aqui sozinhos quando um pagamento do <b>extrato</b> ou uma compra no <b>cartão</b> é classificada numa categoria de imobilizado. Confira o nome, o tipo e a vida útil de cada um. A depreciação vai para o DRE e o balancete automaticamente.</p>
         <div className="flex gap-2">
-          <Button variant="outline" asChild><a href="/api/contabil/imobilizado/exportar.xlsx"><FileSpreadsheet className="h-4 w-4 mr-1.5 text-emerald-700" />Exportar Excel</a></Button>
+          <Button variant="outline" asChild><a href="/api/contabil/imobilizado/exportar.xlsx"><FileSpreadsheet className="h-4 w-4 mr-1.5 text-brand-700" />Exportar Excel</a></Button>
           <Button onClick={() => setEditar({})} data-testid="imob-novo"><Plus className="h-4 w-4 mr-1.5" />Novo bem</Button>
         </div>
       </div>
@@ -351,60 +351,60 @@ export default function Imobilizado() {
 
       {itens.length > 0 && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-          <Card className="shadow-none p-4">
+          <Card className="shadow-none p-4 min-w-0">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Valor dos bens ao longo do tempo</h3>
-                <p className="text-xs text-slate-500">Últimos 12 meses e projeção dos próximos 24, só com os bens de hoje.</p>
+                <h3 className="text-sm font-semibold text-neutro-900">Valor dos bens ao longo do tempo</h3>
+                <p className="text-xs text-neutro-500">Últimos 12 meses e projeção dos próximos 24, só com os bens de hoje.</p>
               </div>
-              <Legenda itens={[["Valor contábil", COR.saldo], ["Custo dos bens", "#94a3b8"]]} />
+              <Legenda itens={[["Valor contábil", COR.saldo], ["Custo dos bens", "#94979F"]]} />
             </div>
             <GraficoValor serie={data.serie} />
           </Card>
-          <Card className="shadow-none p-4">
-            <h3 className="text-sm font-semibold text-slate-900">Por tipo de bem</h3>
-            <p className="text-xs text-slate-500 mb-3">Valor contábil sobre o custo · clique para filtrar</p>
+          <Card className="shadow-none p-4 min-w-0">
+            <h3 className="text-sm font-semibold text-neutro-900">Por tipo de bem</h3>
+            <p className="text-xs text-neutro-500 mb-3">Valor contábil sobre o custo · clique para filtrar</p>
             <div className="space-y-3">
               {data.grupos.map((g) => (
-                <button key={g.conta} type="button" onClick={() => setTipo(tipo === g.conta ? TODOS : g.conta)} className={`w-full text-left rounded-lg p-2 -m-2 hover:bg-slate-50 ${tipo === g.conta ? "bg-slate-50 ring-1 ring-slate-200" : ""}`}>
+                <button key={g.conta} type="button" onClick={() => setTipo(tipo === g.conta ? TODOS : g.conta)} className={`w-full text-left rounded-lg p-2 -m-2 hover:bg-neutro-50 ${tipo === g.conta ? "bg-neutro-50 ring-1 ring-neutro-200" : ""}`}>
                   <div className="flex justify-between gap-2 text-sm">
-                    <span className="font-medium text-slate-800">{g.nome} <span className="text-xs font-normal text-slate-500">· {g.qtd} · {g.vida} anos</span></span>
+                    <span className="font-medium text-neutro-800">{g.nome} <span className="text-xs font-normal text-neutro-500">· {g.qtd} · {g.vida} anos</span></span>
                     <span className="tnum font-semibold">{brl(g.liquido)}</span>
                   </div>
                   <div className="mt-1.5"><Barra pct={g.custo ? (g.liquido / g.custo) * 100 : 0} /></div>
-                  <div className="mt-1 text-[11px] text-slate-500 tnum">custo {brl(g.custo)} · {g.custo ? Math.round((1 - g.liquido / g.custo) * 100) : 0}% depreciado</div>
+                  <div className="mt-1 text-[11px] text-neutro-500 tnum">custo {brl(g.custo)} · {g.custo ? Math.round((1 - g.liquido / g.custo) * 100) : 0}% depreciado</div>
                 </button>
               ))}
-              {data.grupos.length === 0 && <p className="text-sm text-slate-500">Nenhum bem em uso.</p>}
+              {data.grupos.length === 0 && <p className="text-sm text-neutro-500">Nenhum bem em uso.</p>}
             </div>
           </Card>
         </div>
       )}
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-72"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><Input className="pl-9 bg-white" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar bem, fornecedor, patrimônio..." /></div>
+        <div className="relative w-72"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" /><Input className="pl-9 bg-card" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar bem, fornecedor, patrimônio..." /></div>
         <Select value={tipo} onValueChange={setTipo}>
-          <SelectTrigger className="w-60 bg-white"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-60 bg-card"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value={TODOS}>Todos os tipos</SelectItem>{data.contas.map((c) => <SelectItem key={c.codigo} value={c.codigo}>{c.nome}</SelectItem>)}</SelectContent>
         </Select>
-        <div className="flex rounded-md border bg-white p-0.5 text-sm">
+        <div className="flex rounded-md border bg-card p-0.5 text-sm">
           {[["ativo", "Em uso"], ["revisar", "A revisar"], ["baixado", "Baixados"], [TODOS, "Todos"]].map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setSituacao(v)} className={`px-3 py-1.5 rounded ${situacao === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{l}</button>
+            <button key={v} type="button" onClick={() => setSituacao(v)} className={`px-3 py-1.5 rounded ${situacao === v ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-50"}`}>{l}</button>
           ))}
         </div>
-        <span className="ml-auto text-xs text-slate-500">{lista.length} bem(ns)</span>
+        <span className="ml-auto text-xs text-neutro-500">{lista.length} bem(ns)</span>
       </div>
 
       <Card className="shadow-none overflow-x-auto">
         <Table className="min-w-[980px]" data-testid="imob-tabela">
-          <TableHeader><TableRow className="bg-slate-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-slate-500">
+          <TableHeader><TableRow className="bg-neutro-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
             <TableHead>Bem</TableHead><TableHead className="w-[150px]">Tipo</TableHead><TableHead className="w-[96px]">Aquisição</TableHead>
             <TableHead className="w-[110px] text-right">Custo</TableHead><TableHead className="w-[170px]">Depreciado</TableHead>
             <TableHead className="w-[120px] text-right">Valor contábil</TableHead><TableHead className="w-[100px] text-right">Por mês</TableHead><TableHead className="w-[150px]" />
           </TableRow></TableHeader>
           <TableBody>
             {lista.length === 0 && (
-              <TableRow><TableCell colSpan={8} className="py-12 text-center text-sm text-slate-500">
+              <TableRow><TableCell colSpan={8} className="py-12 text-center text-sm text-neutro-500">
                 {itens.length ? "Nenhum bem neste filtro." : <>Nenhum bem ainda. Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D") ou clique em <b>Novo bem</b>.</>}
               </TableCell></TableRow>
             )}
@@ -415,42 +415,42 @@ export default function Imobilizado() {
               return (
                 <TableRow key={b.id} className={baixado ? "opacity-60" : undefined} data-testid={`imob-linha-${b.id}`}>
                   <TableCell className="align-top">
-                    <div className="text-[13px] font-medium text-slate-900">{b.descricao}</div>
+                    <div className="text-[13px] font-medium text-neutro-900">{b.descricao}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       <Badge variant="outline" className={`gap-1 px-1.5 py-0 text-[10px] ${cor}`} title={b.origem_descricao || rot}><Icone className="h-3 w-3" />{rot}</Badge>
-                      {!b.anexos_qtd && b.origem !== "abertura" && !baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-slate-50 text-slate-500" title="Nenhuma nota fiscal anexada">sem nota</Badge>}
-                      {b.nf_chave && b.origem !== "nf" && <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-50 text-emerald-800 border-emerald-200" title="Nota fiscal importada e ligada ao pagamento"><FileText className="h-3 w-3" />NF-e {b.nota_fiscal}</Badge>}
+                      {!b.anexos_qtd && b.origem !== "abertura" && !baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-50 text-neutro-500" title="Nenhuma nota fiscal anexada">sem nota</Badge>}
+                      {b.nf_chave && b.origem !== "nf" && <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-green-50 text-green-800 border-green-200" title="Nota fiscal importada e ligada ao pagamento"><FileText className="h-3 w-3" />NF-e {b.nota_fiscal}</Badge>}
                       {b.numero_patrimonio && <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{b.numero_patrimonio}</Badge>}
                       {!b.editado && !baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-amber-50 text-amber-800 border-amber-200">revisar</Badge>}
                       {b.origem_removida && <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-red-50 text-red-700 border-red-200" title="O pagamento de origem não está mais classificado como imobilizado"><AlertTriangle className="h-3 w-3" />pagamento reclassificado</Badge>}
-                      {baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-slate-100">Baixado em {dataBR(b.data_baixa)} · {MOTIVOS[b.motivo_baixa] || ""}</Badge>}
+                      {baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-100">Baixado em {dataBR(b.data_baixa)} · {MOTIVOS[b.motivo_baixa] || ""}</Badge>}
                     </div>
-                    {(b.localizacao || b.fornecedor) && <div className="mt-1 text-[11px] text-slate-500">{[b.fornecedor, b.localizacao].filter(Boolean).join(" · ")}</div>}
+                    {(b.localizacao || b.fornecedor) && <div className="mt-1 text-[11px] text-neutro-500">{[b.fornecedor, b.localizacao].filter(Boolean).join(" · ")}</div>}
                   </TableCell>
-                  <TableCell className="align-top text-[12.5px] text-slate-700">{b.conta_nome}<div className="text-[11px] text-slate-500">{String(b.vida_util_anos).replace(".", ",")} anos</div></TableCell>
+                  <TableCell className="align-top text-[12.5px] text-neutro-700">{b.conta_nome}<div className="text-[11px] text-neutro-500">{String(b.vida_util_anos).replace(".", ",")} anos</div></TableCell>
                   <TableCell className="align-top tnum text-[12.5px]">{dataBR(b.data_aquisicao)}</TableCell>
                   <TableCell className="align-top text-right tnum text-[12.5px]">{brl(b.valor)}</TableCell>
                   <TableCell className="align-top">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 tnum mb-1"><span>{brl(b.dep.acumulada)}</span><span>{String(pct).replace(".", ",")}%</span></div>
-                    <Barra pct={pct} cor={pct >= 100 ? "#94a3b8" : COR.saidas} />
-                    <div className="mt-1 text-[10.5px] text-slate-400">{b.dep.meses}/{b.dep.meses_total} meses · até {nomeMes(b.dep.fim)}</div>
+                    <div className="flex items-center justify-between text-[11px] text-neutro-500 tnum mb-1"><span>{brl(b.dep.acumulada)}</span><span>{String(pct).replace(".", ",")}%</span></div>
+                    <Barra pct={pct} cor={pct >= 100 ? "#94979F" : COR.saidas} />
+                    <div className="mt-1 text-[10.5px] text-neutro-400">{b.dep.meses}/{b.dep.meses_total} meses · até {nomeMes(b.dep.fim)}</div>
                   </TableCell>
-                  <TableCell className="align-top text-right tnum text-[13px] font-semibold text-slate-900">{brl(b.dep.liquido)}</TableCell>
-                  <TableCell className="align-top text-right tnum text-[12.5px] text-slate-600">{b.dep.meses < b.dep.meses_total && !baixado ? brl(b.dep.mensal) : "—"}</TableCell>
+                  <TableCell className="align-top text-right tnum text-[13px] font-semibold text-neutro-900">{brl(b.dep.liquido)}</TableCell>
+                  <TableCell className="align-top text-right tnum text-[12.5px] text-neutro-600">{b.dep.meses < b.dep.meses_total && !baixado ? brl(b.dep.mensal) : "—"}</TableCell>
                   <TableCell className="align-top text-right whitespace-nowrap">
                     {b.origem !== "abertura" ? (
                       <>
-                        <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-emerald-700" : "text-slate-400 hover:text-slate-700"}`}
+                        <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
                           title={b.anexos_qtd ? `${b.anexos_qtd} documento(s) anexado(s)` : "Anexar nota fiscal (PDF, XML ou imagem)"} onClick={() => setNotas(b)} data-testid={`imob-notas-${b.id}`}>
                           <Paperclip className="h-4 w-4" />{b.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{b.anexos_qtd}</span>}
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => setEditar(b)} data-testid={`imob-editar-${b.id}`}><Pencil className="h-4 w-4" /></Button>
                         {baixado
                           ? <Button variant="ghost" size="icon" className="h-8 w-8" title="Desfazer baixa" onClick={() => desfazerBaixa(b)}><Undo2 className="h-4 w-4" /></Button>
-                          : <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-amber-700" title="Dar baixa (venda, descarte, perda)" onClick={() => setBaixa(b)} data-testid={`imob-baixa-${b.id}`}><Archive className="h-4 w-4" /></Button>}
-                        {<Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-red-600" title="Excluir este bem" onClick={() => setExcluir(b)} data-testid={`imob-excluir-${b.id}`}><Trash2 className="h-4 w-4" /></Button>}
+                          : <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-amber-700" title="Dar baixa (venda, descarte, perda)" onClick={() => setBaixa(b)} data-testid={`imob-baixa-${b.id}`}><Archive className="h-4 w-4" /></Button>}
+                        {<Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir este bem" onClick={() => setExcluir(b)} data-testid={`imob-excluir-${b.id}`}><Trash2 className="h-4 w-4" /></Button>}
                       </>
-                    ) : <span className="text-[11px] text-slate-400" title="Este bem foi cadastrado em Saldos de abertura">em Saldos de abertura</span>}
+                    ) : <span className="text-[11px] text-neutro-400" title="Este bem foi cadastrado em Saldos de abertura">em Saldos de abertura</span>}
                   </TableCell>
                 </TableRow>
               );
@@ -468,8 +468,8 @@ export default function Imobilizado() {
             <AlertDialogHeader>
               <AlertDialogTitle>Deseja mesmo excluir este bem?</AlertDialogTitle>
               <AlertDialogDescription asChild>
-                <div className="space-y-2 text-sm text-slate-600">
-                  <p><b className="text-slate-900">{excluir.descricao}</b> · {brl(excluir.valor)} · aquisição {dataBR(excluir.data_aquisicao)}</p>
+                <div className="space-y-2 text-sm text-neutro-600">
+                  <p><b className="text-neutro-900">{excluir.descricao}</b> · {brl(excluir.valor)} · aquisição {dataBR(excluir.data_aquisicao)}</p>
                   <p>Isso <b>muda a contabilidade</b>: o bem sai do balanço e a depreciação dele deixa de ser lançada no DRE. Os anexos dele também são apagados.</p>
                   <p>Se o bem foi <b>vendido, descartado ou perdido</b>, use <b>Dar baixa</b> em vez de excluir.</p>
                   {(excluir.origem === "banco" || excluir.origem === "cartao") && !excluir.origem_removida && <p className="text-amber-800">O pagamento de origem ainda está classificado como imobilizado. Se não era um bem, troque também a categoria dele no extrato/cartão.</p>}
