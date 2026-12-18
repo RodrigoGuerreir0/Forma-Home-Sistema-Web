@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { useSessao } from "@/lib/sessao";
+import { podeAbrir } from "@/lib/permissoes";
 
 // Abas da área Fiscal. Para criar uma aba nova, adicione uma linha aqui.
 const ABAS = [
@@ -12,11 +14,12 @@ const ABAS = [
 
 export default function Fiscal({ children }) {
   const pathname = usePathname();
+  const { usuario } = useSessao();
   return (
     <div>
       <PageHeader title="Fiscal" subtitle="Notas fiscais (NF-e e NFS-e) emitidas contra o seu CNPJ e entrada de insumos" />
       <nav className="flex gap-1 border-b mb-6 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-        {ABAS.map(([to, label, id]) => {
+        {ABAS.filter(([to]) => podeAbrir(usuario, `/fiscal/${to}`)).map(([to, label, id]) => {
           const href = `/fiscal/${to}`;
           const ativo = pathname === href;
           return (

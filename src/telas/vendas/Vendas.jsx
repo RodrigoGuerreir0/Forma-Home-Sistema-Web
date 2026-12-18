@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { useSessao } from "@/lib/sessao";
+import { podeAbrir } from "@/lib/permissoes";
 
 const ABAS = [
   ["painel", "Painel de vendas"],
@@ -11,11 +13,12 @@ const ABAS = [
 
 export default function Vendas({ children }) {
   const pathname = usePathname();
+  const { usuario } = useSessao();
   return (
     <div>
       <PageHeader title="Receita de vendas" subtitle="Notas fiscais de venda e de devolução emitidas pela Forma Home" />
       <nav className="flex gap-1 border-b mb-6 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-        {ABAS.map(([to, label]) => {
+        {ABAS.filter(([to]) => podeAbrir(usuario, `/vendas/${to}`)).map(([to, label]) => {
           const href = `/vendas/${to}`;
           const ativo = pathname === href;
           return (

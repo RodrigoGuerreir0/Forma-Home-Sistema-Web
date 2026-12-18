@@ -1,13 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut, Lock } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import LogoFormaHome from "@/components/LogoFormaHome";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
+import { abasVisiveis, destinoPermitido, podeAbrir } from "@/lib/permissoes";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
@@ -26,15 +27,18 @@ const NAV_ADMIN = [{ to: "/usuarios", label: "Usuários", icon: Users, id: "usua
 function NavItems({ onClick, compacto = false }) {
   const pathname = usePathname();
   const { usuario } = useSessao();
-  const itens = usuario?.papel === "admin" ? [...NAV, ...NAV_ADMIN] : NAV;
+  if (!usuario) return null;
+  // só as áreas com pelo menos uma aba liberada; o link abre a primeira aba liberada da área
+  const itens = NAV.map((n) => ({ ...n, href: abasVisiveis(usuario, n.id)[0]?.caminho })).filter((n) => n.href);
+  if (usuario.papel === "admin") itens.push(...NAV_ADMIN.map((n) => ({ ...n, href: n.to })));
   return (
     <nav className="flex flex-col gap-0.5">
-      {itens.map(({ to, label, icon: Icon, id }) => {
+      {itens.map(({ to, href, label, icon: Icon, id }) => {
         const ativo = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
         return (
           <Link
             key={to}
-            href={to}
+            href={href}
             onClick={onClick}
             title={label}
             data-testid={`nav-${id}`}
@@ -90,6 +94,31 @@ export default function Shell({ children }) {
   return <SessaoProvider><Moldura>{children}</Moldura></SessaoProvider>;
 }
 
+/**
+ * Só mostra a página se o usuário pode abri-la. Sem acesso, a tela nem carrega (não chama a API):
+ * vai para a primeira aba liberada. A API barra de novo do lado dela.
+ */
+function Portao({ children }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { usuario, carregando } = useSessao();
+  const pode = !!usuario && podeAbrir(usuario, pathname);
+  const destino = usuario && !pode ? destinoPermitido(usuario, pathname) : null;
+  useEffect(() => {
+    if (destino && destino !== pathname) router.replace(destino);
+  }, [destino, pathname, router]);
+  if (carregando || !usuario) return <p className="text-sm text-neutro-500">Carregando...</p>;
+  if (pode) return children;
+  if (destino) return <p className="text-sm text-neutro-500">Carregando...</p>;
+  return (
+    <div className="max-w-md mx-auto mt-16 text-center" data-testid="sem-acesso">
+      <span className="mx-auto grid place-items-center h-12 w-12 rounded-full bg-neutro-100 text-neutro-500"><Lock className="h-5 w-5" /></span>
+      <h1 className="mt-4 text-xl font-bold text-neutro-900">Sem acesso liberado</h1>
+      <p className="mt-2 text-sm text-neutro-500">Seu usuário ainda não tem nenhuma área liberada. Peça para um administrador liberar na tela de Usuários.</p>
+    </div>
+  );
+}
+
 function Moldura({ children }) {
   const [open, setOpen] = useState(false);
   return (
@@ -116,7 +145,7 @@ function Moldura({ children }) {
           <span className="inline-flex items-center gap-2 font-semibold text-sm"><LogoFormaHome className="h-7 w-7" traco={1} />Gestão Forma Home</span>
           <span className="w-9" />
         </header>
-        <main className="max-w-[1700px] mx-auto p-4 md:p-6 xl:p-8">{children}</main>
+        <main className="max-w-[1700px] mx-auto p-4 md:p-6 xl:p-8"><Portao>{children}</Portao></main>
       </div>
     </div>
   );
