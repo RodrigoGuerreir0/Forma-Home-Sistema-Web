@@ -16,7 +16,7 @@ function destino() {
 /** Camadas do logo em escala grande, como ilustração do painel escuro. */
 function Camadas() {
   return (
-    <svg viewBox="0 0 600 520" className="w-full max-w-[520px] h-auto" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 600 520" className="h-full max-h-[460px] w-auto max-w-full" fill="none" aria-hidden="true">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <path key={i} d={`M300 ${120 + i * 52} L560 ${230 + i * 52} L300 ${340 + i * 52} L40 ${230 + i * 52} Z`}
           stroke={i === 0 ? "#E8875C" : "#9AA3B5"} strokeOpacity={i === 0 ? 0.9 : 0.5 - i * 0.07} strokeWidth="2" strokeLinejoin="round" />
@@ -48,9 +48,10 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] bg-background">
+    // a página nunca passa da altura da tela: a ilustração encolhe e, em tela muito baixa, só o formulário rola
+    <div className="min-h-dvh lg:h-dvh grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] bg-background">
       {/* painel da marca */}
-      <section className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-lateral text-white p-12 xl:p-16">
+      <section className="relative hidden lg:flex flex-col overflow-hidden bg-lateral text-white px-12 py-10 xl:p-16">
         <div className="flex items-center gap-3">
           <LogoFormaHome className="h-11 w-11 text-white" traco={1.4} />
           <div>
@@ -58,15 +59,14 @@ export default function Login() {
             <div className="text-lg font-bold leading-tight">Forma Home</div>
           </div>
         </div>
-        <div className="flex justify-center py-8"><Camadas /></div>
+        <div className="flex-1 min-h-0 flex items-center justify-center py-6"><Camadas /></div>
         <div>
           <h2 className="text-[40px] leading-[1.05] font-extrabold tracking-tight max-w-md">Da impressora ao caixa, num lugar só.</h2>
-          <p className="mt-4 text-lateral-texto max-w-md"></p>
         </div>
       </section>
 
       {/* formulário */}
-      <main className="flex items-center justify-center p-6 sm:p-10">
+      <main className="flex items-center justify-center p-6 sm:p-10 lg:overflow-y-auto">
         <div className="w-full max-w-[400px]">
           <div className="lg:hidden flex items-center gap-3 mb-10">
             <span className="grid place-items-center h-12 w-12 rounded-xl bg-lateral text-white"><LogoFormaHome className="h-8 w-8" traco={1.4} /></span>
@@ -101,7 +101,6 @@ export default function Login() {
               {enviando ? "Entrando..." : "Entrar"}
             </Button>
           </form>
-          <p className="mt-8 text-xs text-neutro-500"></p>
         </div>
       </main>
     </div>
