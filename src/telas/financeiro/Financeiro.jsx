@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { useSessao } from "@/lib/sessao";
+import { podeAbrir } from "@/lib/permissoes";
 
 const ABAS = [
   ["", "Visão geral", "visao-geral"],
@@ -16,11 +18,12 @@ const ABAS = [
 
 export default function Financeiro({ children }) {
   const pathname = usePathname();
+  const { usuario } = useSessao();
   return (
     <div>
       <PageHeader title="Financeiro" subtitle="Extratos bancários, pagamentos e notas de compra" />
       <nav className="flex gap-1 border-b mb-6 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-        {ABAS.map(([to, label, id]) => {
+        {ABAS.filter(([to]) => podeAbrir(usuario, to ? `/financeiro/${to}` : "/financeiro")).map(([to, label, id]) => {
           const href = to ? `/financeiro/${to}` : "/financeiro";
           const ativo = pathname === href;
           return (

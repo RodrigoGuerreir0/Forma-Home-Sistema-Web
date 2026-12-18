@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { useSessao } from "@/lib/sessao";
+import { podeAbrir } from "@/lib/permissoes";
 
 // Abas da Produção (estoque de vasos impressos, separado do estoque de insumos)
 const ABAS = [
@@ -15,11 +17,12 @@ const ABAS = [
 
 export default function Producao({ children }) {
   const pathname = usePathname();
+  const { usuario } = useSessao();
   return (
     <div>
       <PageHeader title="Produção" subtitle="Vasos impressos prontos, por modelo e cor. Não mexe no estoque de insumos nem no CMV." />
       <nav className="flex gap-1 border-b mb-6 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-        {ABAS.map(([to, label]) => {
+        {ABAS.filter(([to]) => podeAbrir(usuario, `/producao/${to}`)).map(([to, label]) => {
           const href = `/producao/${to}`;
           const ativo = pathname === href;
           return (
