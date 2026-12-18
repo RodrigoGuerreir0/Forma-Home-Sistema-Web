@@ -61,7 +61,7 @@ export default function Login() {
         <div className="flex justify-center py-8"><Camadas /></div>
         <div>
           <h2 className="text-[40px] leading-[1.05] font-extrabold tracking-tight max-w-md">Da impressora ao caixa, num lugar só.</h2>
-          <p className="mt-4 text-lateral-texto max-w-md">Estoque, produção, vendas e financeiro da Forma Home.</p>
+          <p className="mt-4 text-lateral-texto max-w-md"></p>
         </div>
       </section>
 
@@ -101,7 +101,7 @@ export default function Login() {
               {enviando ? "Entrando..." : "Entrar"}
             </Button>
           </form>
-          <p className="mt-8 text-xs text-neutro-500">Esqueceu a senha? Peça para um administrador trocar.</p>
+          <p className="mt-8 text-xs text-neutro-500"></p>
         </div>
       </main>
     </div>
