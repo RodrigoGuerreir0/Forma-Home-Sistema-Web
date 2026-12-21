@@ -6,6 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
+import { entrada, MOLA } from "@/lib/movimento";
+import { EstadoErro, EstadoVazio } from "@/components/Estado";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CartaoDialog } from "@/telas/financeiro/cartoes/CartaoDialog";
 import { ExtratoCartao } from "@/telas/financeiro/cartoes/ExtratoCartao";
 
@@ -52,13 +55,15 @@ const corCartao = (c) => (CORES_BANCO.find(([re]) => re.test(`${c.banco} ${c.nom
 function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }) {
   const podeEditar = useEdicao();
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1" data-testid="cartoes-lista">
-      {(cartoes || []).map((c) => {
+    <div className="flex gap-3 overflow-x-auto pb-2 pt-1 -mx-1 px-1 snap-x" data-testid="cartoes-lista">
+      {(cartoes || []).map((c, i) => {
         const sel = selId === c.id;
+        const anim = entrada(i, { de: "right-4", passo: 60 });
         return (
-          <div key={c.id} role="button" tabIndex={0} onClick={() => onSel(c.id)} onKeyDown={(e) => e.key === "Enter" && onSel(c.id)} data-testid={`cartao-row-${c.id}`}
-            className={`group relative shrink-0 w-[260px] h-[136px] rounded-2xl bg-gradient-to-br ${corCartao(c)} p-4 text-white cursor-pointer transition-all
-              ${sel ? "ring-4 ring-brand-500/40 shadow-md scale-[1.01]" : "opacity-75 hover:opacity-100 shadow-sm"}`}>
+          <div key={c.id} role="button" tabIndex={0} aria-pressed={sel} onClick={() => onSel(c.id)} onKeyDown={(e) => e.key === "Enter" && onSel(c.id)} data-testid={`cartao-row-${c.id}`}
+            className={`group relative snap-start shrink-0 w-[240px] sm:w-[260px] h-[136px] rounded-2xl bg-gradient-to-br ${corCartao(c)} p-4 text-white cursor-pointer transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/50
+              ${sel ? "ring-4 ring-brand-500/40 shadow-lg -translate-y-1" : "opacity-70 hover:opacity-100 hover:-translate-y-0.5 shadow-sm"} ${anim.className}`}
+            style={{ ...anim.style, transitionTimingFunction: MOLA }}>
             <div className="flex items-start justify-between">
               <div className="min-w-0">
                 <div className="text-[15px] font-semibold truncate">{c.nome}</div>
@@ -69,7 +74,7 @@ function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }
             <div className="absolute left-4 bottom-10 h-6 w-8 rounded-md bg-gradient-to-br from-amber-200 to-amber-400 opacity-90" aria-hidden="true" />
             <div className="absolute left-4 right-3 bottom-3 flex items-end justify-between text-[11px] text-white/85">
               <span>fecha dia <b>{c.dia_fechamento}</b> · vence dia <b>{c.dia_vencimento}</b></span>
-              {podeEditar && <span className="flex opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+              {podeEditar && <span className={`flex transition-opacity ${sel ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100"}`} onClick={(e) => e.stopPropagation()}>
                 <button type="button" className="rounded p-1 hover:bg-white/20" title="Editar cartão" onClick={() => onEdit(c)} data-testid={`editar-cartao-${c.id}`}><Pencil className="h-3.5 w-3.5" /></button>
                 <button type="button" className="rounded p-1 hover:bg-white/20" title="Excluir cartão" onClick={() => onDel(c)} data-testid={`excluir-cartao-${c.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
               </span>}
@@ -91,7 +96,7 @@ function DetalheCartao({ cartao }) {
 
 export default function Cartoes() {
   const podeEditar = useEdicao();
-  const { data: cartoes, reload } = useResource("/fin/cartoes");
+  const { data: cartoes, error, reload } = useResource("/fin/cartoes");
   const { data: bancos } = useResource("/fin/bancos");
   const [selId, setSelId] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -100,10 +105,17 @@ export default function Cartoes() {
     if (cartoes && !cartoes.some((c) => c.id === selId)) setSelId(cartoes[0]?.id || null);
   }, [cartoes, selId]);
   const sel = cartoes?.find((c) => c.id === selId);
+  if (error && !cartoes) return <EstadoErro erro={error} onTentar={reload} />;
   return (
     <div className="space-y-6">
-      <ListaCartoes cartoes={cartoes} selId={selId} onSel={setSelId} onEdit={setEdit} onDel={setDel} onNovo={() => setEdit({})} podeNovo={!!bancos} />
-      {cartoes && cartoes.length === 0 && <p className="text-sm text-neutro-500">{podeEditar ? "Cadastre um cartão para importar o extrato e lançar compras." : "Nenhum cartão cadastrado."}</p>}
+      {!cartoes ? (
+        <div className="flex gap-3 overflow-hidden" aria-hidden>{[0, 1, 2].map((i) => <Skeleton key={i} className="shrink-0 w-[240px] sm:w-[260px] h-[136px] rounded-2xl" />)}</div>
+      ) : (
+        <ListaCartoes cartoes={cartoes} selId={selId} onSel={setSelId} onEdit={setEdit} onDel={setDel} onNovo={() => setEdit({})} podeNovo={!!bancos} />
+      )}
+      {cartoes && cartoes.length === 0 && (
+        <EstadoVazio icone={CreditCard} titulo="Nenhum cartão cadastrado" texto={podeEditar ? "Cadastre um cartão para importar o extrato e lançar compras." : undefined} testid="cartoes-vazio" />
+      )}
       {sel && <DetalheCartao key={sel.id} cartao={sel} />}
       {edit && bancos && <CartaoDialog cartao={edit} bancos={bancos} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
       {del && <ExcluirCartao cartao={del} onClose={() => setDel(null)} onDone={() => { setDel(null); reload(); }} />}

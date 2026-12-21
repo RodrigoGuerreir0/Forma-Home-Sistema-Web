@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, brl4, num, dataBR } from "@/lib/format";
 import { useEdicao } from "@/lib/edicao";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function ratear(total, pesos) {
   if (!pesos.length) return [];
@@ -189,7 +190,7 @@ export function FreteSecao({ lanc, obs, onSaved }) {
       {(!editando || !podeEditar) && lanc.frete
         ? <FreteVinculado frete={lanc.frete} onEditar={() => setEditando(true)} onRemover={remover} podeEditar={podeEditar} />
         : !podeEditar ? <p className="text-sm text-neutro-500">Nenhuma nota ligada a este frete.</p>
-        : notas ? <EditorFrete lanc={lanc} obs={obs} notas={notas} onCancel={() => setEditando(false)} onSaved={onSaved} /> : <p className="text-sm text-neutro-500">Carregando notas...</p>}
+        : notas ? <EditorFrete lanc={lanc} obs={obs} notas={notas} onCancel={() => setEditando(false)} onSaved={onSaved} /> : <Skeleton className="h-24 w-full" />}
     </div>
   );
 }

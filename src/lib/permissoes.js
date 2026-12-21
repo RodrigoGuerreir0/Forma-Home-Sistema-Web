@@ -96,6 +96,12 @@ export function podeEditar(usuario, caminho) {
   return !!chave && edicaoDe(usuario).includes(chave);
 }
 
+/** Endereço que existe no sistema? (desconhecido mostra a página 404, para qualquer usuário) */
+export function rotaConhecida(caminho) {
+  const p = limpar(caminho);
+  return !!RAIZES[p] || SO_ADMIN.includes(p) || p === "/login" || AREAS.some((a) => a.abas.some((x) => x.caminho === p || (x.caminho !== "/" && p.startsWith(x.caminho + "/"))));
+}
+
 /** O usuário pode abrir este endereço do site? Endereço desconhecido: só administrador. */
 export function podeAbrir(usuario, caminho) {
   if (!usuario) return false;

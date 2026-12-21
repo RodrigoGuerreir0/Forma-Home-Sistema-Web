@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useCategorias, criarCategoria } from "@/lib/categorias";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Landmark } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { useEdicao } from "@/lib/edicao";
+import { entrada } from "@/lib/movimento";
+import { Contador } from "@/components/Contador";
+import { Estado } from "@/components/Estado";
+import { SkeletonLinhas } from "@/components/ui/skeleton";
+import { CategoriasChips } from "@/telas/financeiro/cadastros/CategoriasChips";
 
 function ContaDialog({ conta, bancos, onClose, onSaved }) {
   const api = useApi();
@@ -63,7 +67,7 @@ function ContaDialog({ conta, bancos, onClose, onSaved }) {
 
 function Contas() {
   const podeEditar = useEdicao();
-  const { data, reload } = useResource("/fin/contas");
+  const { data, error, reload } = useResource("/fin/contas");
   const { data: bancos } = useResource("/fin/bancos");
   const [edit, setEdit] = useState(null);
   return (
@@ -73,59 +77,31 @@ function Contas() {
         {podeEditar && <Button size="sm" onClick={() => setEdit({})} disabled={!bancos} data-testid="nova-conta-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>}
       </CardHeader>
       <CardContent>
-        {data && data.length === 0 && <p className="text-sm text-neutro-500 py-4">Nenhuma conta cadastrada.</p>}
-        <ul className="divide-y">
-          {(data || []).map((c) => (
-            <li key={c.id} className="flex items-center justify-between py-2.5 text-sm" data-testid={`conta-row-${c.id}`}>
-              <span><span className="font-medium">{c.nome}</span>{c.tipo === "aplicacao" && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-violet-50 text-violet-800 border border-violet-200 px-1.5 py-0.5">Aplicações</span>} <span className="text-neutro-500">· {c.banco} · saldo inicial {brl(c.saldo_inicial)}</span></span>
-              <span className="flex items-center gap-3"><span className="tnum font-medium">{brl(c.saldo)}</span>
-                {podeEditar && <Button variant="ghost" size="icon" onClick={() => setEdit(c)} data-testid={`editar-conta-${c.id}`}><Pencil className="h-4 w-4" /></Button>}</span>
-            </li>
-          ))}
-        </ul>
+        <Estado data={data} error={error} reload={reload} carregando={<SkeletonLinhas n={3} colunas={3} />}
+          vazio={data?.length === 0 && { icone: Landmark, titulo: "Nenhuma conta cadastrada", texto: podeEditar ? "Cadastre a conta do banco para importar o extrato." : undefined, compacto: true }}>
+          {(lista) => (
+            <ul className="divide-y">
+              {lista.map((c, i) => {
+                const a = entrada(i, { passo: 35 });
+                return (
+                  <li key={c.id} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm ${a.className}`} style={a.style} data-testid={`conta-row-${c.id}`}>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="grid place-items-center h-8 w-8 shrink-0 rounded-lg bg-neutro-100 text-neutro-500"><Landmark className="h-4 w-4" /></span>
+                      <span className="min-w-0">
+                        <span className="font-medium">{c.nome}</span>{c.tipo === "aplicacao" && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-violet-50 text-violet-800 border border-violet-200 px-1.5 py-0.5">Aplicações</span>}
+                        <span className="block text-xs text-neutro-500">{c.banco} · saldo inicial {brl(c.saldo_inicial)}</span>
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2 ml-auto"><span className={`tnum font-semibold ${c.saldo < 0 ? "text-red-700" : "text-neutro-900"}`}><Contador valor={c.saldo} formato={brl} /></span>
+                      {podeEditar && <Button variant="ghost" size="icon" onClick={() => setEdit(c)} aria-label={`Editar ${c.nome}`} data-testid={`editar-conta-${c.id}`}><Pencil className="h-4 w-4" /></Button>}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Estado>
       </CardContent>
       {edit && bancos && <ContaDialog conta={edit} bancos={bancos} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
-    </Card>
-  );
-}
-
-function Categorias() {
-  const api = useApi();
-  const podeEditar = useEdicao();
-  const { data, reload } = useCategorias();
-  const [nome, setNome] = useState("");
-  const [editando, setEditando] = useState(null);
-  const run = async (fn, ok) => {
-    try { await fn(); toast.success(ok); reload(); } catch (e) { toast.error(errMsg(e)); }
-  };
-  const criar = () => run(async () => { await api("post", "/fin/categorias", { nome }); setNome(""); }, "Categoria criada");
-  const renomear = () => run(async () => { await api("put", `/fin/categorias/${editando.id}`, { nome: editando.nome }); setEditando(null); }, "Categoria renomeada");
-  return (
-    <Card className="shadow-none">
-      <CardHeader className="pb-2"><CardTitle className="text-base">Categorias de pagamento</CardTitle></CardHeader>
-      <CardContent>
-        {podeEditar && <div className="flex gap-2 mb-3">
-          <Input placeholder="Ex.: Aluguel, Energia, Impostos" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.key === "Enter" && nome.trim() && criar()} data-testid="categoria-nome-input" />
-          <Button onClick={criar} disabled={!nome.trim()} data-testid="categoria-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Adicionar</Button>
-        </div>}
-        {data && data.length === 0 && <p className="text-sm text-neutro-500 py-2">Nenhuma categoria criada.</p>}
-        <ul className="divide-y">
-          {(data || []).map((c) => (
-            <li key={c.id} className="flex items-center justify-between py-2 text-sm gap-2" data-testid={`categoria-row-${c.id}`}>
-              {editando?.id === c.id ? (
-                <Input value={editando.nome} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} onKeyDown={(e) => e.key === "Enter" && renomear()} onBlur={renomear} autoFocus data-testid="categoria-editar-input" />
-              ) : (
-                <span><span className="font-medium">{c.nome}</span>{c.sistema && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-brand-50 text-brand-800 border border-brand-200 px-1.5 py-0.5">{c.sistema === "frete_compra" ? "vai para o custo dos insumos" : "entra no CMV"}</span>} <span className="text-neutro-500">· {c.usos} lançamento(s)</span></span>
-              )}
-              {podeEditar && <span className="flex shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => setEditando({ id: c.id, nome: c.nome })} data-testid={`editar-categoria-${c.id}`}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" disabled={c.usos > 0 || !!c.sistema} title={c.sistema ? "Categoria da mão de obra do CMV" : c.usos > 0 ? "Categoria em uso" : "Excluir"}
-                  onClick={() => run(() => api("delete", `/fin/categorias/${c.id}`), "Categoria excluída")} data-testid={`excluir-categoria-${c.id}`}><Trash2 className="h-4 w-4" /></Button>
-              </span>}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
     </Card>
   );
 }
@@ -134,7 +110,7 @@ export default function Cadastros() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Contas />
-      <Categorias />
+      <CategoriasChips />
     </div>
   );
 }

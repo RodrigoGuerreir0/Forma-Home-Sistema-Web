@@ -1,231 +1,33 @@
-import { useMemo, useState } from "react";
-import { useCategorias, criarCategoria } from "@/lib/categorias";
-import { Upload, FileSpreadsheet, Paperclip, History, Trash2, Search, Loader2, Check, Receipt, ArrowRightLeft, Plus, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCategorias } from "@/lib/categorias";
+import { Upload, FileSpreadsheet, History, Trash2, Loader2, Plus, Paintbrush, ListChecks, CreditCard, CheckCircle2 } from "lucide-react";
 import { BarrasMensais, BarrasHorizontais, Legenda, COR } from "@/components/graficos";
-import { hojeISO } from "@/lib/format";
-import { paraNumero } from "@/telas/financeiro/cartoes/util";
-import { faturaDaData } from "@/telas/financeiro/cartoes/ImportarCartao";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
-import { AnexosPainel } from "@/components/AnexosPainel";
+import { Contador } from "@/components/Contador";
+import { BarraAlteracoes } from "@/components/BarraAlteracoes";
+import { EstadoErro, EstadoVazio } from "@/components/Estado";
+import { SkeletonKpis, SkeletonLinhas } from "@/components/ui/skeleton";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
-import { brl, dataBR } from "@/lib/format";
+import { brl, dataBR, hojeISO } from "@/lib/format";
+import { entrada } from "@/lib/movimento";
 import { mesBR } from "@/telas/financeiro/cartoes/util";
-import { ImportarCartaoDialog } from "@/telas/financeiro/cartoes/ImportarCartao";
+import { faturaDaData, ImportarCartaoDialog } from "@/telas/financeiro/cartoes/ImportarCartao";
+import { AnexosDialog, ImportacoesDialog, ManualDialog, NotasDialog } from "@/telas/financeiro/cartoes/DialogosCartao";
+import { CabecalhoLista, LinhaCompra, catSalva } from "@/telas/financeiro/cartoes/LinhaCompra";
+import { LinhaTempoFaturas, TODAS } from "@/telas/financeiro/cartoes/LinhaTempoFaturas";
+import { ClassificarSequencia } from "@/telas/financeiro/cartoes/ClassificarSequencia";
+import { PincelCategoria } from "@/telas/financeiro/cartoes/PincelCategoria";
+import { PAG, SEM, maisUsadas } from "@/telas/financeiro/cartoes/categoriasUso";
 
-const TODAS = "__todas";
 const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const nomeMesLongo = (c) => (c && c !== "sem" ? `${MESES_LONGOS[Number(c.slice(5, 7)) - 1]} ${c.slice(0, 4)}` : "sem fatura");
-const SEM = "__sem";
-const PAG = "__pagamento";
-
-function AnexosDialog({ l, onClose, onChange }) {
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="cartao-anexos-dialog">
-        <DialogHeader>
-          <DialogTitle>Comprovantes e notas</DialogTitle>
-          <DialogDescription>{dataBR(l.data)} · {l.descricao} · {brl(l.valor)}. Anexe o comprovante, o PDF da nota ou o XML da nota fiscal. Tudo vai junto no pacote para a contabilidade.</DialogDescription>
-        </DialogHeader>
-        <AnexosPainel caminho={`/fin/cartoes/lanc/${l.id}`} origem="cartao" tipoInicial="nota" aceitaXmlImagem onChange={onChange} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function NotasDialog({ l, onClose, onDone }) {
-  const api = useApi();
-  const [busca, setBusca] = useState("");
-  const [termo, setTermo] = useState("");
-  const { data } = useResource(`/fin/cartoes/lanc/${l.id}/fiscais`, termo ? { busca: termo } : undefined);
-  const [sel, setSel] = useState(() => new Set(l.docs_fiscais.map((d) => d.id)));
-  const [salvando, setSalvando] = useState(false);
-  const alternar = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const salvar = async () => {
-    setSalvando(true);
-    try {
-      await api("put", `/fin/cartoes/lanc/${l.id}/docs-fiscais`, { doc_ids: [...sel] });
-      toast.success(sel.size ? "Nota(s) ligada(s) à compra" : "Notas desligadas");
-      onDone();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setSalvando(false);
-    }
-  };
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="cartao-notas-dialog">
-        <DialogHeader>
-          <DialogTitle>Ligar nota fiscal do Fiscal</DialogTitle>
-          <DialogDescription>{dataBR(l.data)} · {l.descricao} · {brl(l.valor)}. Aparecem as notas recebidas perto da data da compra; as de valor igual vêm primeiro.</DialogDescription>
-        </DialogHeader>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setTermo(busca.trim()); }}>
-          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por fornecedor, CNPJ ou número da nota" data-testid="cartao-notas-busca" />
-          <Button type="submit" variant="outline"><Search className="h-4 w-4" /></Button>
-        </form>
-        <div className="rounded-md border divide-y max-h-[50vh] overflow-y-auto">
-          {!data && <p className="p-4 text-sm text-neutro-500">Carregando...</p>}
-          {data && data.length === 0 && <p className="p-4 text-sm text-neutro-500">Nenhuma nota encontrada{termo ? "" : " perto da data desta compra. Tente buscar pelo nome do fornecedor"}.</p>}
-          {(data || []).map((d) => (
-            <label key={d.id} className={`flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-neutro-50 ${sel.has(d.id) ? "bg-brand-50" : ""}`}>
-              <input type="checkbox" checked={sel.has(d.id)} onChange={() => alternar(d.id)} className="h-4 w-4 accent-brand-700" />
-              <span className="min-w-0 flex-1">
-                <span className="font-medium">{d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero}</span> · {d.emitente_nome}
-                <span className="block text-xs text-neutro-500">Emitida em {dataBR(d.data_emissao)}</span>
-              </span>
-              <span className="tnum text-right">{brl(d.valor)}{d.valor_confere && <span className="block text-[11px] text-green-700">valor igual</span>}</span>
-            </label>
-          ))}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={salvar} disabled={salvando} data-testid="cartao-notas-salvar"><Check className="h-4 w-4 mr-1" />Salvar ({sel.size})</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ImportacoesDialog({ cartaoId, onClose, onChange }) {
-  const api = useApi();
-  const podeEditar = useEdicao();
-  const { data, reload } = useResource(`/fin/cartoes/${cartaoId}/extrato/importacoes`);
-  const { data: cartoes } = useResource("/fin/cartoes");
-  const outros = (cartoes || []).filter((c) => c.id !== cartaoId);
-  const [apagar, setApagar] = useState(null);
-  const [mover, setMover] = useState(null); // { imp, destino }
-  const moverAgora = async () => {
-    try {
-      const r = await api("post", `/fin/cartoes/extrato/importacoes/${mover.imp.id}/mover`, { cartao_id: mover.destino });
-      toast.success(`${r.movidas + r.juntadas} linha(s) passada(s) para o cartão ${r.cartao}${r.juntadas ? ` (${r.juntadas} juntada(s) com lançamentos manuais de lá)` : ""}${r.ja_existiam ? ` · ${r.ja_existiam} já existiam lá` : ""}`);
-      setMover(null); reload(); onChange();
-    } catch (e) {
-      toast.error(errMsg(e));
-    }
-  };
-  const desfazer = async () => {
-    try {
-      const r = await api("delete", `/fin/cartoes/extrato/importacoes/${apagar.id}`);
-      toast.success(`Importação excluída (${r.excluidos} linha(s) removida(s)${r.voltaram_manuais ? `; ${r.voltaram_manuais} voltaram a ser lançamentos manuais` : ""})`);
-      setApagar(null); reload(); onChange();
-    } catch (e) {
-      toast.error(errMsg(e));
-    }
-  };
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-2xl" data-testid="cartao-importacoes-dialog">
-        <DialogHeader><DialogTitle>Importações deste cartão</DialogTitle>{podeEditar && <DialogDescription>Importou no cartão errado? Use <b>Mover</b> para passar tudo para o cartão certo (mantém categorias e anexos) ou <b>Excluir</b> para apagar a importação inteira.</DialogDescription>}</DialogHeader>
-        <div className="rounded-md border divide-y text-sm">
-          {data && data.length === 0 && <p className="p-4 text-neutro-500">Nenhuma importação ainda.</p>}
-          {(data || []).map((i) => (
-            <div key={i.id} className="flex items-center gap-3 px-3 py-2">
-              <span className="min-w-0 flex-1"><span className="font-medium truncate block" title={i.arquivo}>{i.arquivo || "(sem nome)"}</span>
-                <span className="text-xs text-neutro-500">{dataBR(i.criado_em)} · {i.qtd} linha(s) · {dataBR(i.inicio)} a {dataBR(i.fim)}{i.fatura ? ` · fatura ${mesBR(i.fatura)}` : ""} · {String(i.formato).toUpperCase()}</span></span>
-              {podeEditar && outros.length > 0 && <Button size="sm" variant="outline" onClick={() => setMover({ imp: i, destino: outros[0].id })} data-testid={`cartao-mover-${i.id}`}><ArrowRightLeft className="h-4 w-4 mr-1" />Mover</Button>}
-              {podeEditar && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setApagar(i)} data-testid={`cartao-desfazer-${i.id}`}><Trash2 className="h-4 w-4 mr-1" />Excluir</Button>}
-            </div>
-          ))}
-        </div>
-        {apagar && (
-          <AlertDialog open onOpenChange={() => setApagar(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Excluir a importação "{apagar.arquivo}"?</AlertDialogTitle>
-                <AlertDialogDescription>As {apagar.qtd} linha(s) dessa importação serão excluídas, junto com as categorias, comprovantes anexados e notas ligadas a elas. Não dá para desfazer.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={desfazer} className="bg-red-600 hover:bg-red-700" data-testid="cartao-desfazer-confirmar">Sim, excluir</AlertDialogAction></AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-        {mover && (
-          <AlertDialog open onOpenChange={() => setMover(null)}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Mover "{mover.imp.arquivo}" para outro cartão</AlertDialogTitle>
-                <AlertDialogDescription>As {mover.imp.qtd} linha(s) saem deste cartão e vão para o cartão escolhido, com categorias, comprovantes e notas. Linhas que já existirem lá são descartadas.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <Select value={mover.destino} onValueChange={(v) => setMover({ ...mover, destino: v })}>
-                <SelectTrigger data-testid="cartao-mover-destino"><SelectValue /></SelectTrigger>
-                <SelectContent>{outros.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-              </Select>
-              <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={moverAgora} data-testid="cartao-mover-confirmar">Mover</AlertDialogAction></AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const C = ({ label, children, className = "" }) => <div className={`space-y-1.5 ${className}`}><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>;
-
-function ManualDialog({ cartao, categorias, onClose, onDone }) {
-  const api = useApi();
-  const [f, setF] = useState({ tipo: "compra", data: hojeISO(), descricao: "", valor: "", parcelas: "1", categoria_id: "", observacao: "" });
-  const [salvando, setSalvando] = useState(false);
-  const valor = paraNumero(f.valor);
-  const n = f.tipo === "credito" ? 1 : Number(f.parcelas);
-  const valido = f.descricao.trim() && valor > 0 && f.data && Number.isInteger(n) && n >= 1 && n <= 72;
-  const parcela = valido ? Math.floor(Math.round(valor * 100) / n) / 100 : 0;
-  const fatura = f.data ? faturaDaData(cartao, f.data) : "";
-  const salvar = async () => {
-    setSalvando(true);
-    try {
-      const r = await api("post", `/fin/cartoes/${cartao.id}/extrato/manual`, { ...f, valor, parcelas: n, categoria_id: f.categoria_id || null });
-      toast.success(r.criados > 1 ? `Lançado em ${r.criados} parcelas, a partir da fatura ${mesBR(r.fatura)}` : `Lançado na fatura ${mesBR(r.fatura)}`);
-      onDone();
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setSalvando(false);
-    }
-  };
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg" data-testid="cartao-manual-dialog">
-        <DialogHeader>
-          <DialogTitle>Novo lançamento manual · {cartao.nome}</DialogTitle>
-          <DialogDescription>Para compras que ainda não vieram no extrato do banco. Quando você importar o extrato, a linha igual (mesmo valor e fatura) se junta a este lançamento, sem duplicar.</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <C label="Tipo">
-            <Select value={f.tipo} onValueChange={(v) => setF({ ...f, tipo: v })}>
-              <SelectTrigger data-testid="cartao-manual-tipo"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="compra">Compra</SelectItem><SelectItem value="credito">Estorno / crédito</SelectItem></SelectContent>
-            </Select>
-          </C>
-          <C label="Data da compra"><DateField value={f.data} onChange={(v) => setF({ ...f, data: v })} clearable={false} testid="cartao-manual-data" /></C>
-          <C label="Descrição" className="col-span-2"><Input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Ex.: Filamentos Voolt" data-testid="cartao-manual-descricao" /></C>
-          <C label="Valor total (R$)"><Input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} placeholder="0,00" data-testid="cartao-manual-valor" /></C>
-          <C label="Nº de parcelas"><Input inputMode="numeric" value={f.tipo === "credito" ? "1" : f.parcelas} disabled={f.tipo === "credito"} onChange={(e) => setF({ ...f, parcelas: e.target.value })} data-testid="cartao-manual-parcelas" /></C>
-          <C label="Categoria" className="col-span-2">
-            <SelectBusca onCriar={criarCategoria} value={f.categoria_id || SEM} onChange={(v) => setF({ ...f, categoria_id: v === SEM ? "" : v })} opcoes={[[SEM, "Sem categoria"], ...(categorias || []).map((c) => [c.id, c.nome])]} busca="Pesquisar classificação..." quebrar testid="cartao-manual-categoria" />
-          </C>
-          <C label="Observação (opcional)" className="col-span-2"><Input value={f.observacao} onChange={(e) => setF({ ...f, observacao: e.target.value })} /></C>
-        </div>
-        {valido && <p className="text-xs text-neutro-500">{n > 1 ? `${n}× de ${brl(parcela)} (ajuste de centavos na última), ` : `${brl(valor)}, `}a partir da fatura {mesBR(fatura)} (fecha dia {cartao.dia_fechamento}).</p>}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={salvar} disabled={!valido || salvando} data-testid="cartao-manual-salvar">{salvando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Check className="h-4 w-4 mr-1" />}Lançar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 
 const somaV = (xs) => Math.round(xs.reduce((s, x) => s + x, 0) * 100) / 100;
 const vencimentoDe = (cartao, mes) => {
@@ -247,64 +49,14 @@ function resumir(lista) {
   };
 }
 
-const Kpi = ({ titulo, valor, sub, cor = "text-neutro-900", destaque }) => (
-  <div className={`rounded-xl border px-4 py-3 ${destaque ? "bg-neutro-900 border-neutro-900 text-white" : "bg-card"}`}>
+const Kpi = ({ titulo, children, sub, cor = "text-neutro-900", destaque, acao, anim }) => (
+  <div className={`rounded-xl border px-4 py-3 ${destaque ? "bg-lateral border-lateral text-white" : "bg-card"} ${anim?.className || ""}`} style={anim?.style}>
     <div className={`text-[11px] font-semibold uppercase tracking-wide ${destaque ? "text-neutro-300" : "text-neutro-500"}`}>{titulo}</div>
-    <div className={`mt-1 text-xl font-semibold tnum ${destaque ? "text-white" : cor}`}>{valor}</div>
+    <div className={`mt-1 text-xl font-semibold tnum ${destaque ? "text-white" : cor}`}>{children}</div>
     {sub && <div className={`text-xs mt-0.5 ${destaque ? "text-neutro-300" : "text-neutro-500"}`}>{sub}</div>}
+    {acao}
   </div>
 );
-
-function Linha({ l, opcoes, marcada, onMarcar, onCategoria, onAnexos, onNotas, onExcluir }) {
-  const podeEditar = useEdicao();
-  return (
-    <TableRow data-testid={`cartao-linha-${l.id}`} className={marcada ? "bg-red-50/60" : undefined}>
-      {podeEditar && <TableCell className="align-top px-3"><input type="checkbox" className="h-4 w-4 mt-0.5 accent-brand-700" checked={marcada} onChange={onMarcar} data-testid={`cartao-marcar-${l.id}`} /></TableCell>}
-      <TableCell className="align-top tnum text-[12.5px] font-medium text-neutro-700 whitespace-nowrap">{dataBR(l.data)}</TableCell>
-      <TableCell className="align-top text-[12.5px] leading-snug text-neutro-800 break-words">
-        {l.descricao}
-        {l.pagamento && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-neutro-100">Pagamento da fatura</Badge>}
-        {l.manual && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-neutro-100 text-neutro-700 border-neutro-300" title="Lançado à mão; quando o extrato do banco for importado, a linha igual se junta a este lançamento">Manual</Badge>}
-        {l.manual_original && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-violet-50 text-violet-800 border-violet-200" title={`Era o lançamento manual: ${l.manual_original.descricao}`}>conferido com manual</Badge>}
-        {l.observacao && <div className="text-[11px] text-neutro-500">{l.observacao}</div>}
-        {l.docs_fiscais.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1">
-            {l.docs_fiscais.map((d) => <Badge key={d.id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200 text-[11px]" title={d.emitente_nome}>{d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero} · {brl(d.valor_ligado)}</Badge>)}
-          </div>
-        )}
-      </TableCell>
-      <TableCell className={`align-top text-right tnum text-[12.5px] font-semibold ${l.valor < 0 ? "text-neutro-900" : "text-green-700"}`}>{l.valor < 0 ? brl(-l.valor) : `+ ${brl(l.valor)}`}</TableCell>
-      <TableCell className="align-top min-w-0">
-        {podeEditar ? (
-          <SelectBusca onCriar={criarCategoria} value={l.pagamento ? PAG : l.categoria_id || SEM} onChange={onCategoria} opcoes={opcoes} busca="Pesquisar classificação..." quebrar
-            className={`bg-white text-[12.5px] min-h-8 py-1 ${!l.pagamento && !l.categoria_id ? "border-amber-300 bg-amber-50" : ""}`} testid={`cartao-categoria-${l.id}`} />
-        ) : (
-          <span className={`text-[12.5px] ${!l.pagamento && !l.categoria_id ? "text-amber-700" : "text-neutro-800"}`} data-testid={`cartao-categoria-${l.id}`}>
-            {l.pagamento ? "Pagamento da fatura (não é despesa)" : (opcoes.find(([id]) => id === l.categoria_id)?.[1] || l.categoria_nome || "Sem categoria")}
-          </span>
-        )}
-        {l.categoria_auto && l.categoria_id && <div className="mt-1 text-[11px] text-neutro-500">Automática (mesma descrição de antes)</div>}
-      </TableCell>
-      <TableCell className="align-top whitespace-nowrap text-right pr-3">
-        {(podeEditar || l.anexos_qtd > 0) && (
-          <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`} title={l.anexos_qtd ? `${l.anexos_qtd} arquivo(s) anexado(s)` : "Anexar comprovante ou nota (PDF, XML ou imagem)"} onClick={onAnexos} data-testid={`cartao-anexos-${l.id}`}>
-            <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
-          </Button>
-        )}
-        {podeEditar && !l.pagamento && (
-          <Button variant="ghost" size="sm" className={`px-2 ${l.docs_fiscais.length ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`} title="Ligar nota fiscal recebida (Fiscal)" onClick={onNotas} data-testid={`cartao-notas-${l.id}`}>
-            <Receipt className="h-4 w-4" />
-          </Button>
-        )}
-        {podeEditar && (
-          <Button variant="ghost" size="sm" className="px-2 text-neutro-400 hover:text-red-600" title="Excluir esta linha" onClick={onExcluir} data-testid={`cartao-excluir-${l.id}`}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
-      </TableCell>
-    </TableRow>
-  );
-}
 
 const STATUS = {
   aberta: ["Fatura aberta", "bg-brand-50 text-brand-800 border-brand-200"],
@@ -315,9 +67,9 @@ const STATUS = {
 export function ExtratoCartao({ cartao }) {
   const api = useApi();
   const podeEditar = useEdicao();
-  const { data, reload } = useResource(`/fin/cartoes/${cartao.id}/extrato`);
+  const { data, error, reload } = useResource(`/fin/cartoes/${cartao.id}/extrato`);
   const { data: categorias } = useCategorias();
-  const [f, setF] = useState({ fatura: TODAS, inicio: "", fim: "" });
+  const [f, setF] = useState({ fatura: null, inicio: "", fim: "" }); // fatura null = automática (a atual)
   const [importar, setImportar] = useState(false);
   const [historico, setHistorico] = useState(false);
   const [manual, setManual] = useState(false);
@@ -326,34 +78,35 @@ export function ExtratoCartao({ cartao }) {
   const [exportando, setExportando] = useState(false);
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [excluirLinhas, setExcluirLinhas] = useState(null);
-  const [abertos, setAbertos] = useState(null); // null = padrão
+  const [fila, setFila] = useState(null); // classificar em sequência
+  // pincel de categoria
+  const [pincel, setPincel] = useState(null); // null = desligado; senão a categoria do pincel
+  const [rascunho, setRascunho] = useState({}); // id da linha -> categoria pintada
+  const [salvandoPincel, setSalvandoPincel] = useState(false);
+  const [tremer, setTremer] = useState(0);
+  const pintura = useRef(null);
 
-  const todos = data?.itens || [];
+  const todos = useMemo(() => data?.itens || [], [data]);
   const atual = faturaDaData(cartao, hojeISO());
-  const itens = useMemo(() => todos.filter((i) => (f.fatura === TODAS || i.fatura === f.fatura) && (!f.inicio || i.data >= f.inicio) && (!f.fim || i.data <= f.fim)), [todos, f]);
-  const params = useMemo(() => ({ ...(f.fatura !== TODAS ? { fatura: f.fatura } : {}), ...(f.inicio ? { inicio: f.inicio } : {}), ...(f.fim ? { fim: f.fim } : {}) }), [f]);
 
-  // por mês da fatura (todas as linhas, para o gráfico)
+  // por mês da fatura (todas as linhas, para o gráfico e a linha do tempo)
   const meses = useMemo(() => {
     const g = {};
     for (const i of todos) (g[i.fatura || "sem"] ||= []).push(i);
     return Object.keys(g).filter((k) => k !== "sem").sort().map((mes) => {
       const r = resumir(g[mes]);
-      return { mes, valor: Math.max(0, r.total), futuro: mes > atual, detalhe: [["Compras", r.compras], ...(r.creditos ? [["Estornos/créditos", -r.creditos]] : [])], r };
+      return { mes, valor: Math.max(0, r.total), futuro: mes > atual, status: mes === atual ? "aberta" : mes < atual ? "fechada" : "futura", semCat: r.semCat, detalhe: [["Compras", r.compras], ...(r.creditos ? [["Estornos/créditos", -r.creditos]] : [])], r };
     });
   }, [todos, atual]);
+  const faturaSel = f.fatura ?? (meses.some((m) => m.mes === atual) ? atual : meses.filter((m) => !m.futuro).slice(-1)[0]?.mes || TODAS);
+
+  const itens = useMemo(() => todos.filter((i) => (faturaSel === TODAS || i.fatura === faturaSel) && (!f.inicio || i.data >= f.inicio) && (!f.fim || i.data <= f.fim)), [todos, faturaSel, f.inicio, f.fim]);
+  const params = useMemo(() => ({ ...(faturaSel !== TODAS ? { fatura: faturaSel } : {}), ...(f.inicio ? { inicio: f.inicio } : {}), ...(f.fim ? { fim: f.fim } : {}) }), [faturaSel, f.inicio, f.fim]);
   const grupos = useMemo(() => {
     const g = {};
     for (const i of itens) (g[i.fatura || "sem"] ||= []).push(i);
     return Object.keys(g).sort().map((mes) => ({ mes, linhas: g[mes], r: resumir(g[mes]), status: mes === atual ? "aberta" : mes < atual ? "fechada" : "futura" }));
   }, [itens, atual]);
-  const abertosEfetivos = useMemo(() => {
-    if (abertos) return abertos;
-    if (f.fatura !== TODAS) return new Set([f.fatura]);
-    const naoFuturos = grupos.filter((g) => g.status !== "futura").map((g) => g.mes);
-    return new Set(naoFuturos.slice(-2));
-  }, [abertos, grupos, f.fatura]);
-  const alternarMes = (mes) => setAbertos(() => { const n = new Set(abertosEfetivos); n.has(mes) ? n.delete(mes) : n.add(mes); return n; });
 
   const resumoFiltro = resumir(itens);
   const mesAtual = meses.find((x) => x.mes === atual);
@@ -368,6 +121,10 @@ export function ExtratoCartao({ cartao }) {
     const resto = lista.slice(6);
     return [...lista.slice(0, 6), { nome: `Outras (${resto.length})`, valor: Math.round(resto.reduce((s, x) => s + x.valor, 0) * 100) / 100 }];
   }, [itens]);
+  const opcoes = useMemo(() => [[SEM, "Sem categoria"], [PAG, "Pagamento da fatura (não é despesa)"], ...(categorias || []).map((c) => [c.id, c.nome])], [categorias]);
+  const atalhos = useMemo(() => maisUsadas(todos, categorias, 8), [todos, categorias]);
+  const nomeCat = useCallback((id) => opcoes.find(([v]) => v === id)?.[1] || "Sem categoria", [opcoes]);
+  const filaSemCat = useMemo(() => itens.filter((i) => !i.pagamento && !i.categoria_id).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0)), [itens]);
 
   const marcar = (id) => setMarcadas((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const marcarGrupo = (linhas) => setMarcadas((s) => {
@@ -386,14 +143,11 @@ export function ExtratoCartao({ cartao }) {
       toast.error(errMsg(e));
     }
   };
+  const gravarCategoria = useCallback((l, v) => (v === PAG
+    ? api("put", `/fin/cartoes/extrato/${l.id}`, { pagamento: true })
+    : api("put", `/fin/cartoes/extrato/${l.id}`, { categoria_id: v === SEM ? null : v, ...(l.pagamento ? { pagamento: false } : {}) })), [api]);
   const mudarCategoria = async (l, v) => {
-    try {
-      if (v === PAG) await api("put", `/fin/cartoes/extrato/${l.id}`, { pagamento: true });
-      else await api("put", `/fin/cartoes/extrato/${l.id}`, { categoria_id: v === SEM ? null : v, ...(l.pagamento ? { pagamento: false } : {}) });
-      reload();
-    } catch (e) {
-      toast.error(errMsg(e));
-    }
+    try { await gravarCategoria(l, v); reload(); } catch (e) { toast.error(errMsg(e)); }
   };
   const exportar = async (tipo) => {
     setExportando(true);
@@ -414,9 +168,77 @@ export function ExtratoCartao({ cartao }) {
       setExportando(false);
     }
   };
-  const opcoes = useMemo(() => [[SEM, "Sem categoria"], [PAG, "Pagamento da fatura (não é despesa)"], ...(categorias || []).map((c) => [c.id, c.nome])], [categorias]);
-  const selecionarMes = (mes) => { setF({ ...f, fatura: mes || TODAS }); setAbertos(null); };
-  const filtrando = f.fatura !== TODAS || f.inicio || f.fim;
+  const selecionarMes = (mes) => setF((x) => ({ ...x, fatura: mes || TODAS }));
+  const filtrando = faturaSel !== TODAS || f.inicio || f.fim;
+
+  // ---------- pincel ----------
+  const porId = useMemo(() => Object.fromEntries(todos.map((l) => [l.id, l])), [todos]);
+  const nRascunho = Object.keys(rascunho).length;
+  const pintar = useCallback((id, inicio) => {
+    const l = porId[id];
+    if (!l || pincel == null || !podeEditar) return;
+    if (inicio) pintura.current = { apagar: rascunho[id] != null && rascunho[id] === pincel };
+    if (!pintura.current) return;
+    const { apagar } = pintura.current;
+    setRascunho((r) => {
+      if (apagar || catSalva(l) === pincel) {
+        if (!(id in r)) return r;
+        const n = { ...r };
+        delete n[id];
+        return n;
+      }
+      return r[id] === pincel ? r : { ...r, [id]: pincel };
+    });
+  }, [porId, pincel, rascunho, podeEditar]);
+  // arrastar pintando (mouse e dedo): acha a linha debaixo do ponteiro
+  useEffect(() => {
+    if (pincel == null) return;
+    const mover = (e) => {
+      if (!pintura.current) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-lanc]");
+      if (el) pintar(el.getAttribute("data-lanc"), false);
+    };
+    const soltar = () => { pintura.current = null; };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+    window.addEventListener("pointercancel", soltar);
+    return () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); window.removeEventListener("pointercancel", soltar); };
+  }, [pincel, pintar]);
+  const ligarPincel = () => setPincel(atalhos[0]?.id || SEM);
+  const desligarPincel = () => {
+    if (nRascunho) { setTremer((t) => t + 1); toast.warning("Salve ou desfaça as compras pintadas antes de desligar o pincel."); return; }
+    setPincel(null);
+  };
+  const salvarPincel = useCallback(async () => {
+    const ids = Object.keys(rascunho);
+    if (!ids.length || salvandoPincel) return;
+    setSalvandoPincel(true);
+    const falhas = {};
+    let ok = 0;
+    for (let k = 0; k < ids.length; k += 6) {
+      await Promise.all(ids.slice(k, k + 6).map(async (id) => {
+        const l = porId[id];
+        if (!l) return;
+        try { await gravarCategoria(l, rascunho[id]); ok++; } catch (e) { falhas[id] = rascunho[id]; if (Object.keys(falhas).length === 1) toast.error(`${l.descricao}: ${errMsg(e)}`); }
+      }));
+    }
+    if (ok) toast.success(`${ok} compra(s) classificada(s)`);
+    setRascunho(falhas);
+    await reload();
+    setSalvandoPincel(false);
+  }, [rascunho, salvandoPincel, porId, gravarCategoria, reload]);
+  const itensBarra = useMemo(() => Object.entries(rascunho).map(([id, cat]) => {
+    const l = porId[id];
+    return { chave: id, rotulo: l ? `${dataBR(l.data)} · ${l.descricao}` : id, de: l ? nomeCat(catSalva(l)) : "", para: nomeCat(cat), piora: cat === SEM };
+  }), [rascunho, porId, nomeCat]);
+
+  const linha = (l, i) => (
+    <LinhaCompra key={l.id} l={l} opcoes={opcoes} marcada={marcadas.has(l.id)} onMarcar={() => marcar(l.id)} onCategoria={(v) => mudarCategoria(l, v)}
+      onAnexos={() => setAnexosDe(l)} onNotas={() => setNotasDe(l)} onExcluir={() => setExcluirLinhas([l])}
+      pincel={pincel != null} rascunho={rascunho[l.id]} onPintar={pintar} anim={entrada(i, { passo: 25, limite: 16 })} />
+  );
+
+  if (error && !data) return <EstadoErro erro={error} onTentar={reload} />;
 
   return (
     <div className="space-y-5" data-testid="extrato-cartao">
@@ -425,25 +247,35 @@ export function ExtratoCartao({ cartao }) {
         {podeEditar && <Button onClick={() => setImportar(true)} data-testid="extrato-cartao-importar"><Upload className="h-4 w-4 mr-1.5" />Importar extrato (OFX/CSV)</Button>}
         {podeEditar && <Button variant="outline" onClick={() => setManual(true)} data-testid="extrato-cartao-manual"><Plus className="h-4 w-4 mr-1.5" />Novo lançamento manual</Button>}
         <Button variant="outline" onClick={() => setHistorico(true)} title={podeEditar ? "Excluir ou mover uma importação inteira" : "Ver as importações deste cartão"} data-testid="extrato-cartao-importacoes"><History className="h-4 w-4 mr-1.5" />Importações</Button>
-        <Button variant="outline" className="ml-auto" onClick={() => exportar("zip")} disabled={exportando || !itens.length} data-testid="extrato-cartao-exportar" title="Excel + XMLs das notas + comprovantes, do que está filtrado na tela">
+        <Button variant="outline" className="sm:ml-auto" onClick={() => exportar("zip")} disabled={exportando || !itens.length} data-testid="extrato-cartao-exportar" title="Excel + XMLs das notas + comprovantes, do que está filtrado na tela">
           {exportando ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 mr-1.5 text-brand-700" />}Exportar para contabilidade
         </Button>
       </div>
 
+      {!data && <><SkeletonKpis /><SkeletonLinhas /></>}
+
       {/* indicadores */}
       {data && todos.length > 0 && (
         <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
-          <Kpi destaque titulo={`Fatura atual · ${mesBR(atual)}`} valor={brl(mesAtual?.valor || 0)} sub={`vence ${dataBR(vencimentoDe(cartao, atual))} · fecha dia ${cartao.dia_fechamento}`} />
-          <Kpi titulo={`Próxima fatura · ${mesBR(somarMes(atual, 1))}`} valor={brl(proxima?.valor || 0)} sub={proxima ? `${proxima.r.n} lançamento(s) já previstos` : "nada previsto ainda"} />
-          <Kpi titulo="Média mensal" valor={brl(media)} sub={fechados.length ? `últimas ${fechados.length} fatura(s) fechada(s)` : "sem faturas fechadas"} />
-          <Kpi titulo="Pendências" valor={resumoFiltro.semCat ? `${resumoFiltro.semCat} sem categoria` : "Tudo classificado"} cor={resumoFiltro.semCat ? "text-amber-700" : "text-green-700"}
-            sub={`${resumoFiltro.semComp} compra(s) sem comprovante/nota${filtrando ? " · no filtro" : ""}`} />
+          <Kpi destaque titulo={`Fatura atual · ${mesBR(atual)}`} sub={`vence ${dataBR(vencimentoDe(cartao, atual))} · fecha dia ${cartao.dia_fechamento}`} anim={entrada(0)}>
+            <Contador valor={mesAtual?.valor || 0} formato={brl} />
+          </Kpi>
+          <Kpi titulo={`Próxima fatura · ${mesBR(somarMes(atual, 1))}`} sub={proxima ? `${proxima.r.n} lançamento(s) já previstos` : "nada previsto ainda"} anim={entrada(1)}>
+            <Contador valor={proxima?.valor || 0} formato={brl} />
+          </Kpi>
+          <Kpi titulo="Média mensal" sub={fechados.length ? `últimas ${fechados.length} fatura(s) fechada(s)` : "sem faturas fechadas"} anim={entrada(2)}>
+            <Contador valor={media} formato={brl} />
+          </Kpi>
+          <Kpi titulo="Pendências" cor={resumoFiltro.semCat ? "text-amber-700" : "text-green-700"} anim={entrada(3)}
+            sub={`${resumoFiltro.semComp} compra(s) sem comprovante/nota${filtrando ? " · no filtro" : ""}`}>
+            {resumoFiltro.semCat ? <><Contador valor={resumoFiltro.semCat} /> sem categoria</> : <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-5 w-5 animate-in zoom-in-50 duration-500" />Tudo classificado</span>}
+          </Kpi>
         </div>
       )}
 
       {/* gráficos */}
       {data && todos.length > 0 && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <Card className="shadow-none p-4">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
               <div>
@@ -452,93 +284,86 @@ export function ExtratoCartao({ cartao }) {
               </div>
               <Legenda itens={[["Fechadas e atual", COR.saidas], ["A vencer (parcelas futuras)", `${COR.saidas}66`]]} />
             </div>
-            <BarrasMensais meses={meses} selecionado={f.fatura !== TODAS ? f.fatura : null} onSelecionar={selecionarMes} testid="cartao-grafico-meses" rotuloSerie="Total da fatura" />
+            <BarrasMensais meses={meses} selecionado={faturaSel !== TODAS ? faturaSel : null} onSelecionar={selecionarMes} testid="cartao-grafico-meses" rotuloSerie="Total da fatura" />
           </Card>
           <Card className="shadow-none p-4">
             <h3 className="text-sm font-semibold text-neutro-900">Onde o cartão foi usado</h3>
-            <p className="text-xs text-neutro-500 mb-3">{f.fatura !== TODAS ? `Fatura ${mesBR(f.fatura)}` : filtrando ? "Período filtrado" : "Todas as faturas"} · por categoria</p>
+            <p className="text-xs text-neutro-500 mb-3">{faturaSel !== TODAS ? `Fatura ${mesBR(faturaSel)}` : filtrando ? "Período filtrado" : "Todas as faturas"} · por categoria</p>
             <BarrasHorizontais itens={porCategoria} cor={COR.saidas} vazio="Sem compras no filtro." testid="cartao-grafico-categorias" />
           </Card>
         </div>
       )}
 
-      {/* filtros */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5 w-48">
-          <Label className="text-xs text-neutro-600">Fatura</Label>
-          <Select value={f.fatura} onValueChange={(v) => selecionarMes(v === TODAS ? null : v)}>
-            <SelectTrigger className="bg-white" data-testid="extrato-cartao-fatura"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODAS}>Todas as faturas</SelectItem>
-              {meses.map((x) => <SelectItem key={x.mes} value={x.mes}>Fatura {mesBR(x.mes)}{x.mes === atual ? " (atual)" : ""}</SelectItem>)}
-            </SelectContent>
-          </Select>
+      {/* faturas em linha do tempo + filtros */}
+      {data && todos.length > 0 && (
+        <div className="space-y-3">
+          <LinhaTempoFaturas meses={meses} valor={faturaSel} atual={atual} onChange={selecionarMes} />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5 w-[calc(50%-0.375rem)] sm:w-40"><Label className="text-xs text-neutro-600">Compras de</Label><DateField value={f.inicio} onChange={(v) => setF({ ...f, inicio: v })} testid="extrato-cartao-inicio" /></div>
+            <div className="space-y-1.5 w-[calc(50%-0.375rem)] sm:w-40"><Label className="text-xs text-neutro-600">até</Label><DateField value={f.fim} onChange={(v) => setF({ ...f, fim: v })} testid="extrato-cartao-fim" /></div>
+            {(f.fatura != null || f.inicio || f.fim) && <Button variant="ghost" size="sm" onClick={() => setF({ fatura: null, inicio: "", fim: "" })} data-testid="extrato-cartao-limpar">Limpar filtros</Button>}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {podeEditar && marcadas.size > 0 && <Button variant="outline" size="sm" className="text-red-700 border-red-200 animate-in fade-in zoom-in-95" onClick={() => setExcluirLinhas(todos.filter((i) => marcadas.has(i.id)))} data-testid="extrato-cartao-excluir-marcadas"><Trash2 className="h-4 w-4 mr-1.5" />Excluir selecionadas ({marcadas.size})</Button>}
+              {podeEditar && (
+                <Button variant="outline" size="sm" onClick={() => setFila(filaSemCat)} disabled={!filaSemCat.length || pincel != null} data-testid="extrato-cartao-classificar"
+                  title="Uma compra por vez, com teclas 1–9 para as categorias mais usadas">
+                  <ListChecks className="h-4 w-4 mr-1.5" />Classificar em sequência{filaSemCat.length > 0 && <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[11px] font-bold text-amber-800 tnum">{filaSemCat.length}</span>}
+                </Button>
+              )}
+              {podeEditar && (
+                <Button variant={pincel != null ? "default" : "outline"} size="sm" onClick={() => (pincel != null ? desligarPincel() : ligarPincel())} aria-pressed={pincel != null} data-testid="extrato-cartao-pincel">
+                  <Paintbrush className="h-4 w-4 mr-1.5" />Pincel
+                </Button>
+              )}
+            </div>
+          </div>
+          {podeEditar && pincel != null && <PincelCategoria valor={pincel} onChange={setPincel} atalhos={atalhos} opcoes={opcoes} onFechar={desligarPincel} />}
         </div>
-        <div className="space-y-1.5 w-40"><Label className="text-xs text-neutro-600">Compras de</Label><DateField value={f.inicio} onChange={(v) => setF({ ...f, inicio: v })} testid="extrato-cartao-inicio" /></div>
-        <div className="space-y-1.5 w-40"><Label className="text-xs text-neutro-600">até</Label><DateField value={f.fim} onChange={(v) => setF({ ...f, fim: v })} testid="extrato-cartao-fim" /></div>
-        {filtrando && <Button variant="ghost" size="sm" onClick={() => { setF({ fatura: TODAS, inicio: "", fim: "" }); setAbertos(null); }}>Limpar filtros</Button>}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {podeEditar && marcadas.size > 0 && <Button variant="outline" size="sm" className="text-red-700 border-red-200" onClick={() => setExcluirLinhas(todos.filter((i) => marcadas.has(i.id)))} data-testid="extrato-cartao-excluir-marcadas"><Trash2 className="h-4 w-4 mr-1.5" />Excluir selecionadas ({marcadas.size})</Button>}
-          {grupos.length > 1 && (
-            <Button variant="ghost" size="sm" onClick={() => setAbertos(abertosEfetivos.size === grupos.length ? new Set() : new Set(grupos.map((g) => g.mes)))}>
-              {abertosEfetivos.size === grupos.length ? "Recolher todos os meses" : "Abrir todos os meses"}
-            </Button>
-          )}
-        </div>
-      </div>
+      )}
 
-      {/* lista por mês */}
+      {/* lista */}
       {data && itens.length === 0 && (
-        <Card className="shadow-none p-10 text-center text-sm text-neutro-500">
-          Nenhum lançamento {filtrando ? "neste filtro" : "neste cartão ainda"}.{podeEditar && <> Use <b>Importar extrato (OFX/CSV)</b> ou <b>Novo lançamento manual</b>.</>}
+        <Card className="shadow-none">
+          <EstadoVazio icone={CreditCard} titulo={filtrando && todos.length ? "Nada neste filtro" : "Nenhum lançamento neste cartão ainda"}
+            texto={podeEditar && !todos.length ? "Use Importar extrato (OFX/CSV) ou Novo lançamento manual." : undefined}
+            acao={filtrando && todos.length ? <Button variant="outline" size="sm" onClick={() => setF({ fatura: TODAS, inicio: "", fim: "" })}>Ver todas as faturas</Button> : undefined} />
         </Card>
       )}
-      <div className="space-y-3">
+      <div className="space-y-4" key={`${faturaSel}|${f.inicio}|${f.fim}`}>
         {grupos.map((g) => {
-          const aberto = abertosEfetivos.has(g.mes);
           const [rotSt, corSt] = STATUS[g.status];
           const todasG = g.linhas.every((l) => marcadas.has(l.id));
           return (
-            <Card key={g.mes} className="shadow-none overflow-hidden" data-testid={`cartao-mes-${g.mes}`}>
-              <button type="button" onClick={() => alternarMes(g.mes)} className={`w-full flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-neutro-50 ${aberto ? "border-b bg-neutro-50/70" : ""}`}>
-                <ChevronRight className={`h-4 w-4 text-neutro-400 transition-transform ${aberto ? "rotate-90" : ""}`} />
+            <Card key={g.mes} className="shadow-none overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid={`cartao-mes-${g.mes}`}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 border-b bg-neutro-50/70">
+                {podeEditar && <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={todasG} onChange={() => marcarGrupo(g.linhas)} title="Selecionar todas deste mês" aria-label="Selecionar todas deste mês" />}
                 <span className="text-[15px] font-semibold text-neutro-900 capitalize">Fatura {nomeMesLongo(g.mes)}</span>
                 <Badge variant="outline" className={`px-2 py-0 text-[11px] ${corSt}`}>{rotSt}</Badge>
-                <span className="text-xs text-neutro-500">vence {dataBR(vencimentoDe(cartao, g.mes))}</span>
-                <span className="ml-auto flex items-center gap-4 text-xs text-neutro-500">
+                {g.mes !== "sem" && <span className="text-xs text-neutro-500">vence {dataBR(vencimentoDe(cartao, g.mes))}</span>}
+                <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutro-500">
                   <span>{g.r.n} lançamento(s)</span>
                   {g.r.semCat > 0 && <span className="text-amber-700">{g.r.semCat} sem categoria</span>}
                   {g.r.creditos > 0 && <span className="text-green-700 tnum">estornos {brl(g.r.creditos)}</span>}
-                  <span className="text-base font-semibold text-neutro-900 tnum">{brl(g.r.total)}</span>
+                  <span className="text-base font-semibold text-neutro-900"><Contador valor={g.r.total} formato={brl} /></span>
                 </span>
-              </button>
-              {aberto && (
-                <div className="overflow-x-auto">
-                  <Table className="table-fixed min-w-[820px]">
-                    <TableHeader><TableRow className="[&>th]:h-9 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
-                      {podeEditar && <TableHead className="w-[40px] px-3"><input type="checkbox" className="h-4 w-4 accent-brand-700 align-middle" checked={todasG} onChange={() => marcarGrupo(g.linhas)} title="Selecionar todas deste mês" /></TableHead>}
-                      <TableHead className="w-[92px]">Data</TableHead><TableHead>Descrição</TableHead><TableHead className="w-[112px] text-right">Valor</TableHead>
-                      <TableHead className="w-[30%]">Categoria</TableHead><TableHead className="w-[124px]" />
-                    </TableRow></TableHeader>
-                    <TableBody>
-                      {g.linhas.map((l) => (
-                        <Linha key={l.id} l={l} opcoes={opcoes} marcada={marcadas.has(l.id)} onMarcar={() => marcar(l.id)} onCategoria={(v) => mudarCategoria(l, v)}
-                          onAnexos={() => setAnexosDe(l)} onNotas={() => setNotasDe(l)} onExcluir={() => setExcluirLinhas([l])} />
-                      ))}
-                    </TableBody>
-                  </Table>
-                  <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t bg-neutro-50/60 px-4 py-2 text-xs text-neutro-600">
-                    <span>Compras <b className="tnum text-neutro-900">{brl(g.r.compras)}</b></span>
-                    {g.r.creditos > 0 && <span>Estornos/créditos <b className="tnum text-green-700">{brl(g.r.creditos)}</b></span>}
-                    {g.r.pagamentos > 0 && <span>Pagamentos no extrato <b className="tnum">{brl(g.r.pagamentos)}</b></span>}
-                    <span>Total da fatura <b className="tnum text-neutro-900">{brl(g.r.total)}</b></span>
-                  </div>
-                </div>
-              )}
+              </div>
+              <CabecalhoLista />
+              <div>{g.linhas.map(linha)}</div>
+              <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t bg-neutro-50/60 px-4 py-2 text-xs text-neutro-600">
+                <span>Compras <b className="tnum text-neutro-900">{brl(g.r.compras)}</b></span>
+                {g.r.creditos > 0 && <span>Estornos/créditos <b className="tnum text-green-700">{brl(g.r.creditos)}</b></span>}
+                {g.r.pagamentos > 0 && <span>Pagamentos no extrato <b className="tnum">{brl(g.r.pagamentos)}</b></span>}
+                <span>Total da fatura <b className="tnum text-neutro-900">{brl(g.r.total)}</b></span>
+              </div>
             </Card>
           );
         })}
       </div>
+
+      {podeEditar && (
+        <BarraAlteracoes n={nRascunho} itens={itensBarra} titulo="Categorias que vão mudar" salvando={salvandoPincel} tremer={tremer}
+          onDesfazer={() => setRascunho({})} onSalvar={salvarPincel} rotuloSalvar="Salvar categorias" testid="barra-pincel" />
+      )}
 
       {excluirLinhas && (
         <AlertDialog open onOpenChange={() => setExcluirLinhas(null)}>
@@ -557,6 +382,7 @@ export function ExtratoCartao({ cartao }) {
           </AlertDialogContent>
         </AlertDialog>
       )}
+      {fila && <ClassificarSequencia fila={fila} todos={todos} categorias={categorias} onClose={(alterou) => { setFila(null); if (alterou) reload(); }} />}
       {manual && <ManualDialog cartao={cartao} categorias={categorias} onClose={() => setManual(false)} onDone={() => { setManual(false); reload(); }} />}
       {importar && <ImportarCartaoDialog cartao={cartao} onClose={() => setImportar(false)} onDone={() => { setImportar(false); reload(); }} />}
       {historico && <ImportacoesDialog cartaoId={cartao.id} onClose={() => setHistorico(false)} onChange={reload} />}

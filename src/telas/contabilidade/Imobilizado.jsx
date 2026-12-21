@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, FileSpreadsheet, Search, Pencil, Eye, Trash2, Archive, Undo2, Landmark, CreditCard, PenLine, FolderOpen, AlertTriangle, Sparkles, Loader2, Paperclip, FileText } from "lucide-react";
+import { Plus, FileSpreadsheet, Search, Pencil, Eye, Trash2, Archive, Undo2, Landmark, CreditCard, PenLine, FolderOpen, AlertTriangle, Sparkles, Loader2, Paperclip, FileText, ListChecks, Package } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SkeletonKpis, SkeletonLinhas } from "@/components/ui/skeleton";
+import { EstadoErro, EstadoVazio } from "@/components/Estado";
+import { Contador } from "@/components/Contador";
+import { PillSelect } from "@/components/PillSelect";
+import { entrada } from "@/lib/movimento";
+import { RevisarFila } from "./RevisarFila";
 import { AnexosPainel } from "@/components/AnexosPainel";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -123,6 +130,40 @@ const Kpi = ({ titulo, valor, sub, destaque, cor = "text-neutro-900" }) => (
     {sub && <div className={`text-xs mt-0.5 ${destaque ? "text-neutro-300" : "text-neutro-500"}`}>{sub}</div>}
   </div>
 );
+
+/** Bateria da vida útil: cheia quando o bem é novo, vazia quando já foi todo depreciado. */
+function Bateria({ dep, baixado }) {
+  const resta = Math.max(0, Math.min(100, 100 - (dep.percentual || 0)));
+  const meses = Math.max(0, dep.meses_total - dep.meses);
+  const cor = baixado || resta <= 0 ? "bg-neutro-300" : resta < 20 ? "bg-red-500" : resta < 50 ? "bg-amber-400" : "bg-green-500";
+  const txt = baixado ? "baixado" : meses <= 0 ? "vida útil esgotada" : meses >= 24 ? `restam ${String(Math.round(meses / 1.2) / 10).replace(".", ",")} anos` : `restam ${meses} ${meses === 1 ? "mês" : "meses"}`;
+  return (
+    <div className="flex items-center gap-2" title={`${Math.round(resta)}% da vida útil restante · ${dep.meses}/${dep.meses_total} meses`} data-testid="imob-bateria">
+      <span className="relative inline-flex h-4 w-9 shrink-0 rounded-[5px] border-2 border-neutro-300 p-[1px]">
+        <span className={`block h-full rounded-[2px] transition-[width] duration-700 ${cor}`} style={{ width: `${resta}%` }} />
+        <span className="absolute -right-[5px] top-1/2 h-1.5 w-[3px] -translate-y-1/2 rounded-r-sm bg-neutro-300" />
+      </span>
+      <span className="text-[11px] text-neutro-600 whitespace-nowrap">{txt}</span>
+    </div>
+  );
+}
+
+/** Selos secundários (nota, NF-e, patrimônio) recolhidos num "+N" que abre ao passar o mouse ou tocar. */
+function MaisSelos({ selos }) {
+  const [aberto, setAberto] = useState(false);
+  if (!selos.length) return null;
+  return (
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>
+        <button type="button" onMouseEnter={() => setAberto(true)} onMouseLeave={() => setAberto(false)} data-testid="imob-mais-selos"
+          className="rounded-full border border-neutro-200 bg-neutro-50 px-1.5 text-[10px] font-semibold text-neutro-500 hover:bg-neutro-100">+{selos.length}</button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-auto max-w-[18rem] p-2" onMouseEnter={() => setAberto(true)} onMouseLeave={() => setAberto(false)}>
+        <div className="flex flex-wrap gap-1">{selos}</div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 const Barra = ({ pct, cor = COR.saldo }) => (
   <div className="h-1.5 w-full rounded-full bg-neutro-100 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: cor }} /></div>
@@ -295,7 +336,8 @@ function NotasDialog({ bem, onClose, onChange }) {
 export default function Imobilizado() {
   const api = useApi();
   const podeEditar = useEdicao();
-  const { data, reload } = useResource("/contabil/imobilizado");
+  const { data, error, reload } = useResource("/contabil/imobilizado");
+  const [fila, setFila] = useState(null);
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState(TODOS);
   const [situacao, setSituacao] = useState("ativo");
@@ -325,8 +367,51 @@ export default function Imobilizado() {
     try { const r = await api("delete", `/contabil/imobilizado/${excluir.id}`); toast.success(r?.pagamento_continua ? "Bem excluído. O pagamento continua classificado como imobilizado — se não for, troque a categoria dele." : "Bem excluído"); setExcluir(null); reload(); } catch (e) { toast.error(errMsg(e)); setExcluir(null); }
   };
 
-  if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
+  if (error && !data) return <EstadoErro erro={error} onTentar={reload} />;
+  if (!data) return <div className="space-y-5"><SkeletonKpis n={5} /><SkeletonLinhas n={6} colunas={5} /></div>;
   const pctMedio = r.custo ? (r.acumulada / r.custo) * 100 : 0;
+  const aRevisar = itens.filter((i) => !i.editado && i.situacao === "ativo" && i.origem !== "abertura");
+  const abrirFila = () => setFila(aRevisar);
+
+  // selos: os importantes ficam à vista; os secundários vão para o "+N"
+  const selosDe = (b) => {
+    const [rot, Icone, cor] = ORIGEM[b.origem] || ORIGEM.manual;
+    const baixado = b.situacao === "baixado";
+    const principais = [
+      <Badge key="o" variant="outline" className={`gap-1 px-1.5 py-0 text-[10px] ${cor}`} title={b.origem_descricao || rot}><Icone className="h-3 w-3" />{rot}</Badge>,
+      !b.editado && !baixado && <Badge key="r" variant="outline" className="px-1.5 py-0 text-[10px] bg-amber-50 text-amber-800 border-amber-200">revisar</Badge>,
+      b.origem_removida && <Badge key="x" variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-red-50 text-red-700 border-red-200" title="O pagamento de origem não está mais classificado como imobilizado"><AlertTriangle className="h-3 w-3" />pagamento reclassificado</Badge>,
+      baixado && <Badge key="b" variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-100">Baixado em {dataBR(b.data_baixa)} · {MOTIVOS[b.motivo_baixa] || ""}</Badge>,
+    ].filter(Boolean);
+    const secundarios = [
+      !b.anexos_qtd && b.origem !== "abertura" && !baixado && <Badge key="n" variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-50 text-neutro-500" title="Nenhuma nota fiscal anexada">sem nota</Badge>,
+      b.nf_chave && b.origem !== "nf" && <Badge key="nf" variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-green-50 text-green-800 border-green-200" title="Nota fiscal importada e ligada ao pagamento"><FileText className="h-3 w-3" />NF-e {b.nota_fiscal}</Badge>,
+      b.numero_patrimonio && <Badge key="p" variant="outline" className="px-1.5 py-0 text-[10px]">{b.numero_patrimonio}</Badge>,
+    ].filter(Boolean);
+    return <>{principais}<MaisSelos selos={secundarios} /></>;
+  };
+
+  // botões de cada bem (os mesmos na tabela e nos cartões do celular); testids só na tabela
+  const acoes = (b, comTestid) => {
+    const baixado = b.situacao === "baixado";
+    const t = (id) => (comTestid ? id : undefined);
+    if (b.origem === "abertura") return <span className="text-[11px] text-neutro-400" title="Este bem foi cadastrado em Saldos de abertura">em Saldos de abertura</span>;
+    return (
+      <>
+        {(podeEditar || b.anexos_qtd > 0) && <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
+          title={b.anexos_qtd ? `${b.anexos_qtd} documento(s) anexado(s)` : "Anexar nota fiscal (PDF, XML ou imagem)"} onClick={() => setNotas(b)} data-testid={t(`imob-notas-${b.id}`)}>
+          <Paperclip className="h-4 w-4" />{b.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{b.anexos_qtd}</span>}
+        </Button>}
+        <Button variant="ghost" size="icon" className="h-8 w-8" title={podeEditar ? "Editar" : "Ver detalhes"} onClick={() => setEditar(b)} data-testid={t(`imob-editar-${b.id}`)}>{podeEditar ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+        {podeEditar && <>
+          {baixado
+            ? <Button variant="ghost" size="icon" className="h-8 w-8" title="Desfazer baixa" onClick={() => desfazerBaixa(b)}><Undo2 className="h-4 w-4" /></Button>
+            : <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-amber-700" title="Dar baixa (venda, descarte, perda)" onClick={() => setBaixa(b)} data-testid={t(`imob-baixa-${b.id}`)}><Archive className="h-4 w-4" /></Button>}
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir este bem" onClick={() => setExcluir(b)} data-testid={t(`imob-excluir-${b.id}`)}><Trash2 className="h-4 w-4" /></Button>
+        </>}
+      </>
+    );
+  };
 
   return (
     <div className="space-y-5" data-testid="imobilizado">
@@ -339,18 +424,21 @@ export default function Imobilizado() {
       </div>
 
       {r.revisar > 0 && (
-        <button type="button" onClick={() => setSituacao("revisar")} className="w-full flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left hover:bg-amber-100/70" data-testid="imob-revisar">
+        <div className="w-full flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-500">
           <Sparkles className="h-5 w-5 text-amber-600 shrink-0" />
-          <span className="text-sm text-amber-900"><b>{r.revisar} bem(ns) identificado(s) automaticamente</b> nos pagamentos.{podeEditar && " Confira o nome, o tipo e a vida útil (clique no lápis). Depois de salvo, some deste aviso."}</span>
-          <span className="ml-auto text-xs font-medium text-amber-800 underline shrink-0">ver quais</span>
-        </button>
+          <span className="flex-1 min-w-[14rem] text-sm text-amber-900"><b>{r.revisar} bem(ns) identificado(s) automaticamente</b> nos pagamentos.{podeEditar && " Confira o nome, o tipo e a vida útil. Depois de confirmado, some deste aviso."}</span>
+          <button type="button" onClick={() => setSituacao("revisar")} className="text-xs font-medium text-amber-800 underline shrink-0" data-testid="imob-revisar">ver quais</button>
+          {podeEditar && aRevisar.length > 0 && (
+            <Button size="sm" onClick={abrirFila} className="bg-amber-600 hover:bg-amber-700 shrink-0" data-testid="imob-revisar-fila"><ListChecks className="h-4 w-4" />Revisar em fila</Button>
+          )}
+        </div>
       )}
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <Kpi destaque titulo="Valor contábil hoje" valor={brl(r.liquido)} sub="custo − depreciação acumulada" />
-        <Kpi titulo="Custo de aquisição" valor={brl(r.custo)} sub={`${r.qtd} bem(ns) em uso`} />
-        <Kpi titulo="Depreciação acumulada" valor={brl(r.acumulada)} sub={`${pctMedio.toFixed(1).replace(".", ",")}% do custo já depreciado`} />
-        <Kpi titulo="Depreciação por mês" valor={brl(r.mensal)} sub={`≈ ${brl(r.mensal * 12)} por ano no DRE`} />
+        <Kpi destaque titulo="Valor contábil hoje" valor={<Contador valor={r.liquido} formato={brl} />} sub="custo − depreciação acumulada" />
+        <Kpi titulo="Custo de aquisição" valor={<Contador valor={r.custo} formato={brl} />} sub={`${r.qtd} bem(ns) em uso`} />
+        <Kpi titulo="Depreciação acumulada" valor={<Contador valor={r.acumulada} formato={brl} />} sub={`${pctMedio.toFixed(1).replace(".", ",")}% do custo já depreciado`} />
+        <Kpi titulo="Depreciação por mês" valor={<Contador valor={r.mensal} formato={brl} />} sub={`≈ ${brl(r.mensal * 12)} por ano no DRE`} />
         <Kpi titulo="Situação" valor={`${r.qtd} em uso`} sub={`${r.totalmente_depreciados} totalmente depreciado(s) · ${r.baixados} baixado(s)`} />
       </div>
 
@@ -380,27 +468,56 @@ export default function Imobilizado() {
                   <div className="mt-1 text-[11px] text-neutro-500 tnum">custo {brl(g.custo)} · {g.custo ? Math.round((1 - g.liquido / g.custo) * 100) : 0}% depreciado</div>
                 </button>
               ))}
-              {data.grupos.length === 0 && <p className="text-sm text-neutro-500">Nenhum bem em uso.</p>}
+              {data.grupos.length === 0 && <EstadoVazio compacto icone={Package} titulo="Nenhum bem em uso" />}
             </div>
           </Card>
         </div>
       )}
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-72"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" /><Input className="pl-9 bg-card" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar bem, fornecedor, patrimônio..." /></div>
+        <div className="relative w-full sm:w-72"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" /><Input className="pl-9 bg-card" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar bem, fornecedor, patrimônio..." /></div>
         <Select value={tipo} onValueChange={setTipo}>
-          <SelectTrigger className="w-60 bg-card"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-60 bg-card"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value={TODOS}>Todos os tipos</SelectItem>{data.contas.map((c) => <SelectItem key={c.codigo} value={c.codigo}>{c.nome}</SelectItem>)}</SelectContent>
         </Select>
-        <div className="flex rounded-md border bg-card p-0.5 text-sm">
-          {[["ativo", "Em uso"], ["revisar", "A revisar"], ["baixado", "Baixados"], [TODOS, "Todos"]].map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setSituacao(v)} className={`px-3 py-1.5 rounded ${situacao === v ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-50"}`}>{l}</button>
-          ))}
-        </div>
+        <PillSelect tamanho="sm" rotulo="Situação" testid="imob-situacao" valor={situacao} onChange={setSituacao} className="w-full sm:w-[22rem]"
+          opcoes={[{ valor: "ativo", label: "Em uso" }, { valor: "revisar", label: "A revisar" }, { valor: "baixado", label: "Baixados" }, { valor: TODOS, label: "Todos" }]} />
         <span className="ml-auto text-xs text-neutro-500">{lista.length} bem(ns)</span>
       </div>
 
-      <Card className="shadow-none overflow-x-auto">
+      {lista.length === 0 && (
+        <Card className="shadow-none sm:hidden">
+          <EstadoVazio compacto icone={Package} titulo={itens.length ? "Nenhum bem neste filtro" : "Nenhum bem ainda"}
+            texto={itens.length ? "Troque a situação ou o tipo." : 'Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D").'} />
+        </Card>
+      )}
+      {/* celular: um cartão por bem */}
+      <ul className="sm:hidden space-y-2" data-testid="imob-cartoes">
+        {lista.map((b, i) => {
+          const e = entrada(i, { passo: 40, limite: 12 });
+          return (
+            <li key={b.id} className={`rounded-2xl border bg-card p-3 ${b.situacao === "baixado" ? "opacity-60" : ""} ${e.className}`} style={e.style} data-testid={`imob-cartao-${b.id}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-neutro-900">{b.descricao}</div>
+                  <div className="text-[11px] text-neutro-500">{b.conta_nome} · {dataBR(b.data_aquisicao)} · custo {brl(b.valor)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold tnum text-neutro-900">{brl(b.dep.liquido)}</div>
+                  <div className="text-[10.5px] text-neutro-500">valor contábil</div>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1">{selosDe(b)}</div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <Bateria dep={b.dep} baixado={b.situacao === "baixado"} />
+                <div className="flex items-center">{acoes(b, false)}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <Card className="shadow-none overflow-x-auto hidden sm:block">
         <Table className="min-w-[980px]" data-testid="imob-tabela">
           <TableHeader><TableRow className="bg-neutro-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
             <TableHead>Bem</TableHead><TableHead className="w-[150px]">Tipo</TableHead><TableHead className="w-[96px]">Aquisição</TableHead>
@@ -409,27 +526,19 @@ export default function Imobilizado() {
           </TableRow></TableHeader>
           <TableBody>
             {lista.length === 0 && (
-              <TableRow><TableCell colSpan={8} className="py-12 text-center text-sm text-neutro-500">
-                {itens.length ? "Nenhum bem neste filtro." : <>Nenhum bem ainda. Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D"){podeEditar && <> ou clique em <b>Novo bem</b></>}.</>}
+              <TableRow><TableCell colSpan={8}>
+                <EstadoVazio compacto icone={Package} titulo={itens.length ? "Nenhum bem neste filtro" : "Nenhum bem ainda"}
+                  texto={itens.length ? "Troque a situação ou o tipo." : <>Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D"){podeEditar && <> ou clique em <b>Novo bem</b></>}.</>} />
               </TableCell></TableRow>
             )}
             {lista.map((b) => {
-              const [rot, Icone, cor] = ORIGEM[b.origem] || ORIGEM.manual;
               const baixado = b.situacao === "baixado";
               const pct = b.dep.percentual;
               return (
                 <TableRow key={b.id} className={baixado ? "opacity-60" : undefined} data-testid={`imob-linha-${b.id}`}>
                   <TableCell className="align-top">
                     <div className="text-[13px] font-medium text-neutro-900">{b.descricao}</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
-                      <Badge variant="outline" className={`gap-1 px-1.5 py-0 text-[10px] ${cor}`} title={b.origem_descricao || rot}><Icone className="h-3 w-3" />{rot}</Badge>
-                      {!b.anexos_qtd && b.origem !== "abertura" && !baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-50 text-neutro-500" title="Nenhuma nota fiscal anexada">sem nota</Badge>}
-                      {b.nf_chave && b.origem !== "nf" && <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-green-50 text-green-800 border-green-200" title="Nota fiscal importada e ligada ao pagamento"><FileText className="h-3 w-3" />NF-e {b.nota_fiscal}</Badge>}
-                      {b.numero_patrimonio && <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{b.numero_patrimonio}</Badge>}
-                      {!b.editado && !baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-amber-50 text-amber-800 border-amber-200">revisar</Badge>}
-                      {b.origem_removida && <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] bg-red-50 text-red-700 border-red-200" title="O pagamento de origem não está mais classificado como imobilizado"><AlertTriangle className="h-3 w-3" />pagamento reclassificado</Badge>}
-                      {baixado && <Badge variant="outline" className="px-1.5 py-0 text-[10px] bg-neutro-100">Baixado em {dataBR(b.data_baixa)} · {MOTIVOS[b.motivo_baixa] || ""}</Badge>}
-                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">{selosDe(b)}</div>
                     {(b.localizacao || b.fornecedor) && <div className="mt-1 text-[11px] text-neutro-500">{[b.fornecedor, b.localizacao].filter(Boolean).join(" · ")}</div>}
                   </TableCell>
                   <TableCell className="align-top text-[12.5px] text-neutro-700">{b.conta_nome}<div className="text-[11px] text-neutro-500">{String(b.vida_util_anos).replace(".", ",")} anos</div></TableCell>
@@ -437,28 +546,12 @@ export default function Imobilizado() {
                   <TableCell className="align-top text-right tnum text-[12.5px]">{brl(b.valor)}</TableCell>
                   <TableCell className="align-top">
                     <div className="flex items-center justify-between text-[11px] text-neutro-500 tnum mb-1"><span>{brl(b.dep.acumulada)}</span><span>{String(pct).replace(".", ",")}%</span></div>
-                    <Barra pct={pct} cor={pct >= 100 ? "#94979F" : COR.saidas} />
+                    <Bateria dep={b.dep} baixado={baixado} />
                     <div className="mt-1 text-[10.5px] text-neutro-400">{b.dep.meses}/{b.dep.meses_total} meses · até {nomeMes(b.dep.fim)}</div>
                   </TableCell>
                   <TableCell className="align-top text-right tnum text-[13px] font-semibold text-neutro-900">{brl(b.dep.liquido)}</TableCell>
                   <TableCell className="align-top text-right tnum text-[12.5px] text-neutro-600">{b.dep.meses < b.dep.meses_total && !baixado ? brl(b.dep.mensal) : "—"}</TableCell>
-                  <TableCell className="align-top text-right whitespace-nowrap">
-                    {b.origem !== "abertura" ? (
-                      <>
-                        {(podeEditar || b.anexos_qtd > 0) && <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
-                          title={b.anexos_qtd ? `${b.anexos_qtd} documento(s) anexado(s)` : "Anexar nota fiscal (PDF, XML ou imagem)"} onClick={() => setNotas(b)} data-testid={`imob-notas-${b.id}`}>
-                          <Paperclip className="h-4 w-4" />{b.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{b.anexos_qtd}</span>}
-                        </Button>}
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title={podeEditar ? "Editar" : "Ver detalhes"} onClick={() => setEditar(b)} data-testid={`imob-editar-${b.id}`}>{podeEditar ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                        {podeEditar && <>
-                        {baixado
-                          ? <Button variant="ghost" size="icon" className="h-8 w-8" title="Desfazer baixa" onClick={() => desfazerBaixa(b)}><Undo2 className="h-4 w-4" /></Button>
-                          : <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-amber-700" title="Dar baixa (venda, descarte, perda)" onClick={() => setBaixa(b)} data-testid={`imob-baixa-${b.id}`}><Archive className="h-4 w-4" /></Button>}
-                        {<Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir este bem" onClick={() => setExcluir(b)} data-testid={`imob-excluir-${b.id}`}><Trash2 className="h-4 w-4" /></Button>}
-                        </>}
-                      </>
-                    ) : <span className="text-[11px] text-neutro-400" title="Este bem foi cadastrado em Saldos de abertura">em Saldos de abertura</span>}
-                  </TableCell>
+                  <TableCell className="align-top text-right whitespace-nowrap">{acoes(b, true)}</TableCell>
                 </TableRow>
               );
             })}
@@ -466,6 +559,7 @@ export default function Imobilizado() {
         </Table>
       </Card>
 
+      {podeEditar && fila && <RevisarFila bens={fila} contas={data.contas} origens={ORIGEM} onClose={(feitos) => { setFila(null); if (feitos) { toast.success(`${feitos} bem(ns) revisado(s)`); reload(); } }} />}
       {editar && <BemDialog bem={editar} contas={data.contas} onClose={() => setEditar(null)} onSaved={() => { setEditar(null); reload(); }} />}
       {notas && <NotasDialog bem={notas} onClose={() => { setNotas(null); reload(); }} onChange={reload} />}
       {podeEditar && baixa && <BaixaDialog bem={baixa} onClose={() => setBaixa(null)} onSaved={() => { setBaixa(null); reload(); }} />}

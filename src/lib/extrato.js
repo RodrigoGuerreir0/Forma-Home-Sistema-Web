@@ -150,6 +150,46 @@ export function montarLancamentos(linhas, mapa) {
   return out;
 }
 
+// ---------- conta do extrato escolhida pelo próprio OFX ----------
+const CHAVE_CONTAS_OFX = "financeiro_ofx_contas";
+const CODIGOS = {
+  "001": /brasil|^bb$/, "033": /santander/, "104": /caixa/, "237": /bradesco/, "260": /nubank|^nu$/, "341": /itau/,
+  "077": /inter/, "336": /c6/, "756": /sicoob/, "748": /sicredi/, "323": /mercado ?pago/, "212": /original/, "655": /votorantim|bv/,
+};
+const soDigitos = (s) => String(s || "").replace(/\D/g, "").replace(/^0+/, "");
+const chaveOfx = (ofx) => `${soDigitos(ofx.bankid) || semAcento(ofx.org)}|${soDigitos(ofx.conta)}`;
+
+/**
+ * Descobre a conta cadastrada do extrato OFX: 1) a que foi usada da última vez com este arquivo de banco/conta,
+ * 2) a que tem o número da conta no nome, 3) a única conta corrente daquele banco. Devolve { id, motivo } ou null.
+ */
+export function contaDoOfx(ofx, contas) {
+  if (!ofx || !contas?.length) return null;
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_CONTAS_OFX) || "{}")[chaveOfx(ofx)];
+    if (salvo && contas.some((c) => c.id === salvo)) return { id: salvo, motivo: "a mesma do último extrato deste arquivo" };
+  } catch { /* sem memória */ }
+  const num = soDigitos(ofx.conta);
+  if (num.length >= 4) {
+    const c = contas.filter((x) => soDigitos(x.nome).includes(num.slice(-Math.min(num.length, 8))));
+    if (c.length === 1) return { id: c[0].id, motivo: `número da conta (${ofx.conta}) no nome` };
+  }
+  const re = CODIGOS[String(ofx.bankid || "").replace(/\D/g, "").padStart(3, "0").slice(-3)];
+  const doBanco = contas.filter((x) => x.tipo !== "aplicacao" && ((re && re.test(semAcento(x.banco))) || (ofx.org && semAcento(x.banco) && semAcento(ofx.org).includes(semAcento(x.banco)))));
+  if (doBanco.length === 1) return { id: doBanco[0].id, motivo: `única conta ${doBanco[0].banco}` };
+  return null;
+}
+
+/** Lembra qual conta foi usada com este OFX (só no navegador). */
+export function lembrarContaOfx(ofx, contaId) {
+  if (!ofx || !contaId) return;
+  try {
+    const m = JSON.parse(localStorage.getItem(CHAVE_CONTAS_OFX) || "{}");
+    m[chaveOfx(ofx)] = contaId;
+    localStorage.setItem(CHAVE_CONTAS_OFX, JSON.stringify(m));
+  } catch { /* sem espaço: tudo bem */ }
+}
+
 // ---------- OFX (Open Financial Exchange) ----------
 export const ehOFX = (texto, nome = "") => /\.ofx$/i.test(nome) || /<OFX>|OFXHEADER/i.test(texto.slice(0, 2000));
 
@@ -181,9 +221,14 @@ export function analisarOFX(texto) {
   const conta = campoOFX(texto, "ACCTID");
   const ini = dataOFX(campoOFX(texto, "DTSTART"));
   const fim = dataOFX(campoOFX(texto, "DTEND"));
-  const saldo = campoOFX(texto.split(/<LEDGERBAL>/i)[1] || "", "BALAMT");
+  const bal = texto.split(/<LEDGERBAL>/i)[1] || "";
+  const saldo = campoOFX(bal, "BALAMT");
   return {
-    ofx: { banco, agencia, conta, inicio: ini, fim, saldo: saldo ? parseValor(saldo) : null },
+    ofx: {
+      banco, agencia, conta, inicio: ini, fim, saldo: saldo ? parseValor(saldo) : null,
+      // para escolher a conta sozinho e conferir o saldo
+      bankid: campoOFX(texto, "BANKID"), org: campoOFX(texto, "ORG"), saldo_em: dataOFX(campoOFX(bal, "DTASOF")),
+    },
     colunas: ["Data", "Descrição", "Complemento", "Valor", "Documento"],
     linhas,
     mapa: { data: 0, descricao: 1, complemento: 2, valor: 3, documento: 4 },

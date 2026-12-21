@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, Lightbulb, Check, PackagePlus, FileDown, Loader2, PackageCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -62,7 +62,23 @@ function Sugestoes({ lista, onLigar }) {
   );
 }
 
+/** Janela de detalhes (o painel lateral da lista usa o mesmo corpo). */
 export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" data-testid="lancamento-dialog">
+        <DialogHeader><DialogTitle>Detalhes do lançamento</DialogTitle></DialogHeader>
+        <LancamentoCorpo lanc={lanc} onClose={onClose} onSaved={() => onSaved()} onAnexos={onAnexos} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Notas ligadas, frete, devolução, anexos e observação de um lançamento, com Salvar/Excluir.
+ * onSaved({ excluido }) depois de salvar ou excluir. onSujo(bool) avisa se há alteração não salva.
+ */
+export function LancamentoCorpo({ lanc, onClose, onSaved, onAnexos, onSujo, rotuloFechar }) {
   const api = useApi();
   const podeEditar = useEdicao();
   const { data: notas } = useResource("/fin/notas");
@@ -88,6 +104,10 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
     }
     setPedindo(null);
   };
+  const sujo = obs !== (lanc.observacao || "")
+    || JSON.stringify(vinc) !== JSON.stringify(lanc.vinculos.map((v) => ({ nota_id: v.nota_id, valor: String(v.valor) })))
+    || JSON.stringify(fisc) !== JSON.stringify((lanc.docs_fiscais || []).map((d) => ({ doc_id: d.doc_id, valor: String(d.valor_ligado) })));
+  useEffect(() => { onSujo?.(sujo); }, [sujo, onSujo]);
   const total = vinc.reduce((s, v) => s + (Number(v.valor) || 0), 0) + fisc.reduce((s, v) => s + (Number(v.valor) || 0), 0);
   const restante = Math.abs(lanc.valor) - total;
 
@@ -98,7 +118,8 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
     try {
       const r = await api("delete", `/fin/lancamentos/${lanc.id}${inteira ? "?importacao_inteira=true" : ""}`);
       toast.success(`${r.excluidos} lançamento(s) excluído(s)`);
-      onSaved();
+      onSujo?.(false);
+      onSaved({ excluido: true });
     } catch (e) {
       toast.error(errMsg(e));
     }
@@ -114,9 +135,10 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
       const listaF = fisc.filter((v) => v.doc_id);
       if (listaF.some((v) => !(Number(v.valor) > 0))) throw { response: { data: { detail: "Informe valores maiores que zero nas notas do Fiscal" } } };
       if (pagamento) await api("put", `/fin/lancamentos/${lanc.id}/docs-fiscais`, { docs: listaF.map((v) => ({ doc_id: v.doc_id, valor: Number(v.valor) })) });
+      onSujo?.(false);
       if (depois) return depois();
       toast.success("Lançamento atualizado");
-      onSaved();
+      onSaved({});
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -125,9 +147,7 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
   };
 
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" data-testid="lancamento-dialog">
-        <DialogHeader><DialogTitle>Detalhes do lançamento</DialogTitle></DialogHeader>
+    <div className="space-y-4">
         <div className="rounded-md bg-neutro-50 px-4 py-3 text-sm flex flex-wrap justify-between gap-2">
           <span><b>{dataBR(lanc.data)}</b> · {lanc.descricao} <span className="text-neutro-500">· {lanc.conta_nome}</span></span>
           <span className={`tnum font-semibold ${pagamento ? "text-red-700" : "text-green-700"}`}>{brl(lanc.valor)}</span>
@@ -214,19 +234,18 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
           <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} disabled={!podeEditar} data-testid="lancamento-obs-input" />
         </div>
         <DialogFooter className="sm:justify-between gap-2">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {podeEditar && <Button variant="ghost" className="text-red-700" onClick={() => excluir(false)} data-testid="lancamento-excluir-btn">Excluir</Button>}
             {podeEditar && lanc.importacao_qtd > 1 && (
               <Button variant="ghost" className="text-red-700" onClick={() => excluir(true)} data-testid="lancamento-excluir-importacao-btn">Excluir importação ({lanc.importacao_qtd})</Button>
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose} data-testid="lancamento-cancelar-btn">{podeEditar ? "Cancelar" : "Fechar"}</Button>
+            <Button variant="outline" onClick={onClose} data-testid="lancamento-cancelar-btn">{rotuloFechar || (podeEditar ? "Cancelar" : "Fechar")}</Button>
             {podeEditar && <Button onClick={() => salvar()} disabled={saving || restante < -0.005} data-testid="lancamento-salvar-btn">Salvar</Button>}
           </div>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 }
 

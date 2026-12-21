@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
+import { SkeletonLinhas } from "@/components/ui/skeleton";
 
-const Tela = dynamic(() => import("@/telas/contabilidade/Dre"), { ssr: false, loading: () => <p className="text-sm text-neutro-500">Carregando...</p> });
+const Tela = dynamic(() => import("@/telas/contabilidade/Dre"), { ssr: false, loading: () => <SkeletonLinhas /> });
 
 export default function Page() {
   return <Tela />;

@@ -1,27 +1,87 @@
+"use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Link2, AlertTriangle, CheckCircle2, Undo2, ChevronDown, ChevronUp, Plus, RotateCcw, Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowDownToLine, ChevronDown, Link2, Loader2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
+import { Contador } from "@/components/Contador";
+import { EstadoErro } from "@/components/Estado";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useApi, useResource, errMsg } from "@/lib/api";
-import { brl, dataBR } from "@/lib/format";
+import { dataBR } from "@/lib/format";
 import { useEdicao } from "@/lib/edicao";
+import { FilaPendencias } from "@/telas/produtos/FilaPendencias";
+import { DevolucaoLinha } from "@/telas/produtos/DevolucaoLinha";
 
 const num = (v, d = 0) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: d }).format(Number(v) || 0);
-const lerNum = (t) => Number(String(t ?? "").replace(/\./g, "").replace(",", ".")) || 0;
 
-/** Lista de SKUs das notas e a qual produto cada um está ligado. */
-function Skus({ skus, produtos, onMudou, onCriarProduto }) {
+/** Data de início com prévia: antes de salvar mostra quantas notas vão dar baixa e quantas baixas serão desfeitas. */
+function DataInicio({ data, podeEditar, onSalvo }) {
   const api = useApi();
-  const podeEditar = useEdicao();
-  const [mostrarTodos, setMostrarTodos] = useState(false);
+  const [inicio, setInicio] = useState(data.inicio || "");
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => { setInicio(data.inicio || ""); }, [data.inicio]);
+  const mudou = (inicio || "") !== (data.inicio || "");
+  const { data: resp, error, reload } = useResource(mudou && podeEditar ? "/estoque-vendas" : null, { previa: inicio || "nenhuma" });
+  const previa = mudou && resp?.previa && (resp.previa.data || "") === (inicio || "") ? resp.previa : null;
+
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      const r = await api("put", "/estoque-vendas/inicio", { data: inicio || null });
+      toast.success(inicio ? `Data salva · ${num(r.baixadas)} nota(s) baixada(s)${r.revertidas ? `, ${num(r.revertidas)} baixa(s) desfeita(s)` : ""}` : "Baixa automática desligada");
+      onSalvo();
+    } catch (e) { toast.error(errMsg(e)); }
+    setSalvando(false);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="text-sm font-medium text-neutro-800">Data de início</div>
+      <p className="text-xs text-neutro-500">Notas de venda a partir desta data dão baixa nos insumos (pela ficha técnica) e entram no CMV. Use o dia em que você contou o estoque de insumos. Notas anteriores ficam só no faturamento.</p>
+      {podeEditar ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-44"><DateField value={inicio || ""} onChange={setInicio} testid="estoque-vendas-data" /></div>
+          {mudou && <Button variant="ghost" size="sm" onClick={() => setInicio(data.inicio || "")} data-testid="estoque-vendas-voltar">Voltar</Button>}
+          <Button onClick={salvar} disabled={salvando || !mudou || (mudou && !previa && !error)} data-testid="estoque-vendas-salvar">
+            {salvando ? "Processando..." : previa && inicio ? `Salvar e baixar ${num(previa.baixar)}` : "Salvar"}
+          </Button>
+        </div>
+      ) : <p className="text-sm font-medium tnum">{data.inicio ? dataBR(data.inicio) : "Não definida"}</p>}
+
+      <div className={`grid transition-[grid-template-rows,opacity] duration-300 ${mudou && podeEditar ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+        <div className="overflow-hidden">
+          <div className="mt-1 rounded-xl border border-brand-200 bg-brand-50/60 p-3 space-y-2" data-testid="previa-inicio">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-800">{inicio ? `Ao salvar ${dataBR(inicio)}` : "Ao desligar"}</div>
+            {error ? <EstadoErro erro={error} onTentar={reload} compacto /> : !previa ? (
+              <div className="flex items-center gap-2 text-xs text-neutro-500"><Loader2 className="h-3.5 w-3.5 animate-spin" />Calculando...</div>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {inicio && (
+                  <li className="flex items-center gap-2" data-testid="previa-baixar">
+                    <ArrowDownToLine className="h-4 w-4 text-brand-600" /><b className="tnum"><Contador valor={previa.baixar} /></b> nota(s) vão dar baixa nos insumos
+                  </li>
+                )}
+                <li className="flex items-center gap-2" data-testid="previa-desfazer">
+                  <Undo2 className={`h-4 w-4 ${previa.desfazer ? "text-argila-600" : "text-neutro-400"}`} /><b className="tnum"><Contador valor={previa.desfazer} /></b> baixa(s) serão desfeitas{inicio ? " (notas antes da data ou canceladas)" : ""}
+                </li>
+                {previa.sem_vinculo > 0 && <li className="text-xs text-amber-700 pl-6" data-testid="previa-sem-vinculo">{num(previa.sem_vinculo)} nota(s) ficam esperando vínculo de SKU</li>}
+                {previa.mantidas > 0 && <li className="text-xs text-neutro-500 pl-6">{num(previa.mantidas)} nota(s) já baixadas continuam como estão</li>}
+              </ul>
+            )}
+            <p className="text-[11px] text-neutro-500">Nada muda até você clicar em Salvar.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Todos os SKUs (inclusive os já ligados), para trocar o vínculo. */
+function TodosSkus({ skus, produtos, podeEditar, onMudou }) {
+  const api = useApi();
   const [salvando, setSalvando] = useState(null);
-  const lista = mostrarTodos ? skus : skus.filter((s) => !s.produto_id);
   const opcoes = [["", "Sem produto"], ...produtos.map((p) => [p.id, p.nome])];
   const ligar = async (codigo, produto_id) => {
     setSalvando(codigo);
@@ -33,212 +93,101 @@ function Skus({ skus, produtos, onMudou, onCriarProduto }) {
     setSalvando(null);
   };
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-neutro-800">Códigos (SKU) das notas de venda</div>
-        <button className="text-xs text-brand-700 hover:underline" onClick={() => setMostrarTodos(!mostrarTodos)}>
-          {mostrarTodos ? "Mostrar só os sem vínculo" : `Mostrar todos (${skus.length})`}
-        </button>
-      </div>
-      {!lista.length ? (
-        <p className="text-sm text-green-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Todos os SKUs vendidos estão ligados a um produto.</p>
-      ) : (
-        <div className="rounded-md border divide-y max-h-[420px] overflow-y-auto">
-          {lista.map((s) => (
-            <div key={s.codigo} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_auto] items-center px-3 py-2">
-              <div className="min-w-0">
-                <div className="font-mono text-xs text-neutro-800">{s.codigo}</div>
-                <div className="text-xs text-neutro-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
-              </div>
-              {podeEditar
-                ? <SelectBusca value={s.produto_id || ""} onChange={(v) => ligar(s.codigo, v)} opcoes={opcoes} placeholder="Ligar a um produto" testid={`sku-${s.codigo}`} />
-                : <span className={`text-sm truncate ${s.produto_id ? "text-neutro-800" : "text-amber-700"}`}>{produtos.find((p) => p.id === s.produto_id)?.nome || "Sem produto"}</span>}
-              <div className="flex items-center gap-1 justify-end">
-                {salvando === s.codigo ? <Loader2 className="h-4 w-4 animate-spin text-neutro-400" /> : !s.produto_id && podeEditar && onCriarProduto && (
-                  <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onCriarProduto(s)} title="Cadastrar um produto novo já ligado a este SKU">
-                    <Plus className="h-3.5 w-3.5" />Novo produto
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
+    <div className="rounded-xl border divide-y max-h-[420px] overflow-y-auto">
+      {skus.map((s) => (
+        <div key={s.codigo} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_24px] items-center px-3 py-2">
+          <div className="min-w-0">
+            <div className="font-mono text-xs text-neutro-800">{s.codigo}</div>
+            <div className="text-xs text-neutro-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
+          </div>
+          {podeEditar
+            ? <SelectBusca value={s.produto_id || ""} onChange={(v) => ligar(s.codigo, v)} opcoes={opcoes} placeholder="Ligar a um produto" testid={`sku-todos-${s.codigo}`} />
+            : <span className={`text-sm truncate ${s.produto_id ? "text-neutro-800" : "text-amber-700"}`}>{produtos.find((p) => p.id === s.produto_id)?.nome || "Sem produto"}</span>}
+          <span>{salvando === s.codigo && <Loader2 className="h-4 w-4 animate-spin text-neutro-400" />}</span>
         </div>
-      )}
+      ))}
     </div>
   );
 }
 
-function DevolucaoDialog({ id, onClose, onSaved }) {
-  const api = useApi();
-  const { data } = useResource(`/estoque-vendas/devolucoes/${id}`);
-  const { data: insumos } = useResource("/insumos");
-  const [linhas, setLinhas] = useState(null);
-  const [extra, setExtra] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  useEffect(() => {
-    if (data && !linhas) setLinhas(data.insumos.map((i) => ({ ...i, marcado: true, qtd: String(i.quantidade).replace(".", ",") })));
-  }, [data, linhas]);
-  const salvar = async (nenhum) => {
-    setSalvando(true);
-    try {
-      const itens = nenhum ? [] : linhas.filter((l) => l.marcado && lerNum(l.qtd) > 0).map((l) => ({ insumo_id: l.insumo_id, quantidade: lerNum(l.qtd), custo_unitario: l.custo_unitario }));
-      await api("post", `/estoque-vendas/devolucoes/${id}`, { itens });
-      toast.success(itens.length ? `${itens.length} insumo(s) voltaram ao estoque` : "Devolução registrada sem retorno ao estoque");
-      onSaved();
-    } catch (e) { toast.error(errMsg(e)); setSalvando(false); }
-  };
-  const adicionar = (iid) => {
-    const ins = insumos.find((i) => i.id === iid);
-    if (!ins || linhas.some((l) => l.insumo_id === iid)) return;
-    setLinhas([...linhas, { insumo_id: iid, nome: ins.nome, unidade: ins.unidade, quantidade: 0, custo_unitario: ins.custo_medio, marcado: true, qtd: "" }]);
-    setExtra("");
-  };
+/** Seção que abre e fecha com a altura animada. */
+function Dobra({ titulo, testid, children }) {
+  const [aberta, setAberta] = useState(false);
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader><DialogTitle>Devolução de venda — o que volta ao estoque?</DialogTitle></DialogHeader>
-        {!data || !linhas ? <p className="text-sm text-neutro-500">Carregando...</p> : (
-          <div className="space-y-4 text-sm">
-            <div className="rounded-md bg-neutro-50 px-3 py-2 space-y-0.5">
-              <div><b>NF {data.nota.numero}</b> · {dataBR(data.nota.data)} · {data.nota.cliente} · <span className="tnum">{brl(data.nota.valor)}</span></div>
-              <div className="text-xs text-neutro-500">{data.nota.itens.map((i) => `${num(i.quantidade)}× ${i.descricao || i.codigo}`).join("; ")}</div>
-              {data.venda_referenciada && <div className="text-xs text-neutro-500">Devolve a venda NF {data.venda_referenciada.numero}{data.venda_referenciada.baixada ? " (a sugestão usa os insumos baixados nessa venda)" : ""}</div>}
-            </div>
-            {data.aviso && <p className="text-xs text-amber-700 flex items-start gap-1.5"><AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />{data.aviso}</p>}
-            <p className="text-xs text-neutro-500">Marque só o que vai voltar para o estoque e ajuste as quantidades. O que não for marcado é considerado perdido.</p>
-            <div className="rounded-md border divide-y">
-              {linhas.map((l, i) => (
-                <div key={l.insumo_id} className="grid grid-cols-[24px_minmax(0,1fr)_120px_40px] items-center gap-2 px-3 py-2">
-                  <Checkbox checked={l.marcado} onCheckedChange={(v) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, marcado: !!v } : x)))} />
-                  <span className={`truncate ${l.marcado ? "" : "text-neutro-400 line-through"}`} title={l.nome}>{l.nome}</span>
-                  <Input value={l.qtd} onChange={(e) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, qtd: e.target.value } : x)))} className="h-8 tnum text-right" inputMode="decimal" disabled={!l.marcado} />
-                  <span className="text-xs text-neutro-500">{l.unidade}</span>
-                </div>
-              ))}
-              {!linhas.length && <p className="px-3 py-3 text-neutro-500">Nenhum insumo sugerido.</p>}
-            </div>
-            {insumos && (
-              <div className="max-w-sm">
-                <SelectBusca value={extra} onChange={adicionar} placeholder="+ Adicionar outro insumo"
-                  opcoes={insumos.filter((i) => (i.grupo || "producao") === "producao" && !linhas.some((l) => l.insumo_id === i.id)).map((i) => [i.id, i.nome])} />
-              </div>
-            )}
-          </div>
-        )}
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => salvar(true)} disabled={!linhas || salvando}>Nada volta ao estoque</Button>
-          <Button onClick={() => salvar(false)} disabled={!linhas || salvando || !linhas.some((l) => l.marcado && lerNum(l.qtd) > 0)}>Devolver ao estoque</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <div>
+      <button type="button" onClick={() => setAberta(!aberta)} className="flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline" aria-expanded={aberta} data-testid={testid}>
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${aberta ? "rotate-180" : ""}`} />{titulo}
+      </button>
+      <div className={`grid transition-[grid-template-rows] duration-300 ${aberta ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">{aberta && <div className="pt-2">{children}</div>}</div>
+      </div>
+    </div>
   );
 }
 
-const STATUS_DEV = { devolvida: ["Insumos devolvidos", "text-green-700"], sem_retorno: ["Nada voltou", "text-neutro-500"] };
-
-export default function EstoqueVendas({ produtos, onCriarProduto, versao, onMudou }) {
-  const api = useApi();
+export default function EstoqueVendas({ produtos, insumos, onCriarProduto, versao, onMudou }) {
   const podeEditar = useEdicao();
-  const { data, reload } = useResource("/estoque-vendas", { v: versao });
-  const { data: skus, reload: reloadSkus } = useResource("/estoque-vendas/skus", { v: versao });
+  const { data, error, reload } = useResource("/estoque-vendas", { v: versao });
+  const { data: skus, error: errSkus, reload: reloadSkus } = useResource("/estoque-vendas/skus", { v: versao });
   const [aberto, setAberto] = useState(false);
-  const [inicio, setInicio] = useState(null);
-  const [salvando, setSalvando] = useState(false);
-  const [dev, setDev] = useState(null);
-  const [verDev, setVerDev] = useState(false);
-  useEffect(() => { if (data && inicio === null) setInicio(data.inicio || ""); }, [data, inicio]);
-  const recarregar = () => { reload(); reloadSkus(); onMudou?.(); };
+  const recarregar = () => { if (onMudou) onMudou(); else { reload(); reloadSkus(); } };
 
-  const salvarInicio = async () => {
-    setSalvando(true);
-    try {
-      const r = await api("put", "/estoque-vendas/inicio", { data: inicio || null });
-      toast.success(inicio ? `Data salva · ${num(r.baixadas)} nota(s) baixada(s)${r.revertidas ? `, ${num(r.revertidas)} baixa(s) desfeita(s)` : ""}` : "Baixa automática desligada");
-      recarregar();
-    } catch (e) { toast.error(errMsg(e)); }
-    setSalvando(false);
-  };
-  const desfazerDev = async (id) => {
-    try { await api("post", `/estoque-vendas/devolucoes/${id}/desfazer`); toast.success("Análise desfeita"); recarregar(); } catch (e) { toast.error(errMsg(e)); }
-  };
+  if (error || errSkus) return <div className="mb-5"><EstadoErro erro={error || errSkus} onTentar={() => { reload(); reloadSkus(); }} compacto /></div>;
+  if (!data || !skus) return <Skeleton className="mb-5 h-[76px] w-full rounded-2xl" />;
 
-  if (!data || !skus) return null;
   const semVinculo = skus.filter((s) => !s.produto_id).length;
   const pendDev = data.devolucoes.filter((d) => !d.estoque_status);
-  const alerta = semVinculo > 0 || pendDev.length > 0 || data.insumos_negativos.length > 0 || !data.inicio;
+  const analisadas = data.devolucoes.filter((d) => d.estoque_status);
+  const pendencias = semVinculo + pendDev.length + data.insumos_negativos.length;
+  const alerta = pendencias > 0 || !data.inicio;
 
   return (
-    <Card className={`shadow-none mb-5 ${alerta ? "border-amber-200" : ""}`} data-testid="estoque-vendas">
-      <CardHeader className="pb-3 cursor-pointer" onClick={() => setAberto(!aberto)}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2"><Link2 className="h-4 w-4 text-neutro-400" />Estoque pelas notas de venda</CardTitle>
-            <p className="text-xs text-neutro-500 mt-1">
-              {data.inicio
-                ? <>Desde {dataBR(data.inicio)}: <b>{num(data.notas_baixadas)}</b> nota(s) já deram baixa nos insumos
-                    {data.notas_pendentes ? <> · <span className="text-amber-700">{num(data.notas_pendentes)} aguardando vínculo de SKU</span></> : null}
-                    {pendDev.length ? <> · <span className="text-amber-700">{pendDev.length} devolução(ões) para analisar</span></> : null}</>
-                : "Desligado. Escolha a data de início para as notas de venda darem baixa nos insumos automaticamente."}
-            </p>
+    <section className={`mb-5 rounded-2xl border bg-card transition-colors ${alerta ? "border-amber-200" : ""}`} data-testid="estoque-vendas">
+      <button type="button" className="flex w-full items-start justify-between gap-3 p-4 text-left" onClick={() => setAberto(!aberto)} aria-expanded={aberto} data-testid="estoque-vendas-abrir">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-base font-semibold text-neutro-900">
+            <Link2 className="h-4 w-4 text-neutro-400" />Estoque pelas notas de venda
+            {pendencias > 0 && (
+              <span className="relative inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" data-testid="estoque-vendas-pendencias">
+                <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75 motion-safe:animate-ping" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-600" /></span>
+                {pendencias} pendência{pendencias > 1 ? "s" : ""}
+              </span>
+            )}
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">{aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button>
+          <p className="text-xs text-neutro-500 mt-1">
+            {data.inicio
+              ? <>Desde {dataBR(data.inicio)}: <b>{num(data.notas_baixadas)}</b> nota(s) já deram baixa nos insumos
+                  {data.notas_pendentes ? <> · <span className="text-amber-700">{num(data.notas_pendentes)} aguardando vínculo de SKU</span></> : null}
+                  {pendDev.length ? <> · <span className="text-amber-700">{pendDev.length} devolução(ões) para analisar</span></> : null}</>
+              : "Desligado. Escolha a data de início para as notas de venda darem baixa nos insumos automaticamente."}
+          </p>
         </div>
-      </CardHeader>
-      {aberto && (
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <div className="space-y-2">
-              <div className="text-sm font-medium text-neutro-800">Data de início</div>
-              <p className="text-xs text-neutro-500">Notas de venda a partir desta data dão baixa nos insumos (pela ficha técnica do produto) e entram no CMV. Use o dia em que você contou o estoque de insumos. Notas anteriores ficam só no faturamento.</p>
-              {podeEditar ? <div className="flex items-center gap-2">
-                <div className="w-44"><DateField value={inicio || ""} onChange={setInicio} /></div>
-                <Button onClick={salvarInicio} disabled={salvando || (inicio || "") === (data.inicio || "")} data-testid="estoque-vendas-salvar">{salvando ? "Processando..." : "Salvar"}</Button>
-              </div> : <p className="text-sm font-medium tnum">{data.inicio ? dataBR(data.inicio) : "Não definida"}</p>}
-              {data.insumos_negativos.length > 0 && (
-                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                  <div className="font-medium flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5" />Insumos com estoque negativo (falta dar entrada de nota de compra):</div>
-                  <div className="mt-1">{data.insumos_negativos.map((i) => `${i.nome} (${num(i.estoque_atual, 2)} ${i.unidade})`).join(" · ")}</div>
-                </div>
-              )}
-            </div>
-            <Skus skus={skus} produtos={produtos || []} onMudou={recarregar} onCriarProduto={onCriarProduto} />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-neutro-800">Notas de devolução {data.inicio ? `desde ${dataBR(data.inicio)}` : ""}</div>
-              {data.devolucoes.length > pendDev.length && (
-                <button className="text-xs text-brand-700 hover:underline" onClick={() => setVerDev(!verDev)}>{verDev ? "Mostrar só as pendentes" : "Mostrar as já analisadas"}</button>
-              )}
-            </div>
-            {!data.inicio ? <p className="text-xs text-neutro-500">Escolha a data de início primeiro.</p>
-              : !(verDev ? data.devolucoes : pendDev).length ? <p className="text-sm text-green-700 flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4" />Nenhuma devolução para analisar.</p>
-              : (
-                <div className="rounded-md border divide-y max-h-80 overflow-y-auto">
-                  {(verDev ? data.devolucoes : pendDev).map((d) => (
-                    <div key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                      <Undo2 className="h-4 w-4 text-argila-600 shrink-0" />
-                      <span className="tnum w-20 shrink-0">{dataBR(d.data_emissao)}</span>
-                      <span className="flex-1 min-w-0 truncate">NF {d.numero} · {d.cliente_nome}</span>
-                      <span className="tnum w-24 text-right">{brl(d.valor_total)}</span>
-                      {d.estoque_status ? (
-                        <span className="flex items-center gap-2 w-56 justify-end">
-                          <span className={`text-xs ${STATUS_DEV[d.estoque_status]?.[1]}`}>{STATUS_DEV[d.estoque_status]?.[0] || d.estoque_status}</span>
-                          {podeEditar && <Button size="sm" variant="ghost" className="h-7 text-xs text-neutro-500" onClick={() => desfazerDev(d.id)}><RotateCcw className="h-3 w-3" />Desfazer</Button>}
-                        </span>
-                      ) : (
-                        <span className="w-56 flex justify-end">{podeEditar
-                          ? <Button size="sm" className="h-8" onClick={() => setDev(d.id)} data-testid={`analisar-dev-${d.id}`}>Analisar</Button>
-                          : <span className="text-xs text-amber-700">Aguardando análise</span>}</span>
-                      )}
+        <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-neutro-500 transition-transform duration-300 ${aberto ? "rotate-180" : ""}`} />
+      </button>
+      <div className={`grid transition-[grid-template-rows] duration-500 ease-out ${aberto ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">
+          {aberto && (
+            <div className="space-y-5 px-4 pb-4 animate-in fade-in duration-300">
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)]">
+                <DataInicio data={data} podeEditar={podeEditar} onSalvo={recarregar} />
+                <FilaPendencias data={data} skus={skus} produtos={produtos || []} insumos={insumos} podeEditar={podeEditar} onMudou={recarregar} onCriarProduto={onCriarProduto} />
+              </div>
+              <div className="flex flex-col gap-3 border-t pt-3">
+                <Dobra titulo={`Todos os SKUs das notas (${skus.length})`} testid="ver-todos-skus">
+                  <TodosSkus skus={skus} produtos={produtos || []} podeEditar={podeEditar} onMudou={recarregar} />
+                </Dobra>
+                {analisadas.length > 0 && (
+                  <Dobra titulo={`Devoluções já analisadas (${analisadas.length})`} testid="ver-devolucoes-analisadas">
+                    <div className="rounded-xl border divide-y max-h-80 overflow-y-auto">
+                      {analisadas.map((d) => <DevolucaoLinha key={d.id} d={d} aberta={false} onAbrir={() => {}} podeEditar={podeEditar} insumos={insumos} onMudou={recarregar} />)}
                     </div>
-                  ))}
-                </div>
-              )}
-          </div>
-        </CardContent>
-      )}
-      {dev && <DevolucaoDialog id={dev} onClose={() => setDev(null)} onSaved={() => { setDev(null); recarregar(); }} />}
-    </Card>
+                  </Dobra>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

@@ -1,306 +1,92 @@
-import { useEffect, useState } from "react";
-import { useCategorias, criarCategoria } from "@/lib/categorias";
-import { Search, Link2, Undo2, PiggyBank, FileSpreadsheet, X, Plus, Pencil, Trash2, Paperclip, Lightbulb, ArrowLeftRight, Loader2 } from "lucide-react";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCategorias } from "@/lib/categorias";
+import { FileSpreadsheet, Plus, ArrowLeftRight, CheckCheck, FileUp, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SelectBusca } from "@/components/ui/select-busca";
+import { SkeletonLinhas } from "@/components/ui/skeleton";
+import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
-import { LancamentoDialog, AnexosLancamentoDialog } from "@/telas/financeiro/LancamentoDialog";
-import { DateField } from "@/components/DateField";
+import { entrada } from "@/lib/movimento";
+import { AnexosLancamentoDialog } from "@/telas/financeiro/LancamentoDialog";
 import { ManualDialog } from "@/telas/financeiro/ManualDialog";
+import { IguaisDialog } from "@/telas/financeiro/IguaisDialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useEdicao } from "@/lib/edicao";
+import { useEdicao, SoEdicao } from "@/lib/edicao";
+import { TODOS, PADRAO, CHAVE_FILTROS, filtrosSalvos, filtrosDaUrl, paramsLista, identificado } from "@/telas/financeiro/lancamentos/filtros";
+import { FiltrosCompactos } from "@/telas/financeiro/lancamentos/FiltrosCompactos";
+import { LinhaLancamento, colunas } from "@/telas/financeiro/lancamentos/LinhaLancamento";
+import { SugeridasBar, SaldoConsolidado, ConferirTransferencias } from "@/telas/financeiro/lancamentos/Pecas";
+import { useFilaConciliar, BarraConciliar, FilaZerada } from "@/telas/financeiro/lancamentos/Conciliar";
+import { BarraLote } from "@/telas/financeiro/lancamentos/BarraLote";
+import { PerguntaIguais } from "@/telas/financeiro/lancamentos/PerguntaIguais";
+import { PainelLancamento } from "@/telas/financeiro/lancamentos/PainelLancamento";
 
-const TODOS = "todos";
-const SEM = "__sem__";
-const APL = "apl:";
-const CHAVE_FILTROS = "financeiro_lancamentos_filtros";
-const PADRAO = { conta: "todos", inicio: "", fim: "", tipo: "todos", situacao: "todos", busca: "", valor: "" };
-// "1.234,56", "1234,56" ou "1234.56" viram 1234.56
-const valorFiltro = (t) => {
-  const s = String(t || "").replace(/[R$\s-]/g, "");
-  if (!s) return 0;
-  const n = s.includes(",") ? Number(s.replace(/\./g, "").replace(",", ".")) : Number(/^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s);
-  return Number.isFinite(n) ? n : 0;
-};
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const diaSemana = (iso) => SEMANA[new Date(`${iso}T12:00:00`).getDay()];
+const ehCampo = (el) => !!el?.closest?.("input, textarea, select, [contenteditable='true'], [role='listbox'], [role='option'], [role='menu'], [role='dialog']");
 
-function filtrosSalvos() {
-  try {
-    const s = JSON.parse(localStorage.getItem(CHAVE_FILTROS));
-    if (!s || typeof s !== "object") return PADRAO;
-    return Object.fromEntries(Object.keys(PADRAO).map((k) => [k, typeof s[k] === "string" ? s[k] : PADRAO[k]]));
-  } catch {
-    return PADRAO;
-  }
-}
-
-function Transferencia({ l, onDesfazer }) {
-  const podeEditar = useEdicao();
+/** Cabeçalho fixo de cada dia: quantos, quanto entrou e saiu e o saldo no fim do dia. */
+function CabecalhoDia({ data, itens, saldoDia, consolidado, fixo }) {
+  const ent = itens.reduce((s, l) => s + (l.valor > 0 ? l.valor : 0), 0);
+  const sai = itens.reduce((s, l) => s + (l.valor < 0 ? l.valor : 0), 0);
   return (
-    <div className="flex items-center gap-1 min-w-0">
-      <Badge variant="outline" className="bg-violet-50 text-violet-800 border-violet-200 min-w-0 truncate block" data-testid={`lanc-aplicacao-${l.id}`}>
-        {l.conta_tipo === "aplicacao" ? (l.valor > 0 ? "Aplicação ← " : "Resgate → ") : (l.valor < 0 ? "Aplicação → " : "Resgate ← ")}{l.transferencia.conta_nome}
-      </Badge>
-      {podeEditar && <Button variant="ghost" size="icon" className="h-7 w-7" title="Desfazer" onClick={() => onDesfazer(l)} data-testid={`lanc-desfazer-aplicacao-${l.id}`}><Undo2 className="h-3.5 w-3.5" /></Button>}
-    </div>
-  );
-}
-
-function SugeridasBar({ sugeridas, contasAplic, onConfirmar }) {
-  const [destino, setDestino] = useState("");
-  const podeEditar = useEdicao();
-  if (!sugeridas.length || !podeEditar) return null;
-  const alvo = destino || (contasAplic.length === 1 ? contasAplic[0].id : "");
-  return (
-    <Card className="shadow-none border-violet-200 bg-violet-50/60 p-4 mb-4 flex flex-wrap items-center gap-3" data-testid="aplicacoes-sugeridas-bar">
-      <PiggyBank className="h-5 w-5 text-violet-700" />
-      <span className="text-sm flex-1 min-w-[240px]"><b>{sugeridas.length}</b> lançamento(s) parecem aplicações/resgates automáticos.</span>
-      {contasAplic.length === 0 && <span className="text-sm text-violet-800">Marque sua conta de aplicações como tipo "Aplicações" em Contas e categorias.</span>}
-      {contasAplic.length > 1 && (
-        <Select value={destino} onValueChange={setDestino}>
-          <SelectTrigger className="w-56 bg-white" data-testid="aplicacoes-destino-select"><SelectValue placeholder="Conta de aplicações" /></SelectTrigger>
-          <SelectContent>{contasAplic.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-        </Select>
-      )}
-      {contasAplic.length > 0 && (
-        <Button size="sm" disabled={!alvo} onClick={() => onConfirmar(sugeridas.map((l) => l.id), alvo)} data-testid="aplicacoes-confirmar-todas-btn">
-          Confirmar todas ({sugeridas.length})
-        </Button>
-      )}
-    </Card>
-  );
-}
-
-const Filtro = ({ label, children, className = "" }) => (
-  <div className={`space-y-1.5 min-w-0 ${className}`}><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>
-);
-
-const Opcoes = ({ value, onChange, itens, testid }) => (
-  <Select value={value} onValueChange={onChange}>
-    <SelectTrigger className="bg-white" data-testid={testid}><SelectValue /></SelectTrigger>
-    <SelectContent>{itens.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
-  </Select>
-);
-
-function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasAplic, onCategoria, onAbrir, onAnexos, onAplicar, onDesfazer, onVincularDev, onEditar, onExcluir }) {
-  const identificado = l.categoria_id || l.vinculos.length > 0 || (l.docs_fiscais || []).length > 0 || l.transferencia;
-  const podeEditar = useEdicao();
-  return (
-    <TableRow data-testid={`lanc-row-${l.id}`} data-ultimo-do-dia={ultimoDoDia ? "" : undefined}
-      className={ultimoDoDia ? "bg-neutro-100/60 border-b-neutro-300 hover:bg-neutro-100" : undefined}>
-      <TableCell className="align-top">
-        <div className="tnum whitespace-nowrap text-[12.5px] font-medium text-neutro-800">{dataBR(l.data)}</div>
-        <div className="text-[11px] text-neutro-500 truncate" title={l.conta_nome}>{l.conta_nome}</div>
-      </TableCell>
-      <TableCell className="align-top text-[12.5px] leading-snug text-neutro-800 break-words">
-        {l.descricao}
-        {l.manual && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] bg-neutro-100 text-neutro-700 border-neutro-300" data-testid={`lanc-manual-${l.id}`}>Manual</Badge>}
-        {l.observacao && <div className="text-xs text-neutro-500">{l.observacao}</div>}
-        <div className="flex flex-wrap gap-1 mt-1 empty:hidden">
-          {l.par_transf && (
-            <Badge variant="outline" className="bg-violet-50 text-violet-800 border-violet-200 gap-1"
-              title={l.par_transf.automatico ? "Criado automaticamente na outra conta; ao importar o extrato dela, junte com a linha do extrato" : "Ligado ao lançamento da outra conta"}>
-              <ArrowLeftRight className="h-3 w-3" />{l.valor < 0 ? "para" : "de"} {l.par_transf.conta_nome}{l.par_transf.automatico ? " · criado automaticamente" : ""}
-            </Badge>
-          )}
-          {l.vinculos.map((v) => <Badge key={v.nota_id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200">NF {v.numero} · {brl(v.valor)}</Badge>)}
-          {(l.docs_fiscais || []).map((d) => (
-            <Badge key={d.doc_id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200"
-              title={d.tipo === "nfe" && !d.importada ? `${d.emitente_nome} · ainda não entrou no estoque` : d.emitente_nome}>
-              {d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero} · {brl(d.valor_ligado)}
-              {podeEditar && d.tipo === "nfe" && !d.importada && <button type="button" onClick={() => onAbrir(l)} className="ml-1 text-amber-700 underline">dar entrada no estoque</button>}
-            </Badge>
-          ))}
-          {podeEditar && l.sugestao_nota && (
-            <button type="button" onClick={() => onAbrir(l)} className="text-left text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-flex items-center gap-1 hover:bg-amber-100" data-testid={`lanc-sugestao-nota-${l.id}`}
-              title="Sugestão pelo valor e pela data. Clique para conferir e ligar.">
-              <Lightbulb className="h-3 w-3 shrink-0" />
-              <span>Sugestão: {l.sugestao_nota.rotulo} · {l.sugestao_nota.nome}{l.sugestao_nota.total > 1 ? ` (+${l.sugestao_nota.total - 1})` : ""}</span>
-            </button>
-          )}
-          {l.frete && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" data-testid={`lanc-frete-${l.id}`}>Frete vinculado: {l.frete.notas.map((n) => `NF ${n.numero}`).join(", ")}</Badge>}
-          {l.devolucao && <Badge variant="outline" className="bg-brand-50 text-brand-800 border-brand-200" data-testid={`lanc-devolucao-${l.id}`}>Devolução · {l.devolucao.insumo_nome}{l.devolucao.fornecedor ? ` · ${l.devolucao.fornecedor}` : ""}</Badge>}
-          {podeEditar && l.devolucao_sugerida && (
-            <div className="text-xs text-brand-700 flex items-center gap-2" data-testid={`lanc-sugestao-devolucao-${l.id}`}>
-              Parece devolução a receber ({l.devolucao_sugerida.insumo_nome})
-              <button className="underline font-medium" onClick={() => onVincularDev(l)} data-testid={`lanc-vincular-devolucao-${l.id}`}>Vincular</button>
-            </div>
-          )}
-        </div>
-      </TableCell>
-      <TableCell className="text-right tnum whitespace-nowrap align-top">
-        <div className={`text-[12.5px] font-medium ${l.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(l.valor)}</div>
-      </TableCell>
-      <TableCell className="min-w-0 align-top">
-        {l.transferencia ? <Transferencia l={l} onDesfazer={onDesfazer} /> : (
-          <>
-            {podeEditar ? (
-              <SelectBusca onCriar={criarCategoria} value={l.categoria_id || SEM}
-                onChange={(v) => (v.startsWith(APL) ? onAplicar([l.id], v.slice(APL.length)) : onCategoria(l, v === SEM ? null : v))}
-                opcoes={[[SEM, "Sem categoria"], ...categorias.map((c) => [c.id, c.nome]),
-                  ...(l.conta_tipo !== "aplicacao" ? contasAplic.map((c) => [`${APL}${c.id}`, `Aplicação/resgate · ${c.nome}`]) : [])]}
-                busca="Pesquisar classificação..." quebrar
-                className={`bg-white text-[12.5px] min-h-8 py-1 ${!identificado && l.valor < 0 ? "border-amber-300 bg-amber-50" : ""}`} testid={`lanc-categoria-${l.id}`} />
-            ) : (
-              <div className={`text-[12.5px] break-words ${l.categoria_id ? "text-neutro-800" : "text-neutro-400"}`} data-testid={`lanc-categoria-${l.id}`}>
-                {categorias.find((c) => c.id === l.categoria_id)?.nome || "Sem categoria"}
-              </div>
-            )}
-            {l.categoria_auto && l.categoria_id && (
-              <div className="mt-1 text-xs text-neutro-500" data-testid={`lanc-categoria-auto-${l.id}`}>Automática (descrição idêntica)</div>
-            )}
-            {l.sugestao_aplicacao && (
-              <div className="mt-1 flex items-center gap-2 text-xs text-violet-700" data-testid={`lanc-sugestao-aplicacao-${l.id}`}>
-                Parece aplicação automática
-                {podeEditar && contasAplic.length === 1 && <button className="underline font-medium" onClick={() => onAplicar([l.id], contasAplic[0].id)} data-testid={`lanc-confirmar-aplicacao-${l.id}`}>Confirmar</button>}
-              </div>
-            )}
-          </>
-        )}
-      </TableCell>
-      {mostrarSaldo && (
-        <TableCell className="text-right tnum whitespace-nowrap align-top" data-testid={`lanc-saldo-${l.id}`}>
-          {saldoApos != null && (
-            <div title="Saldo da conta depois deste lançamento" className={`inline-block rounded-md px-2 py-1 text-[14px] font-semibold ${saldoApos < 0 ? "bg-red-50 text-red-700" : "bg-neutro-50 text-neutro-900"}`}>{brl(saldoApos)}</div>
-          )}
-        </TableCell>
-      )}
-      <TableCell className="whitespace-nowrap text-right align-top">
-        {(podeEditar || l.anexos_qtd > 0) && (
-          <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
-            title={l.anexos_qtd ? `${l.anexos_qtd} PDF(s) anexado(s)` : "Anexar recibo, boleto ou comprovante (PDF)"} onClick={() => onAnexos(l)} data-testid={`lanc-anexos-${l.id}`}>
-            <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
-          </Button>
-        )}
-        <Button variant="ghost" size="sm" className="px-2" title={!podeEditar ? "Ver detalhes do lançamento" : l.valor < 0 ? "Vincular notas fiscais a este pagamento" : l.transferencia ? "Ver detalhes da aplicação/resgate" : "Vincular devolução a este recebimento"} onClick={() => onAbrir(l)} data-testid={`lanc-abrir-${l.id}`}>
-          <Link2 className={`h-4 w-4 ${mostrarSaldo ? "2xl:mr-1" : "xl:mr-1"}`} /><span className={mostrarSaldo ? "hidden 2xl:inline" : "hidden xl:inline"}>{podeEditar ? "Vincular" : "Detalhes"}</span>
-        </Button>
-        {podeEditar && l.manual && (
-          <span className="inline-flex">
-            <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => onEditar(l)} data-testid={`lanc-editar-manual-${l.id}`}><Pencil className="h-4 w-4" /></Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir" onClick={() => onExcluir(l)} data-testid={`lanc-excluir-manual-${l.id}`}><Trash2 className="h-4 w-4" /></Button>
+    <div className={`${fixo ? "sticky top-14 md:top-0" : ""} z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b bg-neutro-50/95 px-3 py-1.5 backdrop-blur`}
+      data-testid={`lanc-dia-${data}`}>
+      <span className="text-[12.5px] font-bold text-neutro-900 tnum">{dataBR(data)}</span>
+      <span className="text-[11px] uppercase tracking-wide text-neutro-500">{diaSemana(data)}</span>
+      <span className="text-[11px] text-neutro-500">{itens.length} lançamento(s)</span>
+      <span className="ml-auto flex items-center gap-3 text-[11.5px] tnum">
+        {ent > 0 && <span className="text-green-700">+{brl(ent)}</span>}
+        {sai < 0 && <span className="text-red-700">{brl(sai)}</span>}
+        {saldoDia != null && (
+          <span className={`rounded-md px-1.5 py-0.5 font-semibold ${saldoDia < 0 ? "bg-red-50 text-red-700" : "bg-white text-neutro-900 border"}`}
+            title={consolidado ? "Saldo de todas as contas no fim do dia" : "Saldo da conta no fim do dia"} data-testid={`lanc-saldo-dia-${data}`}>
+            {consolidado ? "Saldo geral " : "Saldo "}{brl(saldoDia)}
           </span>
         )}
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
-  const api = useApi();
-  const podeEditar = useEdicao();
-  const { data } = useResource("/fin/transferencias/revisao", { ...(inicio && { inicio }), ...(fim && { fim }) });
-  const [rodando, setRodando] = useState(false);
-  const aplicar = async () => {
-    setRodando(true);
-    try {
-      const r = await api("post", "/fin/transferencias/aplicar", { inicio: inicio || null, fim: fim || null });
-      toast.success(`${r.ligados} transferência(s) ligada(s) e ${r.criados} criada(s) na outra conta`);
-      onFeito();
-    } catch (e) { toast.error(errMsg(e)); setRodando(false); }
-  };
-  const ACAO = { ligar: ["Já existe na outra conta: vai ligar", "text-green-700"], criar: ["Falta na outra conta: vai criar", "text-brand-700"], sem_conta: ["Não dá para saber a outra conta", "text-amber-700"] };
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl p-0 gap-0 flex flex-col overflow-hidden">
-        <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0">
-          <DialogTitle>Conferir transferências entre contas</DialogTitle>
-          <p className="text-sm text-neutro-500">Lançamentos com categoria "Transferencia entre contas" {inicio || fim ? `de ${inicio ? dataBR(inicio) : "início"} a ${fim ? dataBR(fim) : "hoje"}` : "de todo o período"}.</p>
-        </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
-          {!data ? <p className="text-sm text-neutro-500">Conferindo...</p> : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                {[["Já nas duas contas", data.ja_nas_duas_contas, "text-neutro-900"], ["Vão ser ligadas", data.ligar, "text-green-700"], ["Vão ser criadas", data.criar, "text-brand-700"], ["Sem conta definida", data.sem_conta, "text-amber-700"]].map(([t, v, c]) => (
-                  <div key={t} className="rounded-md border p-3"><div className={`text-xl font-semibold tnum ${c}`}>{v}</div><div className="text-xs text-neutro-500">{t}</div></div>
-                ))}
-              </div>
-              {data.itens.length > 0 ? (
-                <div className="rounded-md border divide-y text-sm">
-                  {data.itens.map((i) => (
-                    <div key={i.id} className="px-3 py-2">
-                      <div className="flex items-center gap-3">
-                        <span className="tnum w-20 shrink-0 text-neutro-600">{dataBR(i.data)}</span>
-                        <span className="flex-1 min-w-0 truncate" title={i.descricao}>{i.conta} · {i.descricao}</span>
-                        <span className={`tnum shrink-0 ${i.valor < 0 ? "text-red-700" : "text-green-700"}`}>{brl(i.valor)}</span>
-                      </div>
-                      <div className={`text-xs mt-0.5 ${ACAO[i.acao][1]}`}>
-                        {ACAO[i.acao][0]}{i.outra_conta ? ` · ${i.outra_conta}` : ""}{i.existente ? ` (${dataBR(i.existente.data)} – ${i.existente.descricao})` : ""}{i.motivo ? ` · ${i.motivo}` : ""}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : <p className="text-sm text-green-700">Todas as transferências do período já estão nas duas contas.</p>}
-            </>
-          )}
-        </div>
-        <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2">
-          <Button variant="outline" onClick={onClose}>Fechar</Button>
-          {podeEditar && (
-            <Button onClick={aplicar} disabled={!data || rodando || !(data.ligar + data.criar)} data-testid="transf-aplicar">
-              {rodando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Ligar e criar ({data ? data.ligar + data.criar : 0})
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SaldoConsolidado({ s, f, contaNome }) {
-  const ontem = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - 1); return dataBR(d.toISOString().slice(0, 10)); };
-  const celula = (rotulo, valor, cor, sinal) => (
-    <div className="min-w-0 px-4 py-3">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-neutro-500 truncate">{rotulo}</div>
-      <div className={`mt-0.5 text-lg font-semibold tnum ${cor || (valor < 0 ? "text-red-600" : "text-neutro-900")}`}>{sinal}{brl(Math.abs(valor) === 0 ? 0 : sinal ? Math.abs(valor) : valor)}</div>
+      </span>
     </div>
-  );
-  return (
-    <Card className="shadow-none mb-4 overflow-hidden" data-testid="lanc-saldo">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-neutro-50 px-4 py-2">
-        <span className="text-sm font-medium text-neutro-800">Saldo {contaNome ? `da conta ${contaNome}` : `consolidado de todas as contas (${s.contas})`}</span>
-        <span className="text-xs text-neutro-500">Saldo atual: <b className={`tnum ${s.saldo_atual < 0 ? "text-red-600" : "text-neutro-900"}`}>{brl(s.saldo_atual)}</b></span>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x">
-        {celula(f.inicio ? `Saldo em ${ontem(f.inicio)}` : "Saldo inicial", s.saldo_anterior)}
-        {celula("(+) Entradas no período", s.entradas, "text-green-700", "+")}
-        {celula("(−) Saídas no período", s.saidas, "text-red-700", "−")}
-        {celula(f.fim ? `Saldo em ${dataBR(f.fim)}` : "Saldo final", s.saldo_final)}
-      </div>
-      {!contaNome && <div className="border-t px-4 py-1.5 text-[11px] text-neutro-500">Escolha uma conta no filtro para ver também o saldo após cada lançamento. Totais consideram todos os lançamentos do período (os filtros de tipo, situação e busca não mudam o saldo).</div>}
-    </Card>
   );
 }
 
 export default function Lancamentos() {
   const api = useApi();
   const podeEditar = useEdicao();
-  const [f, setF] = useState(filtrosSalvos);
-  const [aberto, setAberto] = useState(null);
+  const sp = useSearchParams();
+  const spKey = sp?.toString() || "";
+  const inicioUrl = useMemo(() => filtrosDaUrl(sp), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [f, setF] = useState(() => inicioUrl?.filtros || filtrosSalvos());
+  const [conciliar, setConciliar] = useState(() => !!inicioUrl?.conciliar);
+  const [abertoId, setAbertoId] = useState(() => inicioUrl?.lanc || null);
   const [anexosDe, setAnexosDe] = useState(null);
-  const { data: contas } = useResource("/fin/contas");
+  const { data: contas, reload: reloadContas } = useResource("/fin/contas");
   const { data: categorias } = useCategorias();
-  const params = {
-    ...(f.conta !== TODOS && { conta_id: f.conta }), ...(f.inicio && { inicio: f.inicio }), ...(f.fim && { fim: f.fim }),
-    ...(f.tipo !== TODOS && { tipo: f.tipo }), ...(f.situacao !== TODOS && { situacao: f.situacao }), ...(f.busca && { busca: f.busca }),
-    ...(valorFiltro(f.valor) > 0 && { valor: valorFiltro(f.valor) }),
-  };
-  const { data, reload: reloadLista } = useResource("/fin/lancamentos", params);
+
+  // filtros pela URL (Dashboard, Visão geral, Conferência contábil, Importar extrato): têm prioridade sobre os salvos;
+  // depois de aplicados, a barra de endereço volta limpa
+  const primeira = useRef(true);
+  useEffect(() => {
+    const u = primeira.current ? inicioUrl : filtrosDaUrl(sp);
+    primeira.current = false;
+    if (!u) return;
+    if (u.filtros) setF(u.filtros);
+    if (u.conciliar) setConciliar(true);
+    if (u.lanc) setAbertoId(u.lanc);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [spKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const params = paramsLista(f);
+  const chaveFiltros = JSON.stringify(params);
+  const { data, error, reload: reloadLista } = useResource("/fin/lancamentos", params);
   const paramsSaldo = { ...(f.conta !== TODOS && { conta_id: f.conta }), ...(f.inicio && { inicio: f.inicio }), ...(f.fim && { fim: f.fim }) };
   const { data: saldo, reload: reloadSaldo } = useResource("/fin/lancamentos/saldo", paramsSaldo);
-  const reload = () => { reloadLista(); reloadSaldo(); };
-  const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v });
+  const reload = useCallback(() => { reloadLista(); reloadSaldo(); reloadContas(); }, [reloadLista, reloadSaldo, reloadContas]);
   const alterado = Object.keys(PADRAO).some((k) => f[k] !== PADRAO[k]);
   useEffect(() => {
     if (alterado) localStorage.setItem(CHAVE_FILTROS, JSON.stringify(f));
@@ -314,35 +100,146 @@ export default function Lancamentos() {
     setF(PADRAO);
   };
 
-  const onCategoria = async (l, categoria_id) => {
+  const lista = data || [];
+  const fila = useFilaConciliar(data, conciliar, chaveFiltros);
+  const visiveis = conciliar ? fila.visiveis : lista;
+  const contasAplic = (contas || []).filter((c) => c.tipo === "aplicacao");
+  const mostrarSaldo = f.conta !== TODOS;
+  const pendentesLista = lista.filter((l) => !identificado(l)).length;
+
+  // ---------- seleção múltipla ----------
+  const [sel, setSel] = useState(() => new Set());
+  const ultimoSel = useRef(null);
+  useEffect(() => { setSel(new Set()); ultimoSel.current = null; }, [chaveFiltros, conciliar]);
+  useEffect(() => {
+    // tira da seleção o que sumiu da lista
+    setSel((s) => {
+      if (!s.size) return s;
+      const ids = new Set(lista.map((l) => l.id));
+      const n = new Set([...s].filter((id) => ids.has(id)));
+      return n.size === s.size ? s : n;
+    });
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const visiveisRef = useRef(visiveis);
+  visiveisRef.current = visiveis;
+  const onSelecionar = useCallback((l, e) => {
+    const anterior = ultimoSel.current;
+    ultimoSel.current = l.id;
+    setSel((s) => {
+      const n = new Set(s);
+      const marcar = !s.has(l.id);
+      const ids = visiveisRef.current.map((x) => x.id);
+      if (e?.shiftKey && anterior && ids.includes(anterior)) {
+        // shift+clique: marca (ou desmarca) o intervalo inteiro
+        const [a, b] = [ids.indexOf(anterior), ids.indexOf(l.id)].sort((x, y) => x - y);
+        ids.slice(a, b + 1).forEach((id) => (marcar ? n.add(id) : n.delete(id)));
+      } else if (marcar) n.add(l.id);
+      else n.delete(l.id);
+      return n;
+    });
+  }, []);
+  const selIds = [...sel];
+  const somaSel = lista.filter((l) => sel.has(l.id)).reduce((s, l) => s + l.valor, 0);
+  const todosMarcados = visiveis.length > 0 && visiveis.every((l) => sel.has(l.id));
+  const [aplicandoLote, setAplicandoLote] = useState(false);
+  const aplicarLote = async (categoria_id) => {
+    setAplicandoLote(true);
+    try {
+      const r = await api("post", "/fin/lancamentos/categoria-lote", { ids: selIds, categoria_id, sobrescrever: true });
+      const nome = (categorias || []).find((c) => c.id === categoria_id)?.nome || "Categoria";
+      toast.success(`"${nome}" aplicada a ${r.aplicados} lançamento(s)`, r.ignorados ? { description: `${r.ignorados} não mudaram: ${r.motivo}` } : undefined);
+      setSel(new Set());
+      reload();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setAplicandoLote(false);
+    }
+  };
+
+  // ---------- ações ----------
+  const acao = async (fn) => {
+    try { await fn(); reload(); } catch (e) { toast.error(errMsg(e)); }
+  };
+  const onAplicar = useCallback((ids, conta_destino_id) => acao(async () => {
+    const r = await api("post", "/fin/aplicacoes/confirmar", { ids, conta_destino_id });
+    if (!r.confirmados) return toast.error("Não foi possível marcar como aplicação (lançamentos ligados a notas ou já marcados são ignorados)");
+    toast.success(`${r.confirmados} aplicação(ões)/resgate(s) ligado(s) à conta de aplicações${r.ignorados ? ` · ${r.ignorados} ignorado(s)` : ""}`);
+    setSel(new Set());
+  }), [api, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onDesfazer = useCallback((l) => acao(async () => {
+    await api("delete", `/fin/lancamentos/${l.id}/transferencia`);
+    toast.success("Aplicação desfeita");
+  }), [api, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onVincularDev = useCallback((l) => acao(async () => {
+    await api("post", `/fin/devolucoes/${l.devolucao_sugerida.id}/vincular`, { lancamento_id: l.id });
+    toast.success("Devolução conciliada com este crédito");
+  }), [api, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "aplicar aos iguais": pergunta depois de classificar
+  const [pergunta, setPergunta] = useState(null);
+  const [escolherIguais, setEscolherIguais] = useState(null);
+  const lembrar = async (id) => {
+    try {
+      await api("post", `/fin/lancamentos/${id}/lembrar-categoria`);
+      toast.success("Próximos extratos com a descrição idêntica receberão esta categoria");
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+
+  // ---------- painel lateral ----------
+  const foto = useRef(null);
+  const ultimaPos = useRef(0);
+  let aberto = abertoId ? lista.find((l) => l.id === abertoId) || null : null;
+  if (aberto) foto.current = aberto;
+  else if (abertoId && foto.current?.id === abertoId) aberto = foto.current;
+  const posicao = abertoId ? visiveis.findIndex((l) => l.id === abertoId) : -1;
+  if (posicao >= 0) ultimaPos.current = posicao;
+  const navegar = useCallback((d) => {
+    const ids = visiveisRef.current.map((l) => l.id);
+    if (!ids.length) return;
+    setAbertoId((atual) => {
+      const p = ids.indexOf(atual);
+      const base = p >= 0 ? p : ultimaPos.current - (d > 0 ? 1 : 0);
+      const alvo = ids[Math.max(0, Math.min(ids.length - 1, base + d))];
+      requestAnimationFrame(() => document.querySelector(`[data-testid="lanc-row-${alvo}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+      return alvo;
+    });
+  }, []);
+  const abrir = useCallback((l) => setAbertoId(l.id), []);
+
+  const onCategoria = useCallback(async (l, categoria_id) => {
     try {
       const r = await api("patch", `/fin/lancamentos/${l.id}`, { categoria_id });
-      toast.success(categoria_id ? "Categoria salva neste lançamento" : "Categoria removida deste lançamento", r?.transferencia ? { description: r.transferencia } : undefined);
+      const nome = (categorias || []).find((c) => c.id === categoria_id)?.nome || "";
+      const iguais = categoria_id ? r?.iguais || [] : [];
+      if (iguais.length) {
+        toast.success("Categoria salva neste lançamento", r?.transferencia ? { description: r.transferencia } : undefined);
+        setPergunta({ id: l.id, categoria_id, categoria_nome: nome, descricao: l.descricao, iguais });
+      } else {
+        toast.success(categoria_id ? "Categoria salva neste lançamento" : "Categoria removida deste lançamento", {
+          ...(r?.transferencia && { description: r.transferencia }),
+          ...(categoria_id && { action: { label: "Lembrar sempre", onClick: () => lembrar(l.id) } }),
+        });
+      }
+      // no modo Conciliar, o painel segue para o próximo da fila
+      if (conciliar && categoria_id && abertoId === l.id) navegar(1);
       reload();
     } catch (e) {
       toast.error(errMsg(e));
     }
-  };
+  }, [api, categorias, conciliar, abertoId, navegar, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const lista = data || [];
-  const contasAplic = (contas || []).filter((c) => c.tipo === "aplicacao");
-  const acao = async (fn) => {
-    try { await fn(); reload(); } catch (e) { toast.error(errMsg(e)); }
-  };
-  const onAplicar = (ids, conta_destino_id) => acao(async () => {
-    const r = await api("post", "/fin/aplicacoes/confirmar", { ids, conta_destino_id });
-    if (!r.confirmados) return toast.error("Não foi possível marcar como aplicação (lançamentos ligados a notas ou já marcados são ignorados)");
-    toast.success(`${r.confirmados} aplicação(ões)/resgate(s) ligado(s) à conta de aplicações${r.ignorados ? ` · ${r.ignorados} ignorado(s)` : ""}`);
-  });
-  const onDesfazer = (l) => acao(async () => {
-    await api("delete", `/fin/lancamentos/${l.id}/transferencia`);
-    toast.success("Aplicação desfeita");
-  });
-  const mostrarSaldo = f.conta !== TODOS;
-  const onVincularDev = (l) => acao(async () => {
-    await api("post", `/fin/devolucoes/${l.devolucao_sugerida.id}/vincular`, { lancamento_id: l.id });
-    toast.success("Devolução conciliada com este crédito");
-  });
+  // Esc limpa a seleção (quando o painel não está aberto)
+  useEffect(() => {
+    const tecla = (e) => {
+      if (e.key !== "Escape" || abertoId || ehCampo(e.target)) return;
+      if (sel.size) setSel(new Set());
+      else if (pergunta) setPergunta(null);
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [abertoId, sel, pergunta]);
+
   const [manual, setManual] = useState(null);
   const [excluir, setExcluir] = useState(null);
   const [conferir, setConferir] = useState(false);
@@ -370,36 +267,36 @@ export default function Lancamentos() {
       setExportando(false);
     }
   };
+
+  // dias agrupados
+  const dias = useMemo(() => {
+    const out = [];
+    for (const l of visiveis) {
+      const ult = out[out.length - 1];
+      if (ult && ult.data === l.data) ult.itens.push(l);
+      else out.push({ data: l.data, itens: [l] });
+    }
+    return out;
+  }, [visiveis]);
+  const comSelecao = podeEditar;
+  const filaZerada = conciliar && data && fila.pendentes === 0 && !Object.keys(fila.saindo).length;
+
+  let indice = 0;
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 mb-4">
-        <Filtro label="Conta" className="col-span-2 sm:col-span-1"><Opcoes value={f.conta} onChange={set("conta")} testid="lanc-filtro-conta" itens={[[TODOS, "Todas"], ...(contas || []).map((c) => [c.id, c.nome])]} /></Filtro>
-        <Filtro label="De"><DateField value={f.inicio} onChange={set("inicio")} testid="lanc-filtro-inicio" /></Filtro>
-        <Filtro label="Até"><DateField value={f.fim} onChange={set("fim")} testid="lanc-filtro-fim" /></Filtro>
-        <Filtro label="Tipo"><Opcoes value={f.tipo} onChange={set("tipo")} testid="lanc-filtro-tipo" itens={[[TODOS, "Entradas e saídas"], ["entrada", "Entradas"], ["saida", "Saídas (pagamentos)"]]} /></Filtro>
-        <Filtro label="Situação"><Opcoes value={f.situacao} onChange={set("situacao")} testid="lanc-filtro-situacao"
-          itens={[[TODOS, "Todas"], ["sem_identificacao", "Sem identificação"], ["com_nota", "Com nota"], ["com_categoria", "Com categoria"], ["sem_categoria", "Sem categoria"], ["aplicacao_sugerida", "Aplicações sugeridas"], ["aplicacao", "Aplicações/resgates"]]} /></Filtro>
-        <Filtro label="Valor (+ ou −)">
-          <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-neutro-400">R$</span>
-            <Input className="pl-9 bg-white tnum" inputMode="decimal" value={f.valor || ""} onChange={set("valor")} placeholder="0,00" title="Mostra entradas e saídas com esse valor" data-testid="lanc-filtro-valor" /></div>
-        </Filtro>
-        <Filtro label="Buscar">
-          <div className="flex gap-2">
-            <div className="relative flex-1"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" />
-              <Input className="pl-9 bg-white" value={f.busca} onChange={set("busca")} placeholder="Descrição" data-testid="lanc-filtro-busca" /></div>
-            {alterado && (
-              <Button variant="outline" size="icon" className="shrink-0" title="Limpar filtros" aria-label="Limpar filtros" onClick={limpar} data-testid="lanc-limpar-filtros-btn">
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </Filtro>
-      </div>
+    <div className={`transition-[padding] duration-500 ${aberto ? "2xl:pr-[540px]" : ""}`}>
+      <FiltrosCompactos f={f} setF={setF} contas={contas} categorias={categorias} alterado={alterado} limpar={limpar} />
       {saldo && <SaldoConsolidado s={saldo} f={f} contaNome={f.conta !== TODOS ? (contas || []).find((c) => c.id === f.conta)?.nome : null} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <span className="text-sm text-neutro-500" data-testid="lanc-contagem">{lista.length} lançamento(s) na tela</span>
         <div className="flex flex-wrap gap-2">
-          {podeEditar && <Button size="sm" onClick={() => setManual({})} data-testid="lanc-novo-manual-btn"><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>}
+          <Button variant={conciliar ? "default" : "outline"} size="sm" onClick={() => setConciliar(!conciliar)} aria-pressed={conciliar}
+            title="Mostra só o que falta identificar; a linha resolvida sai da fila" data-testid="lanc-conciliar-btn">
+            <CheckCheck className="h-4 w-4 mr-1" />Conciliar
+            {data && pendentesLista > 0 && (
+              <span key={pendentesLista} className={`ml-1.5 rounded-full px-1.5 text-[11px] font-bold tnum animate-in zoom-in-50 duration-300 ${conciliar ? "bg-white/20" : "bg-amber-100 text-amber-800"}`}>{pendentesLista}</span>
+            )}
+          </Button>
+          <SoEdicao><Button size="sm" onClick={() => setManual({})} data-testid="lanc-novo-manual-btn"><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button></SoEdicao>
           <Button variant="outline" size="sm" onClick={() => setConferir(true)} title="Garante que cada transferência entre contas esteja nas duas contas, sem duplicar" data-testid="lanc-conferir-transf-btn">
             <ArrowLeftRight className="h-4 w-4 mr-2 text-violet-700" />Conferir transferências
           </Button>
@@ -408,22 +305,64 @@ export default function Lancamentos() {
           </Button>
         </div>
       </div>
+      {conciliar && data && !filaZerada && <BarraConciliar identificados={fila.identificados} total={fila.total} onSair={() => setConciliar(false)} />}
       <SugeridasBar sugeridas={lista.filter((l) => l.sugestao_aplicacao)} contasAplic={contasAplic} onConfirmar={onAplicar} />
-      <Card className="shadow-none overflow-x-auto">
-        <Table data-testid="lancamentos-table" className={`table-fixed ${mostrarSaldo ? "min-w-[880px]" : "min-w-[760px]"}`}>
-          <TableHeader><TableRow className="bg-neutro-50 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
-            <TableHead className="w-[104px]">Data / Conta</TableHead><TableHead>Descrição / Notas</TableHead><TableHead className="text-right w-[112px]">Valor</TableHead>
-            <TableHead className="w-[27%]">Categoria</TableHead>
-            {mostrarSaldo && <TableHead className="text-right w-[120px]" title="Saldo da conta depois de cada lançamento">Saldo</TableHead>}
-            <TableHead className={mostrarSaldo ? "w-[136px] 2xl:w-[188px]" : "w-[172px] xl:w-[224px]"} />
-          </TableRow></TableHeader>
-          <TableBody>
-            {data && lista.length === 0 && <TableRow><TableCell colSpan={mostrarSaldo ? 6 : 5} className="text-center py-8 text-neutro-500">Nenhum lançamento encontrado.</TableCell></TableRow>}
-            {lista.map((l, i) => <Linha key={l.id} l={l} ultimoDoDia={i === lista.length - 1 || lista[i + 1].data !== l.data} saldoApos={mostrarSaldo ? saldo?.saldo_apos?.[l.id] : null} mostrarSaldo={mostrarSaldo} categorias={categorias || []} contasAplic={contasAplic} onCategoria={onCategoria} onAbrir={setAberto} onAnexos={setAnexosDe} onAplicar={onAplicar} onDesfazer={onDesfazer} onVincularDev={onVincularDev} onEditar={setManual} onExcluir={setExcluir} />)}
-          </TableBody>
-        </Table>
-      </Card>
+
+      {error && !data ? <EstadoErro erro={error} onTentar={reload} /> : !data ? <SkeletonLinhas n={8} colunas={4} /> : filaZerada ? (
+        <FilaZerada total={fila.total} onSair={() => setConciliar(false)} />
+      ) : visiveis.length === 0 ? (
+        <EstadoVazio icone={SearchX} titulo="Nenhum lançamento encontrado" testid="lanc-vazio"
+          texto={alterado ? "Nada com estes filtros. Tente outro período ou limpe os filtros." : "Importe o extrato do banco para os lançamentos aparecerem aqui."}
+          acao={alterado ? <Button variant="outline" size="sm" onClick={limpar}>Limpar filtros</Button>
+            : <SoEdicao><Button asChild size="sm"><Link href="/financeiro/importar"><FileUp className="h-4 w-4 mr-1" />Importar extrato</Link></Button></SoEdicao>} />
+      ) : (
+        <div className="rounded-2xl border bg-white" data-testid="lancamentos-table" role="list">
+          <div className="hidden md:grid gap-3 rounded-t-2xl border-b bg-neutro-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutro-500"
+            style={{ gridTemplateColumns: colunas(mostrarSaldo, comSelecao) }}>
+            {comSelecao && (
+              <input type="checkbox" className="h-4 w-4 cursor-pointer accent-brand-600" checked={todosMarcados} aria-label="Marcar todos da tela"
+                onChange={() => setSel(todosMarcados ? new Set() : new Set(visiveis.map((l) => l.id)))} data-testid="lanc-selecionar-todos" />
+            )}
+            <span>Descrição / Notas</span><span className="text-right">Valor</span><span>Categoria</span>
+            {mostrarSaldo && <span className="text-right" title="Saldo da conta depois de cada lançamento">Saldo</span>}
+            <span />
+          </div>
+          {dias.map((d) => (
+            <section key={d.data} aria-label={dataBR(d.data)}>
+              <CabecalhoDia data={d.data} itens={d.itens} saldoDia={saldo?.saldo_dia?.[d.data]} consolidado={!mostrarSaldo} fixo={!conciliar} />
+              {d.itens.map((l, j) => {
+                const i = indice++;
+                const e = entrada(i, { passo: 25, limite: 16, de: "bottom-2" });
+                return (
+                  <div key={l.id} className={e.className} style={e.style}>
+                    <LinhaLancamento l={l} ultimoDoDia={j === d.itens.length - 1} saldoApos={mostrarSaldo ? saldo?.saldo_apos?.[l.id] : null} mostrarSaldo={mostrarSaldo}
+                      categorias={categorias || []} contasAplic={contasAplic} comSelecao={comSelecao} selecionado={sel.has(l.id)} ativo={abertoId === l.id}
+                      saindo={conciliar ? fila.saindo[l.id] : 0} onSelecionar={onSelecionar}
+                      onCategoria={onCategoria} onAbrir={abrir} onAnexos={setAnexosDe} onAplicar={onAplicar} onDesfazer={onDesfazer} onVincularDev={onVincularDev}
+                      onEditar={setManual} onExcluir={setExcluir} />
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </div>
+      )}
       <p className="text-xs text-neutro-500 mt-2" data-testid="lanc-contagem">{lista.length} lançamento(s)</p>
+
+      {podeEditar && (
+        <BarraLote ids={selIds} soma={somaSel} total={visiveis.length} categorias={categorias || []} contasAplic={contasAplic} aplicando={aplicandoLote}
+          onAplicar={aplicarLote} onAplicacao={(conta) => onAplicar(selIds, conta)} onTodos={() => setSel(new Set(visiveis.map((l) => l.id)))} onLimpar={() => setSel(new Set())} />
+      )}
+      {podeEditar && pergunta && !sel.size && (
+        <PerguntaIguais key={pergunta.id + pergunta.categoria_id} pedido={pergunta} onFechar={() => setPergunta(null)}
+          onFeito={() => { setPergunta(null); reload(); }} onEscolher={() => { setEscolherIguais(pergunta); setPergunta(null); }} />
+      )}
+      {escolherIguais && <IguaisDialog pedido={escolherIguais} onClose={() => setEscolherIguais(null)} onDone={() => { setEscolherIguais(null); reload(); }} />}
+      {aberto && (
+        <PainelLancamento lanc={aberto} posicao={posicao} total={visiveis.length} categorias={categorias || []} contasAplic={contasAplic}
+          onCategoria={onCategoria} onAplicar={onAplicar} onDesfazer={onDesfazer} onNavegar={navegar} onClose={() => setAbertoId(null)}
+          onSaved={(r) => { if (r?.excluido) setAbertoId(null); reload(); }} onAnexos={reload} />
+      )}
       {conferir && <ConferirTransferencias inicio={f.inicio} fim={f.fim} onClose={() => setConferir(false)} onFeito={() => { setConferir(false); reload(); }} />}
       {manual && (
         <ManualDialog lanc={manual.id ? manual : null} contas={contas} categorias={categorias}
@@ -443,7 +382,6 @@ export default function Lancamentos() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-      {aberto && <LancamentoDialog lanc={aberto} onClose={() => setAberto(null)} onSaved={() => { setAberto(null); reload(); }} onAnexos={reload} />}
       {anexosDe && <AnexosLancamentoDialog lanc={anexosDe} onClose={() => setAnexosDe(null)} onChange={reload} />}
     </div>
   );
