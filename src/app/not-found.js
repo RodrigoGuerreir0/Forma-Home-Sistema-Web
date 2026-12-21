@@ -1,10 +1,6 @@
-import Link from "next/link";
+import NaoEncontrado from "@/telas/NaoEncontrado";
 
-export default function NaoEncontrado() {
-  return (
-    <div className="py-16 text-center">
-      <h1 className="text-xl font-semibold">Página não encontrada</h1>
-      <Link href="/" className="mt-4 inline-block text-brand-700 underline">Voltar ao Dashboard</Link>
-    </div>
-  );
+// página "não encontrada": aparece dentro da moldura do sistema (o layout raiz envolve com o Shell)
+export default function Pagina404() {
+  return <NaoEncontrado />;
 }

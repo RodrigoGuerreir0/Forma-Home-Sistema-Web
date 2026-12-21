@@ -8,7 +8,8 @@ import { brl, dataBR } from "@/lib/format";
 
 export function IguaisDialog({ pedido, onClose, onDone }) {
   const api = useApi();
-  const [sel, setSel] = useState([]);
+  // começa com todos marcados: o normal é aplicar a todos e desmarcar a exceção
+  const [sel, setSel] = useState(() => pedido.iguais.map((l) => l.id));
   const [lembrar, setLembrar] = useState(false);
   const [saving, setSaving] = useState(false);
   const todos = sel.length === pedido.iguais.length;

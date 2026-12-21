@@ -29,7 +29,7 @@ function Saidas({ contaId, data, valor, sel, setSel }) {
         </Button>
       </div>
       {todas && <Input placeholder="Buscar na descrição" value={busca} onChange={(e) => setBusca(e.target.value)} data-testid="pagar-saidas-busca" />}
-      <div className="max-h-56 overflow-y-auto border rounded-md">
+      <div className="max-h-56 overflow-auto border rounded-md">
         {lista && itens.length === 0 ? (
           <p className="text-xs text-neutro-500 p-3">{todas ? "Nenhuma saída encontrada." : "Nenhuma saída de mesmo valor até 3 dias da data. Você pode pagar sem vincular e vincular depois."}</p>
         ) : (
@@ -85,7 +85,7 @@ export function PagarContaDialog({ conta, contasBancarias, somenteVincular, onCl
         <DialogHeader><DialogTitle>{somenteVincular ? "Vincular ao extrato" : "Pagar conta"}</DialogTitle></DialogHeader>
         <p className="text-sm text-neutro-600"><span className="font-medium text-neutro-800">{conta.descricao}</span> · vence {dataBR(conta.vencimento)} · {brl(conta.valor)}{conta.valor_estimado && conta.status !== "paga" ? " (estimado)" : ""}</p>
         {!somenteVincular && (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Campo label="Data do pagamento"><DateField value={data} onChange={setData} clearable={false} testid="pagar-conta-data" /></Campo>
             <Campo label="Valor pago (R$)"><Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} data-testid="pagar-conta-valor-input" /></Campo>
             <Campo label="Conta bancária">
@@ -98,7 +98,7 @@ export function PagarContaDialog({ conta, contasBancarias, somenteVincular, onCl
               </Select>
             </Campo>
             {v > 0 && Math.abs(dif) >= 0.005 && (
-              <p className="col-span-3 text-xs text-amber-800" data-testid="pagar-conta-diferenca">{dif > 0 ? "Juros/acréscimo" : "Desconto"} de {brl(Math.abs(dif))} em relação ao valor da conta.</p>
+              <p className="sm:col-span-3 text-xs text-amber-800" data-testid="pagar-conta-diferenca">{dif > 0 ? "Juros/acréscimo" : "Desconto"} de {brl(Math.abs(dif))} em relação ao valor da conta.</p>
             )}
           </div>
         )}

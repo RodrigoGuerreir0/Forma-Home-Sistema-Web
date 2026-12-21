@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import LogoFormaHome from "@/components/LogoFormaHome";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
-import { abasVisiveis, destinoPermitido, podeAbrir, podeEditar } from "@/lib/permissoes";
+import { abasVisiveis, destinoPermitido, podeAbrir, podeEditar, rotaConhecida } from "@/lib/permissoes";
 import { EdicaoCtx } from "@/lib/edicao";
 import { BotaoComandos, Comandos } from "@/components/Comandos";
 
@@ -140,7 +140,7 @@ function Portao({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, carregando } = useSessao();
-  const pode = !!usuario && podeAbrir(usuario, pathname);
+  const pode = !!usuario && (podeAbrir(usuario, pathname) || !rotaConhecida(pathname));
   const destino = usuario && !pode ? destinoPermitido(usuario, pathname) : null;
   useEffect(() => {
     if (destino && destino !== pathname) router.replace(destino);
@@ -150,7 +150,7 @@ function Portao({ children }) {
     const edita = podeEditar(usuario, pathname);
     return (
       <EdicaoCtx.Provider value={edita}>
-        {!edita && (
+        {!edita && rotaConhecida(pathname) && (
           <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-brand-200 bg-brand-50 py-1 pl-1 pr-3 text-xs text-brand-800 animate-in fade-in slide-in-from-top-1 duration-300" data-testid="so-visualizar"
             title="Você pode consultar esta aba, mas não criar, alterar nem apagar. Peça a um administrador para liberar a edição.">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100"><Eye className="h-3.5 w-3.5" /></span>
