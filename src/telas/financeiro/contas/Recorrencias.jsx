@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 
 const PERIODO = { mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
@@ -28,6 +29,7 @@ export function EscopoDialog({ acao, onEscolher, onClose }) {
 
 export function RecorrenciasDialog({ onClose, onChange }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/fin/contas-pagar/recorrencias/lista");
   const [busy, setBusy] = useState(null);
   const agir = async (r, acao) => {
@@ -59,10 +61,10 @@ export function RecorrenciasDialog({ onClose, onChange }) {
                     <TableCell className="text-right tnum whitespace-nowrap">{brl(r.valor_previsto)}{r.tipo_valor === "variavel" && <div className="text-xs text-neutro-500">estimado</div>}</TableCell>
                     <TableCell className="tnum">{r.proximo_vencimento ? dataBR(r.proximo_vencimento) : "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap space-x-1">
-                      {r.status === "ativa"
+                      {podeEditar && (r.status === "ativa"
                         ? <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => agir(r, "pausar")} data-testid={`recorrencia-pausar-${r.id}`}>Pausar</Button>
-                        : <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => agir(r, "retomar")} data-testid={`recorrencia-retomar-${r.id}`}>Retomar</Button>}
-                      <Button size="sm" variant="ghost" className="text-red-700" disabled={busy === r.id} onClick={() => agir(r, "encerrar")} data-testid={`recorrencia-encerrar-${r.id}`}>Encerrar</Button>
+                        : <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => agir(r, "retomar")} data-testid={`recorrencia-retomar-${r.id}`}>Retomar</Button>)}
+                      {podeEditar && <Button size="sm" variant="ghost" className="text-red-700" disabled={busy === r.id} onClick={() => agir(r, "encerrar")} data-testid={`recorrencia-encerrar-${r.id}`}>Encerrar</Button>}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { CartaoDialog } from "@/telas/financeiro/cartoes/CartaoDialog";
 import { ExtratoCartao } from "@/telas/financeiro/cartoes/ExtratoCartao";
 
@@ -49,6 +50,7 @@ const CORES_BANCO = [
 const corCartao = (c) => (CORES_BANCO.find(([re]) => re.test(`${c.banco} ${c.nome}`)) || [null, "from-neutro-700 to-neutro-900"])[1];
 
 function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }) {
+  const podeEditar = useEdicao();
   return (
     <div className="flex gap-3 overflow-x-auto pb-1" data-testid="cartoes-lista">
       {(cartoes || []).map((c) => {
@@ -67,18 +69,18 @@ function ListaCartoes({ cartoes, selId, onSel, onEdit, onDel, onNovo, podeNovo }
             <div className="absolute left-4 bottom-10 h-6 w-8 rounded-md bg-gradient-to-br from-amber-200 to-amber-400 opacity-90" aria-hidden="true" />
             <div className="absolute left-4 right-3 bottom-3 flex items-end justify-between text-[11px] text-white/85">
               <span>fecha dia <b>{c.dia_fechamento}</b> · vence dia <b>{c.dia_vencimento}</b></span>
-              <span className="flex opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
+              {podeEditar && <span className="flex opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => e.stopPropagation()}>
                 <button type="button" className="rounded p-1 hover:bg-white/20" title="Editar cartão" onClick={() => onEdit(c)} data-testid={`editar-cartao-${c.id}`}><Pencil className="h-3.5 w-3.5" /></button>
                 <button type="button" className="rounded p-1 hover:bg-white/20" title="Excluir cartão" onClick={() => onDel(c)} data-testid={`excluir-cartao-${c.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
-              </span>
+              </span>}
             </div>
           </div>
         );
       })}
-      <button type="button" onClick={onNovo} disabled={!podeNovo} data-testid="novo-cartao-btn"
+      {podeEditar && <button type="button" onClick={onNovo} disabled={!podeNovo} data-testid="novo-cartao-btn"
         className="shrink-0 w-[180px] h-[136px] rounded-2xl border-2 border-dashed border-neutro-300 text-neutro-500 hover:border-brand-600 hover:text-brand-700 flex flex-col items-center justify-center gap-1 text-sm">
         <Plus className="h-5 w-5" />Novo cartão
-      </button>
+      </button>}
     </div>
   );
 }
@@ -88,6 +90,7 @@ function DetalheCartao({ cartao }) {
 }
 
 export default function Cartoes() {
+  const podeEditar = useEdicao();
   const { data: cartoes, reload } = useResource("/fin/cartoes");
   const { data: bancos } = useResource("/fin/bancos");
   const [selId, setSelId] = useState(null);
@@ -100,7 +103,7 @@ export default function Cartoes() {
   return (
     <div className="space-y-6">
       <ListaCartoes cartoes={cartoes} selId={selId} onSel={setSelId} onEdit={setEdit} onDel={setDel} onNovo={() => setEdit({})} podeNovo={!!bancos} />
-      {cartoes && cartoes.length === 0 && <p className="text-sm text-neutro-500">Cadastre um cartão para importar o extrato e lançar compras.</p>}
+      {cartoes && cartoes.length === 0 && <p className="text-sm text-neutro-500">{podeEditar ? "Cadastre um cartão para importar o extrato e lançar compras." : "Nenhum cartão cadastrado."}</p>}
       {sel && <DetalheCartao key={sel.id} cartao={sel} />}
       {edit && bancos && <CartaoDialog cartao={edit} bancos={bancos} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
       {del && <ExcluirCartao cartao={del} onClose={() => setDel(null)} onDone={() => { setDel(null); reload(); }} />}

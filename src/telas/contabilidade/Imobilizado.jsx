@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, FileSpreadsheet, Search, Pencil, Trash2, Archive, Undo2, Landmark, CreditCard, PenLine, FolderOpen, AlertTriangle, Sparkles, Loader2, Paperclip, FileText } from "lucide-react";
+import { Plus, FileSpreadsheet, Search, Pencil, Eye, Trash2, Archive, Undo2, Landmark, CreditCard, PenLine, FolderOpen, AlertTriangle, Sparkles, Loader2, Paperclip, FileText } from "lucide-react";
 import { AnexosPainel } from "@/components/AnexosPainel";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DateField } from "@/components/DateField";
 import { COR, brlC, brlCurto, Legenda } from "@/components/graficos";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { nomeMes } from "@/telas/contabilidade/comum";
 
@@ -137,6 +138,7 @@ const C = ({ label, children, className = "", dica }) => (
 // ---------- cadastro / edição ----------
 function BemDialog({ bem, contas, onClose, onSaved }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const novo = !bem.id;
   const manual = novo || bem.origem === "manual";
   const [f, setF] = useState({
@@ -180,12 +182,13 @@ function BemDialog({ bem, contas, onClose, onSaved }) {
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" data-testid="imob-dialog">
         <DialogHeader>
-          <DialogTitle>{novo ? "Novo bem do imobilizado" : "Editar bem"}</DialogTitle>
+          <DialogTitle>{novo ? "Novo bem do imobilizado" : podeEditar ? "Editar bem" : "Detalhes do bem"}</DialogTitle>
           <DialogDescription>
             {manual ? "Para bens comprados fora do extrato/cartão (ex.: já eram da empresa ou o sócio pagou)." : <>Identificado no <b>{O[0].toLowerCase()}</b>: {bem.origem_descricao} · {dataBR(bem.data_aquisicao)} · {brl(bem.valor)}. Valor e data vêm do pagamento.</>}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
+        {/* só visualização: o fieldset desabilita todos os campos de uma vez */}
+        <fieldset disabled={!podeEditar} className="grid grid-cols-2 gap-3 min-w-0">
           <C label="Nome do bem" className="col-span-2"><Input value={f.descricao} onChange={set("descricao")} placeholder="Ex.: Impressora 3D Bambu Lab A1 Mini" data-testid="imob-descricao" /></C>
           <C label="Tipo de bem (conta contábil)">
             <Select value={f.conta} onValueChange={trocarConta}>
@@ -218,7 +221,7 @@ function BemDialog({ bem, contas, onClose, onSaved }) {
           <C label="Nota fiscal"><Input value={f.nota_fiscal} onChange={set("nota_fiscal")} placeholder="Nº da NF" /></C>
           <C label="Onde está" className="col-span-2"><Input value={f.localizacao} onChange={set("localizacao")} placeholder="Ex.: Produção – bancada 2" /></C>
           <C label="Observação" className="col-span-2"><Input value={f.observacao} onChange={set("observacao")} /></C>
-        </div>
+        </fieldset>
         {valido && (
           <div className="rounded-lg border bg-neutro-50 px-4 py-3 grid grid-cols-3 gap-3 text-center text-sm">
             <div><div className="text-[11px] uppercase tracking-wide text-neutro-500">Depreciação mensal</div><div className="font-semibold tnum">{brl(mensal)}</div></div>
@@ -227,8 +230,8 @@ function BemDialog({ bem, contas, onClose, onSaved }) {
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={salvar} disabled={!valido || salvando} data-testid="imob-salvar">{salvando && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}{novo ? "Cadastrar bem" : "Salvar"}</Button>
+          <Button variant="outline" onClick={onClose}>{podeEditar ? "Cancelar" : "Fechar"}</Button>
+          {podeEditar && <Button onClick={salvar} disabled={!valido || salvando} data-testid="imob-salvar">{salvando && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}{novo ? "Cadastrar bem" : "Salvar"}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -274,12 +277,13 @@ function BaixaDialog({ bem, onClose, onSaved }) {
 }
 
 function NotasDialog({ bem, onClose, onChange }) {
+  const podeEditar = useEdicao();
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="imob-notas-dialog">
         <DialogHeader>
           <DialogTitle className="pr-6">Nota fiscal e documentos · {bem.descricao}</DialogTitle>
-          <DialogDescription>Aquisição em {dataBR(bem.data_aquisicao)} · {brl(bem.valor)}. Anexe a nota fiscal de compra (PDF ou XML), garantia, manual ou foto do bem.</DialogDescription>
+          <DialogDescription>Aquisição em {dataBR(bem.data_aquisicao)} · {brl(bem.valor)}.{podeEditar && " Anexe a nota fiscal de compra (PDF ou XML), garantia, manual ou foto do bem."}</DialogDescription>
         </DialogHeader>
         <AnexosPainel caminho={`/contabil/imobilizado/${bem.id}`} origem="imobilizado" tipoInicial="nota" aceitaXmlImagem onChange={onChange} />
       </DialogContent>
@@ -290,6 +294,7 @@ function NotasDialog({ bem, onClose, onChange }) {
 // ---------- tela ----------
 export default function Imobilizado() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/contabil/imobilizado");
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState(TODOS);
@@ -329,14 +334,14 @@ export default function Imobilizado() {
         <p className="text-sm text-neutro-500 max-w-3xl">Os bens aparecem aqui sozinhos quando um pagamento do <b>extrato</b> ou uma compra no <b>cartão</b> é classificada numa categoria de imobilizado. Confira o nome, o tipo e a vida útil de cada um. A depreciação vai para o DRE e o balancete automaticamente.</p>
         <div className="flex gap-2">
           <Button variant="outline" asChild><a href="/api/contabil/imobilizado/exportar.xlsx"><FileSpreadsheet className="h-4 w-4 mr-1.5 text-brand-700" />Exportar Excel</a></Button>
-          <Button onClick={() => setEditar({})} data-testid="imob-novo"><Plus className="h-4 w-4 mr-1.5" />Novo bem</Button>
+          {podeEditar && <Button onClick={() => setEditar({})} data-testid="imob-novo"><Plus className="h-4 w-4 mr-1.5" />Novo bem</Button>}
         </div>
       </div>
 
       {r.revisar > 0 && (
         <button type="button" onClick={() => setSituacao("revisar")} className="w-full flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left hover:bg-amber-100/70" data-testid="imob-revisar">
           <Sparkles className="h-5 w-5 text-amber-600 shrink-0" />
-          <span className="text-sm text-amber-900"><b>{r.revisar} bem(ns) identificado(s) automaticamente</b> nos pagamentos. Confira o nome, o tipo e a vida útil (clique no lápis). Depois de salvo, some deste aviso.</span>
+          <span className="text-sm text-amber-900"><b>{r.revisar} bem(ns) identificado(s) automaticamente</b> nos pagamentos.{podeEditar && " Confira o nome, o tipo e a vida útil (clique no lápis). Depois de salvo, some deste aviso."}</span>
           <span className="ml-auto text-xs font-medium text-amber-800 underline shrink-0">ver quais</span>
         </button>
       )}
@@ -405,7 +410,7 @@ export default function Imobilizado() {
           <TableBody>
             {lista.length === 0 && (
               <TableRow><TableCell colSpan={8} className="py-12 text-center text-sm text-neutro-500">
-                {itens.length ? "Nenhum bem neste filtro." : <>Nenhum bem ainda. Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D") ou clique em <b>Novo bem</b>.</>}
+                {itens.length ? "Nenhum bem neste filtro." : <>Nenhum bem ainda. Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D"){podeEditar && <> ou clique em <b>Novo bem</b></>}.</>}
               </TableCell></TableRow>
             )}
             {lista.map((b) => {
@@ -440,15 +445,17 @@ export default function Imobilizado() {
                   <TableCell className="align-top text-right whitespace-nowrap">
                     {b.origem !== "abertura" ? (
                       <>
-                        <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
+                        {(podeEditar || b.anexos_qtd > 0) && <Button variant="ghost" size="sm" className={`h-8 px-2 ${b.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
                           title={b.anexos_qtd ? `${b.anexos_qtd} documento(s) anexado(s)` : "Anexar nota fiscal (PDF, XML ou imagem)"} onClick={() => setNotas(b)} data-testid={`imob-notas-${b.id}`}>
                           <Paperclip className="h-4 w-4" />{b.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{b.anexos_qtd}</span>}
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => setEditar(b)} data-testid={`imob-editar-${b.id}`}><Pencil className="h-4 w-4" /></Button>
+                        </Button>}
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title={podeEditar ? "Editar" : "Ver detalhes"} onClick={() => setEditar(b)} data-testid={`imob-editar-${b.id}`}>{podeEditar ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                        {podeEditar && <>
                         {baixado
                           ? <Button variant="ghost" size="icon" className="h-8 w-8" title="Desfazer baixa" onClick={() => desfazerBaixa(b)}><Undo2 className="h-4 w-4" /></Button>
                           : <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-amber-700" title="Dar baixa (venda, descarte, perda)" onClick={() => setBaixa(b)} data-testid={`imob-baixa-${b.id}`}><Archive className="h-4 w-4" /></Button>}
                         {<Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir este bem" onClick={() => setExcluir(b)} data-testid={`imob-excluir-${b.id}`}><Trash2 className="h-4 w-4" /></Button>}
+                        </>}
                       </>
                     ) : <span className="text-[11px] text-neutro-400" title="Este bem foi cadastrado em Saldos de abertura">em Saldos de abertura</span>}
                   </TableCell>
@@ -461,8 +468,8 @@ export default function Imobilizado() {
 
       {editar && <BemDialog bem={editar} contas={data.contas} onClose={() => setEditar(null)} onSaved={() => { setEditar(null); reload(); }} />}
       {notas && <NotasDialog bem={notas} onClose={() => { setNotas(null); reload(); }} onChange={reload} />}
-      {baixa && <BaixaDialog bem={baixa} onClose={() => setBaixa(null)} onSaved={() => { setBaixa(null); reload(); }} />}
-      {excluir && (
+      {podeEditar && baixa && <BaixaDialog bem={baixa} onClose={() => setBaixa(null)} onSaved={() => { setBaixa(null); reload(); }} />}
+      {podeEditar && excluir && (
         <AlertDialog open onOpenChange={() => setExcluir(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>

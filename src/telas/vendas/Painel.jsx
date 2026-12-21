@@ -4,6 +4,8 @@ import { ShoppingBag, Undo2, Wallet, Receipt, Package, Upload, FileX2, ArrowRigh
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useResource } from "@/lib/api";
+import { useSessao } from "@/lib/sessao";
+import { podeEditar } from "@/lib/permissoes";
 import { brl } from "@/lib/format";
 import { BarrasDiarias, BarrasHorizontais, GraficoFluxo, Legenda, COR, brlCurto, brlC } from "@/components/graficos";
 import { Periodo, periodoSalvo, lembrar } from "./Periodo";
@@ -44,6 +46,10 @@ export default function Painel() {
   const [p, setP] = useState(periodoSalvo());
   const mudar = (v) => { lembrar(v); setP(v); };
   const { data } = useResource("/vendas/resumo", p);
+  const { usuario } = useSessao();
+  // atalhos só para quem pode gravar nas abas de destino
+  const podeImportar = podeEditar(usuario, "/vendas/importar");
+  const podeNomear = podeEditar(usuario, "/vendas/notas");
 
   if (!data) return <p className="text-sm text-neutro-500">Carregando...</p>;
   if (!data.total_notas) {
@@ -51,8 +57,10 @@ export default function Painel() {
       <Card className="shadow-none">
         <CardContent className="p-10 text-center space-y-3">
           <p className="text-neutro-700 font-medium">Nenhuma nota de venda importada ainda.</p>
+          {podeImportar && <>
           <p className="text-sm text-neutro-500">Baixe os XMLs das notas na UpSeller e importe aqui para ver o painel de vendas.</p>
           <Button asChild><Link href="/vendas/importar"><Upload className="h-4 w-4" />Importar XML</Link></Button>
+          </>}
         </CardContent>
       </Card>
     );
@@ -64,7 +72,7 @@ export default function Painel() {
     <div className="space-y-5">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <Periodo valor={p} onChange={mudar} />
-        <Button asChild variant="outline" size="sm" className="w-fit"><Link href="/vendas/importar"><Upload className="h-4 w-4" />Importar XML</Link></Button>
+        {podeImportar && <Button asChild variant="outline" size="sm" className="w-fit"><Link href="/vendas/importar"><Upload className="h-4 w-4" />Importar XML</Link></Button>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -95,7 +103,7 @@ export default function Painel() {
           <GraficoFluxo meses={data.por_mes} rotulos={["Vendas", "Devoluções", "Líquido"]} testid="grafico-vendas-mes" />
         </Painel_>
         <Painel_ className="xl:col-span-2" titulo="Vendas por canal" subtitulo="Pelo intermediador informado na nota"
-          acao={<Link href="/vendas/notas#canais" className="text-xs text-brand-700 hover:underline whitespace-nowrap">Nomear canais</Link>}>
+          acao={podeNomear && <Link href="/vendas/notas#canais" className="text-xs text-brand-700 hover:underline whitespace-nowrap">Nomear canais</Link>}>
           <BarrasHorizontais itens={data.por_canal.map((c) => ({ nome: `${c.nome} · ${num(c.qtd)} notas`, valor: c.valor }))} testid="vendas-canal" vazio="Sem vendas no período." />
           {data.por_canal.some((c) => c.devolucoes) && (
             <div className="mt-4 border-t pt-3 space-y-1">

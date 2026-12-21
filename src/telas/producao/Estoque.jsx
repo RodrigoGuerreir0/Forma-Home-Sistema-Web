@@ -4,6 +4,8 @@ import { Boxes, Printer, TrendingUp, AlertTriangle, Plus, Minus } from "lucide-r
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useResource } from "@/lib/api";
+import { useSessao } from "@/lib/sessao";
+import { podeEditar } from "@/lib/permissoes";
 import { BarrasDiarias, BarrasHorizontais, Legenda, COR } from "@/components/graficos";
 import { num, Bolinha } from "./comum";
 
@@ -24,6 +26,10 @@ function Kpi({ label, valor, detalhe, icon: Icon, alerta }) {
 
 export default function Estoque() {
   const { data } = useResource("/producao/estoque");
+  const { usuario } = useSessao();
+  // atalhos só para quem pode gravar nas abas de destino
+  const podeBaixar = podeEditar(usuario, "/producao/baixa");
+  const podeLancar = podeEditar(usuario, "/producao/lancar");
 
   // matriz modelo x cor
   const matriz = useMemo(() => {
@@ -50,10 +56,10 @@ export default function Estoque() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap justify-end gap-2 -mt-2">
-        <Button asChild variant="outline" size="sm"><Link href="/producao/baixa"><Minus className="h-4 w-4" />Baixa de vasos</Link></Button>
-        <Button asChild size="sm"><Link href="/producao/lancar"><Plus className="h-4 w-4" />Lançar produção</Link></Button>
-      </div>
+      {(podeBaixar || podeLancar) && <div className="flex flex-wrap justify-end gap-2 -mt-2">
+        {podeBaixar && <Button asChild variant="outline" size="sm"><Link href="/producao/baixa"><Minus className="h-4 w-4" />Baixa de vasos</Link></Button>}
+        {podeLancar && <Button asChild size="sm"><Link href="/producao/lancar"><Plus className="h-4 w-4" />Lançar produção</Link></Button>}
+      </div>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Vasos prontos em estoque" valor={num(t.saldo)} icon={Boxes} detalhe={`${data.itens.filter((i) => i.saldo > 0).length} combinações de modelo e cor`} />
@@ -71,7 +77,7 @@ export default function Estoque() {
         <CardContent>
           {!matriz.modelos.length ? (
             <p className="text-sm text-neutro-500 py-6 text-center">
-              Nenhum vaso em estoque. Comece em <Link href="/producao/lancar" className="text-brand-700 underline">Lançar produção</Link>.
+              Nenhum vaso em estoque.{podeLancar && <> Comece em <Link href="/producao/lancar" className="text-brand-700 underline">Lançar produção</Link>.</>}
             </p>
           ) : (
             <div className="overflow-x-auto">

@@ -19,6 +19,7 @@ import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
 import { AnexosPainel } from "@/components/AnexosPainel";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 import { mesBR } from "@/telas/financeiro/cartoes/util";
 import { ImportarCartaoDialog } from "@/telas/financeiro/cartoes/ImportarCartao";
@@ -99,6 +100,7 @@ function NotasDialog({ l, onClose, onDone }) {
 
 function ImportacoesDialog({ cartaoId, onClose, onChange }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource(`/fin/cartoes/${cartaoId}/extrato/importacoes`);
   const { data: cartoes } = useResource("/fin/cartoes");
   const outros = (cartoes || []).filter((c) => c.id !== cartaoId);
@@ -125,15 +127,15 @@ function ImportacoesDialog({ cartaoId, onClose, onChange }) {
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-2xl" data-testid="cartao-importacoes-dialog">
-        <DialogHeader><DialogTitle>Importações deste cartão</DialogTitle><DialogDescription>Importou no cartão errado? Use <b>Mover</b> para passar tudo para o cartão certo (mantém categorias e anexos) ou <b>Excluir</b> para apagar a importação inteira.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Importações deste cartão</DialogTitle>{podeEditar && <DialogDescription>Importou no cartão errado? Use <b>Mover</b> para passar tudo para o cartão certo (mantém categorias e anexos) ou <b>Excluir</b> para apagar a importação inteira.</DialogDescription>}</DialogHeader>
         <div className="rounded-md border divide-y text-sm">
           {data && data.length === 0 && <p className="p-4 text-neutro-500">Nenhuma importação ainda.</p>}
           {(data || []).map((i) => (
             <div key={i.id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1"><span className="font-medium truncate block" title={i.arquivo}>{i.arquivo || "(sem nome)"}</span>
                 <span className="text-xs text-neutro-500">{dataBR(i.criado_em)} · {i.qtd} linha(s) · {dataBR(i.inicio)} a {dataBR(i.fim)}{i.fatura ? ` · fatura ${mesBR(i.fatura)}` : ""} · {String(i.formato).toUpperCase()}</span></span>
-              {outros.length > 0 && <Button size="sm" variant="outline" onClick={() => setMover({ imp: i, destino: outros[0].id })} data-testid={`cartao-mover-${i.id}`}><ArrowRightLeft className="h-4 w-4 mr-1" />Mover</Button>}
-              <Button size="sm" variant="outline" className="text-red-700" onClick={() => setApagar(i)} data-testid={`cartao-desfazer-${i.id}`}><Trash2 className="h-4 w-4 mr-1" />Excluir</Button>
+              {podeEditar && outros.length > 0 && <Button size="sm" variant="outline" onClick={() => setMover({ imp: i, destino: outros[0].id })} data-testid={`cartao-mover-${i.id}`}><ArrowRightLeft className="h-4 w-4 mr-1" />Mover</Button>}
+              {podeEditar && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setApagar(i)} data-testid={`cartao-desfazer-${i.id}`}><Trash2 className="h-4 w-4 mr-1" />Excluir</Button>}
             </div>
           ))}
         </div>
@@ -254,9 +256,10 @@ const Kpi = ({ titulo, valor, sub, cor = "text-neutro-900", destaque }) => (
 );
 
 function Linha({ l, opcoes, marcada, onMarcar, onCategoria, onAnexos, onNotas, onExcluir }) {
+  const podeEditar = useEdicao();
   return (
     <TableRow data-testid={`cartao-linha-${l.id}`} className={marcada ? "bg-red-50/60" : undefined}>
-      <TableCell className="align-top px-3"><input type="checkbox" className="h-4 w-4 mt-0.5 accent-brand-700" checked={marcada} onChange={onMarcar} data-testid={`cartao-marcar-${l.id}`} /></TableCell>
+      {podeEditar && <TableCell className="align-top px-3"><input type="checkbox" className="h-4 w-4 mt-0.5 accent-brand-700" checked={marcada} onChange={onMarcar} data-testid={`cartao-marcar-${l.id}`} /></TableCell>}
       <TableCell className="align-top tnum text-[12.5px] font-medium text-neutro-700 whitespace-nowrap">{dataBR(l.data)}</TableCell>
       <TableCell className="align-top text-[12.5px] leading-snug text-neutro-800 break-words">
         {l.descricao}
@@ -272,22 +275,32 @@ function Linha({ l, opcoes, marcada, onMarcar, onCategoria, onAnexos, onNotas, o
       </TableCell>
       <TableCell className={`align-top text-right tnum text-[12.5px] font-semibold ${l.valor < 0 ? "text-neutro-900" : "text-green-700"}`}>{l.valor < 0 ? brl(-l.valor) : `+ ${brl(l.valor)}`}</TableCell>
       <TableCell className="align-top min-w-0">
-        <SelectBusca onCriar={criarCategoria} value={l.pagamento ? PAG : l.categoria_id || SEM} onChange={onCategoria} opcoes={opcoes} busca="Pesquisar classificação..." quebrar
-          className={`bg-white text-[12.5px] min-h-8 py-1 ${!l.pagamento && !l.categoria_id ? "border-amber-300 bg-amber-50" : ""}`} testid={`cartao-categoria-${l.id}`} />
+        {podeEditar ? (
+          <SelectBusca onCriar={criarCategoria} value={l.pagamento ? PAG : l.categoria_id || SEM} onChange={onCategoria} opcoes={opcoes} busca="Pesquisar classificação..." quebrar
+            className={`bg-white text-[12.5px] min-h-8 py-1 ${!l.pagamento && !l.categoria_id ? "border-amber-300 bg-amber-50" : ""}`} testid={`cartao-categoria-${l.id}`} />
+        ) : (
+          <span className={`text-[12.5px] ${!l.pagamento && !l.categoria_id ? "text-amber-700" : "text-neutro-800"}`} data-testid={`cartao-categoria-${l.id}`}>
+            {l.pagamento ? "Pagamento da fatura (não é despesa)" : (opcoes.find(([id]) => id === l.categoria_id)?.[1] || l.categoria_nome || "Sem categoria")}
+          </span>
+        )}
         {l.categoria_auto && l.categoria_id && <div className="mt-1 text-[11px] text-neutro-500">Automática (mesma descrição de antes)</div>}
       </TableCell>
       <TableCell className="align-top whitespace-nowrap text-right pr-3">
-        <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`} title={l.anexos_qtd ? `${l.anexos_qtd} arquivo(s) anexado(s)` : "Anexar comprovante ou nota (PDF, XML ou imagem)"} onClick={onAnexos} data-testid={`cartao-anexos-${l.id}`}>
-          <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
-        </Button>
-        {!l.pagamento && (
+        {(podeEditar || l.anexos_qtd > 0) && (
+          <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`} title={l.anexos_qtd ? `${l.anexos_qtd} arquivo(s) anexado(s)` : "Anexar comprovante ou nota (PDF, XML ou imagem)"} onClick={onAnexos} data-testid={`cartao-anexos-${l.id}`}>
+            <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
+          </Button>
+        )}
+        {podeEditar && !l.pagamento && (
           <Button variant="ghost" size="sm" className={`px-2 ${l.docs_fiscais.length ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`} title="Ligar nota fiscal recebida (Fiscal)" onClick={onNotas} data-testid={`cartao-notas-${l.id}`}>
             <Receipt className="h-4 w-4" />
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="px-2 text-neutro-400 hover:text-red-600" title="Excluir esta linha" onClick={onExcluir} data-testid={`cartao-excluir-${l.id}`}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        {podeEditar && (
+          <Button variant="ghost" size="sm" className="px-2 text-neutro-400 hover:text-red-600" title="Excluir esta linha" onClick={onExcluir} data-testid={`cartao-excluir-${l.id}`}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
       </TableCell>
     </TableRow>
   );
@@ -301,6 +314,7 @@ const STATUS = {
 
 export function ExtratoCartao({ cartao }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource(`/fin/cartoes/${cartao.id}/extrato`);
   const { data: categorias } = useCategorias();
   const [f, setF] = useState({ fatura: TODAS, inicio: "", fim: "" });
@@ -408,9 +422,9 @@ export function ExtratoCartao({ cartao }) {
     <div className="space-y-5" data-testid="extrato-cartao">
       {/* ações */}
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setImportar(true)} data-testid="extrato-cartao-importar"><Upload className="h-4 w-4 mr-1.5" />Importar extrato (OFX/CSV)</Button>
-        <Button variant="outline" onClick={() => setManual(true)} data-testid="extrato-cartao-manual"><Plus className="h-4 w-4 mr-1.5" />Novo lançamento manual</Button>
-        <Button variant="outline" onClick={() => setHistorico(true)} title="Excluir ou mover uma importação inteira" data-testid="extrato-cartao-importacoes"><History className="h-4 w-4 mr-1.5" />Importações</Button>
+        {podeEditar && <Button onClick={() => setImportar(true)} data-testid="extrato-cartao-importar"><Upload className="h-4 w-4 mr-1.5" />Importar extrato (OFX/CSV)</Button>}
+        {podeEditar && <Button variant="outline" onClick={() => setManual(true)} data-testid="extrato-cartao-manual"><Plus className="h-4 w-4 mr-1.5" />Novo lançamento manual</Button>}
+        <Button variant="outline" onClick={() => setHistorico(true)} title={podeEditar ? "Excluir ou mover uma importação inteira" : "Ver as importações deste cartão"} data-testid="extrato-cartao-importacoes"><History className="h-4 w-4 mr-1.5" />Importações</Button>
         <Button variant="outline" className="ml-auto" onClick={() => exportar("zip")} disabled={exportando || !itens.length} data-testid="extrato-cartao-exportar" title="Excel + XMLs das notas + comprovantes, do que está filtrado na tela">
           {exportando ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 mr-1.5 text-brand-700" />}Exportar para contabilidade
         </Button>
@@ -464,7 +478,7 @@ export function ExtratoCartao({ cartao }) {
         <div className="space-y-1.5 w-40"><Label className="text-xs text-neutro-600">até</Label><DateField value={f.fim} onChange={(v) => setF({ ...f, fim: v })} testid="extrato-cartao-fim" /></div>
         {filtrando && <Button variant="ghost" size="sm" onClick={() => { setF({ fatura: TODAS, inicio: "", fim: "" }); setAbertos(null); }}>Limpar filtros</Button>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {marcadas.size > 0 && <Button variant="outline" size="sm" className="text-red-700 border-red-200" onClick={() => setExcluirLinhas(todos.filter((i) => marcadas.has(i.id)))} data-testid="extrato-cartao-excluir-marcadas"><Trash2 className="h-4 w-4 mr-1.5" />Excluir selecionadas ({marcadas.size})</Button>}
+          {podeEditar && marcadas.size > 0 && <Button variant="outline" size="sm" className="text-red-700 border-red-200" onClick={() => setExcluirLinhas(todos.filter((i) => marcadas.has(i.id)))} data-testid="extrato-cartao-excluir-marcadas"><Trash2 className="h-4 w-4 mr-1.5" />Excluir selecionadas ({marcadas.size})</Button>}
           {grupos.length > 1 && (
             <Button variant="ghost" size="sm" onClick={() => setAbertos(abertosEfetivos.size === grupos.length ? new Set() : new Set(grupos.map((g) => g.mes)))}>
               {abertosEfetivos.size === grupos.length ? "Recolher todos os meses" : "Abrir todos os meses"}
@@ -476,7 +490,7 @@ export function ExtratoCartao({ cartao }) {
       {/* lista por mês */}
       {data && itens.length === 0 && (
         <Card className="shadow-none p-10 text-center text-sm text-neutro-500">
-          Nenhum lançamento {filtrando ? "neste filtro" : "neste cartão ainda"}. Use <b>Importar extrato (OFX/CSV)</b> ou <b>Novo lançamento manual</b>.
+          Nenhum lançamento {filtrando ? "neste filtro" : "neste cartão ainda"}.{podeEditar && <> Use <b>Importar extrato (OFX/CSV)</b> ou <b>Novo lançamento manual</b>.</>}
         </Card>
       )}
       <div className="space-y-3">
@@ -502,7 +516,7 @@ export function ExtratoCartao({ cartao }) {
                 <div className="overflow-x-auto">
                   <Table className="table-fixed min-w-[820px]">
                     <TableHeader><TableRow className="[&>th]:h-9 [&>th]:text-[11px] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wide [&>th]:text-neutro-500">
-                      <TableHead className="w-[40px] px-3"><input type="checkbox" className="h-4 w-4 accent-brand-700 align-middle" checked={todasG} onChange={() => marcarGrupo(g.linhas)} title="Selecionar todas deste mês" /></TableHead>
+                      {podeEditar && <TableHead className="w-[40px] px-3"><input type="checkbox" className="h-4 w-4 accent-brand-700 align-middle" checked={todasG} onChange={() => marcarGrupo(g.linhas)} title="Selecionar todas deste mês" /></TableHead>}
                       <TableHead className="w-[92px]">Data</TableHead><TableHead>Descrição</TableHead><TableHead className="w-[112px] text-right">Valor</TableHead>
                       <TableHead className="w-[30%]">Categoria</TableHead><TableHead className="w-[124px]" />
                     </TableRow></TableHeader>

@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/DateField";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { paraNumero } from "@/telas/financeiro/cartoes/util";
 import { Campo } from "@/telas/financeiro/contas/ContaDialog";
@@ -54,6 +55,7 @@ function Saidas({ contaId, data, valor, sel, setSel }) {
 
 export function PagarContaDialog({ conta, contasBancarias, somenteVincular, onClose, onSaved }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [data, setData] = useState(conta.data_pagamento || hojeISO());
   const [valor, setValor] = useState(String(conta.valor_pago ?? conta.valor).replace(".", ","));
   const [contaId, setContaId] = useState(conta.conta_bancaria_id || SEM);
@@ -105,9 +107,11 @@ export function PagarContaDialog({ conta, contasBancarias, somenteVincular, onCl
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} data-testid="pagar-conta-cancelar-btn">Cancelar</Button>
-          <Button onClick={salvar} disabled={somenteVincular ? !sel : !(data && v > 0)} data-testid="pagar-conta-confirmar-btn">
-            {somenteVincular ? "Vincular" : sel ? "Pagar e vincular" : "Confirmar pagamento"}
-          </Button>
+          {podeEditar && (
+            <Button onClick={salvar} disabled={somenteVincular ? !sel : !(data && v > 0)} data-testid="pagar-conta-confirmar-btn">
+              {somenteVincular ? "Vincular" : sel ? "Pagar e vincular" : "Confirmar pagamento"}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

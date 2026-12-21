@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, num, hojeISO } from "@/lib/format";
 import { temConsumo, nomeConsumo, nomeCompra, consumoTexto, compraTexto } from "@/lib/unidades";
+import { useEdicao } from "@/lib/edicao";
 
 const MOTIVOS_BAIXA = [["venda", "Venda"], ["perda", "Perda"], ["uso_interno", "Uso interno"], ["ajuste", "Ajuste"]];
 const DEVOLUCAO = "devolucao_fornecedor";
@@ -80,6 +81,7 @@ const Previa = ({ linhas, mao, corte }) => {
 
 export default function Baixa() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: insumos, reload: reloadIns } = useResource("/insumos");
   const { data: produtos, reload: reloadProd } = useResource("/produtos");
   const [alvo, setAlvo] = useState("produto");
@@ -92,6 +94,13 @@ export default function Baixa() {
   const [nfOrigem, setNfOrigem] = useState("");
   const [valorReceber, setValorReceber] = useState(null);
   const [emCompra, setEmCompra] = useState(false);
+  // a página inteira é um formulário de gravação: quem só vê recebe só o aviso
+  if (!podeEditar) return (
+    <div>
+      <PageHeader title="Baixa manual" subtitle="Saída de insumos por venda, perda, uso interno ou ajuste" />
+      <p className="text-sm text-neutro-600 rounded-md border bg-card px-4 py-3" data-testid="baixa-so-ver">Seu acesso a esta aba é só para visualizar. Para registrar baixas, peça a um administrador para liberar a edição.</p>
+    </div>
+  );
   if (!insumos || !produtos) return <p className="text-sm text-neutro-500">Carregando...</p>;
 
   const insSel = alvo === "insumo" ? insumos.find((i) => i.id === alvoId) : null;

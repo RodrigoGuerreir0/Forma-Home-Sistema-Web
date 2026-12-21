@@ -5,10 +5,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 export function DevolucaoSecao({ lanc, onSaved }) {
   const api = useApi();
-  const { data: pendentes } = useResource("/fin/devolucoes", { status: "aguardando_extrato" });
+  const podeEditar = useEdicao();
+  const { data: pendentes } = useResource(podeEditar ? "/fin/devolucoes" : null, { status: "aguardando_extrato" });
   const [devId, setDevId] = useState(lanc.devolucao_sugerida?.id || "");
   const dev = (pendentes || []).find((d) => d.id === devId);
   const acao = async (fn, msg) => {
@@ -19,10 +21,12 @@ export function DevolucaoSecao({ lanc, onSaved }) {
     return (
       <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900 flex flex-wrap items-center justify-between gap-2" data-testid="devolucao-conciliada">
         <span>Devolução conciliada: {d.insumo_nome}{d.fornecedor ? ` · ${d.fornecedor}` : ""}{d.nf_origem ? ` · NF ${d.nf_origem}` : ""} · a receber {brl(d.valor)} · recebido {brl(d.valor_recebido)}</span>
-        <Button variant="ghost" size="sm" onClick={() => acao(() => api("delete", `/fin/devolucoes/${d.id}/vincular`), "Vínculo removido")} data-testid="devolucao-desvincular-btn">Desvincular</Button>
+        {podeEditar && <Button variant="ghost" size="sm" onClick={() => acao(() => api("delete", `/fin/devolucoes/${d.id}/vincular`), "Vínculo removido")} data-testid="devolucao-desvincular-btn">Desvincular</Button>}
       </div>
     );
   }
+  // só consulta: sem devolução ligada, não há o que mostrar
+  if (!podeEditar) return null;
   return (
     <div className="space-y-2">
       <Label className="text-sm">Devolução a receber (aguardando extrato)</Label>

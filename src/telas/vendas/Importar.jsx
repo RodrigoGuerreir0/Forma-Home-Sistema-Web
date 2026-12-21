@@ -5,12 +5,14 @@ import { Upload, CheckCircle2, AlertTriangle, Loader2, FileArchive } from "lucid
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useApi, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 
 const num = (v) => new Intl.NumberFormat("pt-BR").format(Number(v) || 0);
 const tam = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1).replace(".", ",")} MB` : `${Math.ceil(b / 1024)} KB`);
 
 export default function Importar() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const input = useRef(null);
   const [arquivos, setArquivos] = useState([]);
   const [rodando, setRodando] = useState(false);
@@ -49,6 +51,11 @@ export default function Importar() {
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3 space-y-4">
+        {!podeEditar ? (
+          <div className="rounded-md border border-neutro-200 bg-neutro-50 px-4 py-3 text-sm text-neutro-700" data-testid="vendas-so-ver">
+            Seu acesso a esta aba é só para visualizar. Para importar, peça a um administrador para liberar a edição.
+          </div>
+        ) : (
         <Card className="shadow-none">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Importar XML das notas de venda</CardTitle>
@@ -106,6 +113,7 @@ export default function Importar() {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
 
       <Card className="shadow-none xl:col-span-2 h-fit">

@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, brl4, dataBR, num, UNIDADES } from "@/lib/format";
 import { parseNFe, custosRateados, sugerirFator, unidadeDoXml, fatorEmbalagem } from "@/lib/nfe";
+import { useEdicao } from "@/lib/edicao";
 
 const NOVO = "__novo__";
 const IMOB = "__imobilizado__";
@@ -176,6 +177,7 @@ function NotaCard({ nota, insumos, onUpdate, onRemove, onConfirmed }) {
 
 export default function ImportarXml() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const inputRef = useRef(null);
   const { data: insumos, reload } = useResource("/insumos");
   const [notas, setNotas] = useState([]);
@@ -226,7 +228,7 @@ export default function ImportarXml() {
 
   // vindo de Fiscal > Notas recebidas: já abre a nota escolhida
   useEffect(() => {
-    if (carregouDoc.current || !insumos) return;
+    if (!podeEditar || carregouDoc.current || !insumos) return;
     const id = new URLSearchParams(window.location.search).get("doc");
     if (!id) return;
     carregouDoc.current = true;
@@ -235,6 +237,11 @@ export default function ImportarXml() {
       .then((xml) => carregar([{ name: "nota.xml", text: async () => xml }]))
       .catch((e) => toast.error(e.message));
   }, [insumos]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // importar é a página toda (e até a leitura do XML grava): quem só vê recebe só o aviso
+  if (!podeEditar) return (
+    <p className="text-sm text-neutro-600 rounded-md border bg-card px-4 py-3" data-testid="importar-xml-so-ver">Seu acesso a esta aba é só para visualizar. Para importar notas, peça a um administrador para liberar a edição.</p>
+  );
 
   return (
     <div>

@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl } from "@/lib/format";
 
 export default function Plano() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/contabil/plano");
   const [busca, setBusca] = useState("");
   const [ver, setVer] = useState("categorias");
@@ -35,7 +37,7 @@ export default function Plano() {
       </div>
       {ver === "categorias" ? (
         <>
-          <p className="text-sm text-neutro-500">Cada categoria do Financeiro vira uma conta contábil. O sistema sugere a conta pelo nome da categoria; troque se quiser. Transferências e aplicações vão para "em trânsito" e se anulam quando as duas pontas existem.</p>
+          <p className="text-sm text-neutro-500">Cada categoria do Financeiro vira uma conta contábil. O sistema sugere a conta pelo nome da categoria{podeEditar ? "; troque se quiser" : ""}. Transferências e aplicações vão para "em trânsito" e se anulam quando as duas pontas existem.</p>
           <Card className="shadow-none overflow-x-auto">
             <table className="w-full text-sm min-w-[820px]">
               <thead><tr className="border-b bg-neutro-50 text-xs text-neutro-500">
@@ -47,8 +49,10 @@ export default function Plano() {
                   <tr key={c.id} className="border-b">
                     <td className="px-4 py-2">{c.nome}</td>
                     <td className="px-3 py-2 text-right text-xs text-neutro-500 tnum whitespace-nowrap">{c.lancamentos ? `${c.lancamentos} lanç. · ${brl(Math.abs(c.valor))}` : "sem uso"}</td>
-                    <td className="px-3 py-2"><SelectBusca value={c.conta} onChange={(v) => mudar(c, v)} opcoes={opcoes} busca="Buscar conta contábil..." quebrar className={c.personalizada ? "border-brand-300 bg-brand-50/50" : ""} /></td>
-                    <td className="pr-3 text-right">{c.personalizada && <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400" title="Voltar para a conta sugerida" onClick={() => mudar(c, c.sugerida)}><RotateCcw className="h-4 w-4" /></Button>}</td>
+                    <td className="px-3 py-2">{podeEditar
+                      ? <SelectBusca value={c.conta} onChange={(v) => mudar(c, v)} opcoes={opcoes} busca="Buscar conta contábil..." quebrar className={c.personalizada ? "border-brand-300 bg-brand-50/50" : ""} />
+                      : <span>{opcoes.find(([v]) => v === c.conta)?.[1] || c.conta}</span>}</td>
+                    <td className="pr-3 text-right">{podeEditar && c.personalizada && <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400" title="Voltar para a conta sugerida" onClick={() => mudar(c, c.sugerida)}><RotateCcw className="h-4 w-4" /></Button>}</td>
                   </tr>
                 ))}
               </tbody>

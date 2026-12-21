@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 function ContaDialog({ conta, bancos, onClose, onSaved }) {
   const api = useApi();
@@ -61,6 +62,7 @@ function ContaDialog({ conta, bancos, onClose, onSaved }) {
 }
 
 function Contas() {
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/fin/contas");
   const { data: bancos } = useResource("/fin/bancos");
   const [edit, setEdit] = useState(null);
@@ -68,7 +70,7 @@ function Contas() {
     <Card className="shadow-none">
       <CardHeader className="pb-2 flex-row items-center justify-between">
         <CardTitle className="text-base">Contas bancárias</CardTitle>
-        <Button size="sm" onClick={() => setEdit({})} disabled={!bancos} data-testid="nova-conta-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>
+        {podeEditar && <Button size="sm" onClick={() => setEdit({})} disabled={!bancos} data-testid="nova-conta-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>}
       </CardHeader>
       <CardContent>
         {data && data.length === 0 && <p className="text-sm text-neutro-500 py-4">Nenhuma conta cadastrada.</p>}
@@ -77,7 +79,7 @@ function Contas() {
             <li key={c.id} className="flex items-center justify-between py-2.5 text-sm" data-testid={`conta-row-${c.id}`}>
               <span><span className="font-medium">{c.nome}</span>{c.tipo === "aplicacao" && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-violet-50 text-violet-800 border border-violet-200 px-1.5 py-0.5">Aplicações</span>} <span className="text-neutro-500">· {c.banco} · saldo inicial {brl(c.saldo_inicial)}</span></span>
               <span className="flex items-center gap-3"><span className="tnum font-medium">{brl(c.saldo)}</span>
-                <Button variant="ghost" size="icon" onClick={() => setEdit(c)} data-testid={`editar-conta-${c.id}`}><Pencil className="h-4 w-4" /></Button></span>
+                {podeEditar && <Button variant="ghost" size="icon" onClick={() => setEdit(c)} data-testid={`editar-conta-${c.id}`}><Pencil className="h-4 w-4" /></Button>}</span>
             </li>
           ))}
         </ul>
@@ -89,6 +91,7 @@ function Contas() {
 
 function Categorias() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useCategorias();
   const [nome, setNome] = useState("");
   const [editando, setEditando] = useState(null);
@@ -101,10 +104,10 @@ function Categorias() {
     <Card className="shadow-none">
       <CardHeader className="pb-2"><CardTitle className="text-base">Categorias de pagamento</CardTitle></CardHeader>
       <CardContent>
-        <div className="flex gap-2 mb-3">
+        {podeEditar && <div className="flex gap-2 mb-3">
           <Input placeholder="Ex.: Aluguel, Energia, Impostos" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.key === "Enter" && nome.trim() && criar()} data-testid="categoria-nome-input" />
           <Button onClick={criar} disabled={!nome.trim()} data-testid="categoria-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Adicionar</Button>
-        </div>
+        </div>}
         {data && data.length === 0 && <p className="text-sm text-neutro-500 py-2">Nenhuma categoria criada.</p>}
         <ul className="divide-y">
           {(data || []).map((c) => (
@@ -114,11 +117,11 @@ function Categorias() {
               ) : (
                 <span><span className="font-medium">{c.nome}</span>{c.sistema && <span className="ml-2 inline-block whitespace-nowrap align-middle text-[11px] leading-4 rounded bg-brand-50 text-brand-800 border border-brand-200 px-1.5 py-0.5">{c.sistema === "frete_compra" ? "vai para o custo dos insumos" : "entra no CMV"}</span>} <span className="text-neutro-500">· {c.usos} lançamento(s)</span></span>
               )}
-              <span className="flex shrink-0">
+              {podeEditar && <span className="flex shrink-0">
                 <Button variant="ghost" size="icon" onClick={() => setEditando({ id: c.id, nome: c.nome })} data-testid={`editar-categoria-${c.id}`}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" disabled={c.usos > 0 || !!c.sistema} title={c.sistema ? "Categoria da mão de obra do CMV" : c.usos > 0 ? "Categoria em uso" : "Excluir"}
                   onClick={() => run(() => api("delete", `/fin/categorias/${c.id}`), "Categoria excluída")} data-testid={`excluir-categoria-${c.id}`}><Trash2 className="h-4 w-4" /></Button>
-              </span>
+              </span>}
             </li>
           ))}
         </ul>

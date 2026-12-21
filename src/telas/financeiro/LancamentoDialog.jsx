@@ -16,8 +16,9 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
 import { DevolucaoSecao } from "@/telas/financeiro/DevolucaoSecao";
 import { FreteSecao } from "@/telas/financeiro/FreteSecao";
+import { useEdicao } from "@/lib/edicao";
 
-function LinhaVinculo({ v, idx, notas, atual, onChange, onRemove }) {
+function LinhaVinculo({ v, idx, notas, atual, onChange, onRemove, podeEditar }) {
   const n = notas.find((x) => x.id === v.nota_id);
   const jaNeste = atual.find((x) => x.nota_id === v.nota_id)?.valor || 0;
   const aberto = n ? n.em_aberto + jaNeste : 0;
@@ -25,7 +26,7 @@ function LinhaVinculo({ v, idx, notas, atual, onChange, onRemove }) {
   return (
     <div className="grid grid-cols-12 gap-2 items-start" data-testid={`vinculo-linha-${idx}`}>
       <div className="col-span-7">
-        <Select value={v.nota_id} onValueChange={(id) => onChange({ ...v, nota_id: id })}>
+        <Select value={v.nota_id} onValueChange={(id) => onChange({ ...v, nota_id: id })} disabled={!podeEditar}>
           <SelectTrigger data-testid={`vinculo-nota-select-${idx}`}><SelectValue placeholder="Selecione a nota" /></SelectTrigger>
           <SelectContent>
             {opcoes.map((x) => <SelectItem key={x.id} value={x.id}>NF {x.numero} · {x.fornecedor} · {dataBR(x.data_emissao)} · {brl(x.valor_total)}</SelectItem>)}
@@ -33,8 +34,8 @@ function LinhaVinculo({ v, idx, notas, atual, onChange, onRemove }) {
         </Select>
         {n && <div className="text-xs text-neutro-500 mt-1">Em aberto para este pagamento: {brl(aberto)}</div>}
       </div>
-      <Input className="col-span-4" type="number" step="0.01" min="0" value={v.valor} onChange={(e) => onChange({ ...v, valor: e.target.value })} data-testid={`vinculo-valor-${idx}`} />
-      <Button variant="ghost" size="icon" className="col-span-1" onClick={onRemove} data-testid={`vinculo-remover-${idx}`}><Trash2 className="h-4 w-4" /></Button>
+      <Input className="col-span-4" type="number" step="0.01" min="0" value={v.valor} onChange={(e) => onChange({ ...v, valor: e.target.value })} disabled={!podeEditar} data-testid={`vinculo-valor-${idx}`} />
+      {podeEditar && <Button variant="ghost" size="icon" className="col-span-1" onClick={onRemove} data-testid={`vinculo-remover-${idx}`}><Trash2 className="h-4 w-4" /></Button>}
     </div>
   );
 }
@@ -63,6 +64,7 @@ function Sugestoes({ lista, onLigar }) {
 
 export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: notas } = useResource("/fin/notas");
   const pagamento = lanc.valor < 0 && !lanc.transferencia;
   const [obs, setObs] = useState(lanc.observacao || "");
@@ -134,37 +136,44 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-sm">Notas de compra pagas com este lançamento</Label>
-              <Button variant="outline" size="sm" onClick={adicionar} disabled={!notas} data-testid="vinculo-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Ligar nota</Button>
+              {podeEditar && <Button variant="outline" size="sm" onClick={adicionar} disabled={!notas} data-testid="vinculo-adicionar-btn"><Plus className="h-4 w-4 mr-1" />Ligar nota</Button>}
             </div>
-            <Sugestoes lista={(sugestoes || []).filter((x) => !(x.origem === "compra" ? vinc : fisc).some((v) => (v.nota_id || v.doc_id) === x.id))}
+            {podeEditar && <Sugestoes lista={(sugestoes || []).filter((x) => !(x.origem === "compra" ? vinc : fisc).some((v) => (v.nota_id || v.doc_id) === x.id))}
               onLigar={(x) => {
                 const valor = String(Math.min(x.em_aberto || x.valor, Math.max(restante, 0) || x.valor).toFixed(2));
                 if (x.origem === "compra") setVinc([...vinc.filter((v) => v.nota_id), { nota_id: x.id, valor }]);
                 else setFisc([...fisc.filter((v) => v.doc_id), { doc_id: x.id, valor }]);
                 toast.success(`${x.rotulo} adicionada. Confira e clique em Salvar.`);
-              }} />
+              }} />}
             {vinc.length === 0 && fisc.length === 0 && <p className="text-sm text-neutro-500">Nenhuma nota ligada.</p>}
             {notas && vinc.map((v, idx) => (
-              <LinhaVinculo key={idx} idx={idx} v={v} notas={notas} atual={lanc.vinculos}
+              <LinhaVinculo key={idx} idx={idx} v={v} notas={notas} atual={lanc.vinculos} podeEditar={podeEditar}
                 onChange={(nv) => setVinc(vinc.map((x, i) => (i === idx ? nv : x)))} onRemove={() => setVinc(vinc.filter((_, i) => i !== idx))} />
             ))}
             <div className="flex items-center justify-between pt-2">
               <Label className="text-sm">Notas do Fiscal (NF-e / NFS-e recebidas)</Label>
-              <Button variant="outline" size="sm" onClick={() => setFisc([...fisc, { doc_id: "", valor: String(Math.max(restante, 0).toFixed(2)) }])} disabled={!fiscais} data-testid="fiscal-ligar-btn"><Plus className="h-4 w-4 mr-1" />Ligar nota do Fiscal</Button>
+              {podeEditar && <Button variant="outline" size="sm" onClick={() => setFisc([...fisc, { doc_id: "", valor: String(Math.max(restante, 0).toFixed(2)) }])} disabled={!fiscais} data-testid="fiscal-ligar-btn"><Plus className="h-4 w-4 mr-1" />Ligar nota do Fiscal</Button>}
             </div>
             {fisc.map((v, idx) => (
               <div key={idx} className="grid grid-cols-12 gap-2 items-start" data-testid={`fiscal-linha-${idx}`}>
                 <div className="col-span-7">
-                  <SelectBusca value={v.doc_id} placeholder="Selecione a nota" busca="Pesquisar fornecedor, nº ou valor..."
-                    onChange={(id) => setFisc(fisc.map((x, i) => (i === idx ? { ...x, doc_id: id } : x)))}
-                    opcoes={(fiscais || []).filter((d) => d.id === v.doc_id || !fisc.some((x) => x.doc_id === d.id)).map((d) => [d.id, `${d.tipo === "nfse" ? "NFS-e" : "NF-e"} ${d.numero} · ${d.emitente_nome} · ${dataBR(d.data_emissao)} · ${brl(d.valor)}`])} />
+                  {podeEditar ? (
+                    <SelectBusca value={v.doc_id} placeholder="Selecione a nota" busca="Pesquisar fornecedor, nº ou valor..."
+                      onChange={(id) => setFisc(fisc.map((x, i) => (i === idx ? { ...x, doc_id: id } : x)))}
+                      opcoes={(fiscais || []).filter((d) => d.id === v.doc_id || !fisc.some((x) => x.doc_id === d.id)).map((d) => [d.id, `${d.tipo === "nfse" ? "NFS-e" : "NF-e"} ${d.numero} · ${d.emitente_nome} · ${dataBR(d.data_emissao)} · ${brl(d.valor)}`])} />
+                  ) : (() => {
+                    // só consulta: mostra a nota ligada como texto
+                    const d = infoFiscal(v.doc_id);
+                    return <div className="rounded-md border bg-neutro-50 px-3 py-2 text-sm truncate">{d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero} · {d.emitente_nome}</div>;
+                  })()}
                 </div>
-                <Input className="col-span-4" type="number" step="0.01" min="0" value={v.valor} onChange={(e) => setFisc(fisc.map((x, i) => (i === idx ? { ...x, valor: e.target.value } : x)))} />
-                <Button variant="ghost" size="icon" className="col-span-1" onClick={() => setFisc(fisc.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button>
+                <Input className="col-span-4" type="number" step="0.01" min="0" value={v.valor} onChange={(e) => setFisc(fisc.map((x, i) => (i === idx ? { ...x, valor: e.target.value } : x)))} disabled={!podeEditar} />
+                {podeEditar && <Button variant="ghost" size="icon" className="col-span-1" onClick={() => setFisc(fisc.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></Button>}
                 {v.doc_id && (() => {
                   const d = infoFiscal(v.doc_id);
                   if (d.tipo === "nfse") return <p className="col-span-12 -mt-1 text-xs text-neutro-500">Nota de serviço: não entra no estoque.</p>;
                   if (d.importada) return <p className="col-span-12 -mt-1 text-xs text-green-700 flex items-center gap-1"><PackageCheck className="h-3.5 w-3.5" />Já deu entrada no estoque.</p>;
+                  if (!podeEditar) return <p className="col-span-12 -mt-1 text-xs text-neutro-500">Esta NF-e ainda não entrou no estoque.</p>;
                   return (
                     <div className="col-span-12 -mt-1 flex flex-wrap items-center gap-2">
                       {d.resumo ? (
@@ -202,18 +211,18 @@ export function LancamentoDialog({ lanc, onClose, onSaved, onAnexos }) {
         </div>
         <div className="space-y-1.5">
           <Label className="text-sm">Observação</Label>
-          <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} data-testid="lancamento-obs-input" />
+          <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} disabled={!podeEditar} data-testid="lancamento-obs-input" />
         </div>
         <DialogFooter className="sm:justify-between gap-2">
           <div className="flex gap-2">
-            <Button variant="ghost" className="text-red-700" onClick={() => excluir(false)} data-testid="lancamento-excluir-btn">Excluir</Button>
-            {lanc.importacao_qtd > 1 && (
+            {podeEditar && <Button variant="ghost" className="text-red-700" onClick={() => excluir(false)} data-testid="lancamento-excluir-btn">Excluir</Button>}
+            {podeEditar && lanc.importacao_qtd > 1 && (
               <Button variant="ghost" className="text-red-700" onClick={() => excluir(true)} data-testid="lancamento-excluir-importacao-btn">Excluir importação ({lanc.importacao_qtd})</Button>
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose} data-testid="lancamento-cancelar-btn">Cancelar</Button>
-            <Button onClick={() => salvar()} disabled={saving || restante < -0.005} data-testid="lancamento-salvar-btn">Salvar</Button>
+            <Button variant="outline" onClick={onClose} data-testid="lancamento-cancelar-btn">{podeEditar ? "Cancelar" : "Fechar"}</Button>
+            {podeEditar && <Button onClick={() => salvar()} disabled={saving || restante < -0.005} data-testid="lancamento-salvar-btn">Salvar</Button>}
           </div>
         </DialogFooter>
       </DialogContent>

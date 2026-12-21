@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { hojeISO } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -16,6 +17,7 @@ const nomeComp = (c) => `${MESES_LONGOS[Number(c.slice(5, 7)) - 1]} de ${c.slice
 function MesDialog({ conta, competencia, arquivos, onClose, onMudou, enviar, enviando }) {
   const api = useApi();
   const input = useRef(null);
+  const podeEditar = useEdicao();
   const [apagando, setApagando] = useState(null);
   const apagar = async (a) => {
     setApagando(a.id);
@@ -40,9 +42,11 @@ function MesDialog({ conta, competencia, arquivos, onClose, onMudou, enviar, env
                 </div>
                 <Button asChild variant="ghost" size="icon" className="h-8 w-8" title="Abrir"><a href={`/api/fin/extratos-pdf/${a.id}/arquivo`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a></Button>
                 <Button asChild variant="ghost" size="icon" className="h-8 w-8" title="Baixar"><a href={`/api/fin/extratos-pdf/${a.id}/arquivo?baixar=1`}><Download className="h-4 w-4" /></a></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400 hover:text-red-600" title="Remover" disabled={apagando === a.id} onClick={() => apagar(a)}>
-                  {apagando === a.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                </Button>
+                {podeEditar && (
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400 hover:text-red-600" title="Remover" disabled={apagando === a.id} onClick={() => apagar(a)}>
+                    {apagando === a.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -50,7 +54,7 @@ function MesDialog({ conta, competencia, arquivos, onClose, onMudou, enviar, env
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="hidden" onChange={(e) => { enviar(conta.id, competencia, e.target.files); e.target.value = ""; }} />
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>Fechar</Button>
-          <Button onClick={() => input.current?.click()} disabled={enviando}>{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Adicionar PDF</Button>
+          {podeEditar && <Button onClick={() => input.current?.click()} disabled={enviando}>{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Adicionar PDF</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -59,6 +63,7 @@ function MesDialog({ conta, competencia, arquivos, onClose, onMudou, enviar, env
 
 export default function ExtratosPdf() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const hoje = hojeISO();
   const [ano, setAno] = useState(Number(hoje.slice(0, 4)));
   const { data, reload } = useResource("/fin/extratos-pdf", { ano });
@@ -115,7 +120,9 @@ export default function ExtratosPdf() {
         )}
       </div>
 
-      <p className="text-xs text-neutro-500">Clique num mês vazio para anexar o PDF do extrato (ou arraste o arquivo em cima dele). Clique num mês com PDF para abrir, baixar ou adicionar outro.</p>
+      <p className="text-xs text-neutro-500">{podeEditar
+        ? "Clique num mês vazio para anexar o PDF do extrato (ou arraste o arquivo em cima dele). Clique num mês com PDF para abrir, baixar ou adicionar outro."
+        : "Clique num mês com PDF para abrir ou baixar o extrato."}</p>
 
       {!data.contas.length ? (
         <Card className="shadow-none p-8 text-center text-sm text-neutro-500">Cadastre as contas bancárias em <b>Contas e categorias</b> para anexar os extratos.</Card>
@@ -154,7 +161,7 @@ export default function ExtratosPdf() {
                     const chave = `${conta.id}|${c}`;
                     const carregando = enviando === chave;
                     const sobre = arrastando === chave;
-                    const handlers = futuro ? {} : {
+                    const handlers = futuro || !podeEditar ? {} : {
                       onDragOver: (e) => { e.preventDefault(); setArrastando(chave); },
                       onDragLeave: () => setArrastando(null),
                       onDrop: (e) => { e.preventDefault(); setArrastando(null); enviar(conta.id, c, e.dataTransfer.files); },
@@ -169,7 +176,7 @@ export default function ExtratosPdf() {
                             <FileText className="h-4 w-4 text-brand-700" />
                             <span className="text-[10px] font-medium text-brand-800">{arqs.length > 1 ? `${arqs.length} PDFs` : "PDF"}</span>
                           </button>
-                        ) : futuro ? (
+                        ) : futuro || !podeEditar ? (
                           <div className="mx-auto h-11 w-12" />
                         ) : (
                           <button onClick={() => escolher(conta.id, c)} title={`Anexar extrato de ${nomeComp(c)}`}

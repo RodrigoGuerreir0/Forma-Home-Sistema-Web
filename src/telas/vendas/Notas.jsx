@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 import { Periodo, periodoSalvo, lembrar } from "./Periodo";
 
@@ -15,6 +16,7 @@ const COR_TIPO = { venda: "border border-green-200 bg-green-50 text-green-700", 
 
 function Canais() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/vendas/canais");
   const [edit, setEdit] = useState({});
   if (!data?.length) return null;
@@ -26,7 +28,7 @@ function Canais() {
     <Card className="shadow-none" id="canais">
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Canais de venda (intermediadores)</CardTitle>
-        <p className="text-xs text-neutro-500">O canal é identificado pelo CNPJ do intermediador na nota. Shopee e Mercado Livre já são reconhecidos; dê nome aos outros (ex.: TikTok Shop).</p>
+        <p className="text-xs text-neutro-500">O canal é identificado pelo CNPJ do intermediador na nota. Shopee e Mercado Livre já são reconhecidos{podeEditar ? "; dê nome aos outros (ex.: TikTok Shop)" : ""}.</p>
       </CardHeader>
       <CardContent>
         <ul className="divide-y text-sm">
@@ -41,7 +43,7 @@ function Canais() {
               ) : (
                 <>
                   <span className={`flex-1 ${c.nome ? "font-medium" : "text-amber-700"}`}>{c.nome || "Sem nome"}</span>
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => setEdit({ ...edit, [c.cnpj]: c.nome })}><Pencil className="h-3.5 w-3.5" />Nomear</Button>
+                  {podeEditar && <Button size="sm" variant="ghost" className="h-8" onClick={() => setEdit({ ...edit, [c.cnpj]: c.nome })}><Pencil className="h-3.5 w-3.5" />Nomear</Button>}
                 </>
               )}
               <span className="text-xs text-neutro-500 w-20 text-right">{num(c.notas)} notas</span>
@@ -82,6 +84,7 @@ function DefinirCanal({ params, canais, total, onFeito }) {
 }
 
 export default function Notas() {
+  const podeEditar = useEdicao();
   const [p, setP] = useState(periodoSalvo());
   const [f, setF] = useState({ tipo: "todos", situacao: "todos", canal: "todos", busca: "" });
   const [busca, setBusca] = useState("");
@@ -126,7 +129,7 @@ export default function Notas() {
         </Button>
       </div>
 
-      {f.canal === "direta" && data?.total > 0 && (
+      {podeEditar && f.canal === "direta" && data?.total > 0 && (
         <DefinirCanal params={params} canais={canais} total={data.total} onFeito={() => { reload(); reloadCanais(); }} />
       )}
 

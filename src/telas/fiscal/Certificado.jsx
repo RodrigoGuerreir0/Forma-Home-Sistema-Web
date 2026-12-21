@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { dataBR } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 export const fmtCnpj = (c) => (c && c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : c || "");
 
@@ -21,6 +22,7 @@ const lerBase64 = (arquivo) =>
 
 export default function Certificado() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: c, reload } = useResource("/fiscal/certificado");
   const [trocar, setTrocar] = useState(false);
   const [arquivo, setArquivo] = useState(null);
@@ -29,7 +31,7 @@ export default function Certificado() {
   const [salvando, setSalvando] = useState(false);
   const input = useRef(null);
   if (!c) return <p className="text-sm text-neutro-500">Carregando...</p>;
-  const mostrarForm = !c.configurado || trocar;
+  const mostrarForm = podeEditar && (!c.configurado || trocar);
 
   const salvar = async () => {
     if (!arquivo) return toast.error("Escolha o arquivo do certificado (.pfx ou .p12)");
@@ -72,12 +74,15 @@ export default function Certificado() {
                 Válido até {dataBR(c.validade)} {c.dias_para_vencer >= 0 ? `(${c.dias_para_vencer} dias)` : "(vencido)"}
               </div>
             </div>
-            <div className="flex gap-2 shrink-0">
+            {podeEditar && <div className="flex gap-2 shrink-0">
               <Button variant="outline" size="sm" onClick={() => setTrocar(!trocar)} data-testid="cert-trocar">{trocar ? "Cancelar" : "Trocar"}</Button>
               <Button variant="ghost" size="sm" className="text-red-700" onClick={remover} data-testid="cert-remover">Remover</Button>
-            </div>
+            </div>}
           </div>
         </Card>
+      )}
+      {!podeEditar && !c.configurado && (
+        <p className="text-sm text-neutro-600 rounded-md border bg-card px-4 py-3" data-testid="cert-so-ver">Nenhum certificado cadastrado. Seu acesso a esta aba é só para visualizar. Para cadastrar, peça a um administrador para liberar a edição.</p>
       )}
       {mostrarForm && (
         <Card className="shadow-none p-5 space-y-4" data-testid="cert-form">

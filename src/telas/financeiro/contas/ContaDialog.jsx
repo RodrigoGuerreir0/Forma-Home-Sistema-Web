@@ -10,6 +10,7 @@ import { SelectBusca } from "@/components/ui/select-busca";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateField } from "@/components/DateField";
 import { useApi, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { hojeISO } from "@/lib/format";
 import { paraNumero } from "@/telas/financeiro/cartoes/util";
 
@@ -61,6 +62,7 @@ function CamposRecorrencia({ f, set, edicao }) {
 
 export function ContaDialog({ conta, recorrencia, escopo, categorias, onClose, onSaved }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const edicao = Boolean(conta.id);
   const proximas = escopo === "proximas";
   const [f, setF] = useState(inicial(conta, proximas ? recorrencia : null));
@@ -87,12 +89,13 @@ export function ContaDialog({ conta, recorrencia, escopo, categorias, onClose, o
       setSalvando(false);
     }
   };
-  const titulo = edicao ? (proximas ? "Editar esta e as próximas" : "Editar conta") : "Nova conta";
+  const titulo = !podeEditar ? "Detalhes da conta" : edicao ? (proximas ? "Editar esta e as próximas" : "Editar conta") : "Nova conta";
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto" data-testid="conta-dialog">
         <DialogHeader><DialogTitle>{titulo}</DialogTitle></DialogHeader>
-        <div className="space-y-4">
+        {/* quem só vê: campos desabilitados (fieldset desabilita tudo dentro) */}
+        <fieldset disabled={!podeEditar} className="space-y-4 min-w-0">
           <Campo label="Descrição"><Input value={f.descricao} onChange={(e) => set("descricao")(e.target.value)} placeholder="Ex.: Aluguel do galpão" data-testid="conta-descricao-input" /></Campo>
           <div className="grid grid-cols-2 gap-3">
             <Campo label="Fornecedor / beneficiário (opcional)"><Input value={f.fornecedor} onChange={(e) => set("fornecedor")(e.target.value)} data-testid="conta-fornecedor-input" /></Campo>
@@ -116,10 +119,10 @@ export function ContaDialog({ conta, recorrencia, escopo, categorias, onClose, o
           {recorrente && <CamposRecorrencia f={f} set={set} edicao={edicao} />}
           {!edicao && f.repeticao === "recorrente" && <p className="text-xs text-neutro-500">As contas dos próximos 3 meses são geradas agora, e as seguintes conforme o tempo passa. Se o início ficar vazio, vale a data de vencimento.</p>}
           <Campo label="Observação"><Textarea rows={2} value={f.observacao} onChange={(e) => set("observacao")(e.target.value)} data-testid="conta-observacao-input" /></Campo>
-        </div>
+        </fieldset>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} data-testid="conta-cancelar-btn">Cancelar</Button>
-          <Button onClick={salvar} disabled={!valido || salvando} data-testid="conta-salvar-btn">{salvando ? "Salvando…" : "Salvar"}</Button>
+          <Button variant="outline" onClick={onClose} data-testid="conta-cancelar-btn">{podeEditar ? "Cancelar" : "Fechar"}</Button>
+          {podeEditar && <Button onClick={salvar} disabled={!valido || salvando} data-testid="conta-salvar-btn">{salvando ? "Salvando…" : "Salvar"}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
