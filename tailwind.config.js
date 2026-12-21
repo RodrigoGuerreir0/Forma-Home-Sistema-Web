@@ -82,6 +82,8 @@ module.exports = {
           }
         }
      ,
+        brilho: { '100%': { transform: 'translateX(100%)' } },
+        imprimir: { '0%': { transform: 'scaleY(1)' }, '60%, 100%': { transform: 'scaleY(0)' } },
         tremer: {
           '0%, 100%': { transform: 'translateX(0)' },
           '20%, 60%': { transform: 'translateX(-6px)' },
@@ -91,7 +93,8 @@ module.exports = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        tremer: 'tremer 0.4s ease-in-out'
+        tremer: 'tremer 0.4s ease-in-out',
+        brilho: 'brilho 1.6s ease-in-out infinite'
       }
     }
   },

@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut, Lock, Eye } from "lucide-react";
+import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut, Lock, Eye, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -10,6 +10,15 @@ import LogoFormaHome from "@/components/LogoFormaHome";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
 import { abasVisiveis, destinoPermitido, podeAbrir, podeEditar } from "@/lib/permissoes";
 import { EdicaoCtx } from "@/lib/edicao";
+import { BotaoComandos, Comandos } from "@/components/Comandos";
+
+// menu lateral fino (só ícones) também em tela grande, escolhido pela pessoa (Ctrl+B)
+const FinoCtx = createContext(false);
+/** classes que escondem o texto quando o menu está compacto: em tela média sempre; em tela grande só se recolhido */
+function useEsconde(compacto) {
+  const fino = useContext(FinoCtx);
+  return compacto ? (fino ? "hidden" : "hidden xl:inline") : "";
+}
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
@@ -28,6 +37,9 @@ const NAV_ADMIN = [{ to: "/usuarios", label: "Usuários", icon: Users, id: "usua
 function NavItems({ onClick, compacto = false }) {
   const pathname = usePathname();
   const { usuario } = useSessao();
+  const esconde = useEsconde(compacto);
+  const fino = useContext(FinoCtx);
+  const comSub = !compacto || !fino; // sub-abas só com o menu largo
   if (!usuario) return null;
   // só as áreas com pelo menos uma aba liberada; o link abre a primeira aba liberada da área
   const itens = NAV.map((n) => ({ ...n, href: abasVisiveis(usuario, n.id)[0]?.caminho })).filter((n) => n.href);
@@ -36,52 +48,77 @@ function NavItems({ onClick, compacto = false }) {
     <nav className="flex flex-col gap-0.5">
       {itens.map(({ to, href, label, icon: Icon, id }) => {
         const ativo = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
+        const subs = ativo && comSub && id !== "usuarios" ? abasVisiveis(usuario, id) : [];
         return (
+          <div key={to}>
           <Link
-            key={to}
             href={href}
             onClick={onClick}
             title={label}
             data-testid={`nav-${id}`}
-            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? "justify-center xl:justify-start" : ""} ${
+            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "justify-center" : "justify-center xl:justify-start") : ""} ${
               ativo
                 ? "bg-lateral-ativo text-white before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-argila-500"
                 : "text-lateral-texto hover:bg-white/5 hover:text-white"
             }`}
           >
             <Icon className={`h-4 w-4 shrink-0 ${ativo ? "text-argila-300" : ""}`} />
-            <span className={compacto ? "hidden xl:inline" : ""}>{label}</span>
+            <span className={esconde}>{label}</span>
           </Link>
+          {subs.length > 1 && (
+            <div className={`grid-rows-[1fr] ${compacto ? "hidden xl:grid" : "grid"} animate-in fade-in slide-in-from-top-1 duration-300`}>
+              <div className="ml-[22px] mt-0.5 mb-1 flex flex-col gap-px border-l border-lateral-borda pl-2">
+                {subs.map((x) => {
+                  const aqui = pathname === x.caminho;
+                  const edita = podeEditar(usuario, x.caminho);
+                  return (
+                    <Link key={x.chave} href={x.caminho} onClick={onClick} data-testid={`nav-sub-${x.chave}`}
+                      className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors ${aqui ? "bg-white/10 text-white font-semibold" : "text-lateral-texto hover:text-white"}`}>
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${edita ? "bg-green-400" : "bg-brand-400"}`} title={edita ? "ver e editar" : "somente ver"} />
+                      <span className="truncate">{x.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          </div>
         );
       })}
     </nav>
   );
 }
 
-const Brand = ({ compacto = false }) => (
-  <div className={`mb-6 flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start px-1 xl:px-3" : "px-3"}`}>
+function Brand({ compacto = false }) {
+  const fino = useContext(FinoCtx);
+  const esconde = useEsconde(compacto);
+  return (
+  <div className={`mb-5 flex items-center gap-2.5 ${compacto ? (fino ? "justify-center px-1" : "justify-center xl:justify-start px-1 xl:px-3") : "px-3"}`}>
     <span title="Gestão Forma Home" className="shrink-0 text-white"><LogoFormaHome className="h-10 w-10 xl:h-11 xl:w-11" traco={1.4} /></span>
-    <div className={`min-w-0 ${compacto ? "hidden xl:block" : ""}`}>
+    <div className={`min-w-0 ${esconde.replace("xl:inline", "xl:block")}`}>
       <div className="text-xs font-medium text-lateral-texto leading-tight">Gestão</div>
       <div className="text-base font-bold text-white leading-tight">Forma Home</div>
     </div>
   </div>
-);
+  );
+}
 
 /** Usuário logado e botão de sair, no pé do menu. */
 function Conta({ compacto = false }) {
   const { usuario, sair } = useSessao();
+  const fino = useContext(FinoCtx);
+  const esconde = useEsconde(compacto);
   if (!usuario) return null;
   const ini = usuario.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
   return (
-    <div className={`flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start" : ""}`}>
+    <div className={`flex items-center gap-2.5 ${compacto ? (fino ? "justify-center" : "justify-center xl:justify-start") : ""}`}>
       <span className="grid place-items-center h-9 w-9 shrink-0 rounded-full bg-lateral-ativo text-xs font-bold text-white" title={usuario.nome}>{ini}</span>
-      <div className={`min-w-0 flex-1 ${compacto ? "hidden xl:block" : ""}`}>
+      <div className={`min-w-0 flex-1 ${esconde.replace("xl:inline", "xl:block")}`}>
         <div className="text-sm font-semibold text-white truncate">{usuario.nome}</div>
         <div className="text-xs text-lateral-texto truncate">{usuario.papel === "admin" ? "Administrador" : usuario.email}</div>
       </div>
       <button type="button" onClick={sair} title="Sair" aria-label="Sair do sistema" data-testid="sair"
-        className={`grid place-items-center h-9 w-9 shrink-0 rounded-lg text-lateral-texto hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? "hidden xl:grid" : ""}`}>
+        className={`grid place-items-center h-9 w-9 shrink-0 rounded-lg text-lateral-texto hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "hidden" : "hidden xl:grid") : ""}`}>
         <LogOut className="h-4 w-4" />
       </button>
     </div>
@@ -108,22 +145,23 @@ function Portao({ children }) {
   useEffect(() => {
     if (destino && destino !== pathname) router.replace(destino);
   }, [destino, pathname, router]);
-  if (carregando || !usuario) return <p className="text-sm text-neutro-500">Carregando...</p>;
+  if (carregando || !usuario) return <Abertura />;
   if (pode) {
     const edita = podeEditar(usuario, pathname);
     return (
       <EdicaoCtx.Provider value={edita}>
         {!edita && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="so-visualizar">
-            <Eye className="h-4 w-4 shrink-0" />
-            <span><strong className="font-semibold">Somente visualização.</strong> Você pode consultar esta aba, mas não criar, alterar nem apagar.</span>
+          <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-brand-200 bg-brand-50 py-1 pl-1 pr-3 text-xs text-brand-800 animate-in fade-in slide-in-from-top-1 duration-300" data-testid="so-visualizar"
+            title="Você pode consultar esta aba, mas não criar, alterar nem apagar. Peça a um administrador para liberar a edição.">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-100"><Eye className="h-3.5 w-3.5" /></span>
+            <span className="truncate"><strong className="font-semibold">Somente visualização.</strong> Você consulta, mas não cria, altera nem apaga.</span>
           </div>
         )}
         {children}
       </EdicaoCtx.Provider>
     );
   }
-  if (destino) return <p className="text-sm text-neutro-500">Carregando...</p>;
+  if (destino) return <Abertura />;
   return (
     <div className="max-w-md mx-auto mt-16 text-center" data-testid="sem-acesso">
       <span className="mx-auto grid place-items-center h-12 w-12 rounded-full bg-neutro-100 text-neutro-500"><Lock className="h-5 w-5" /></span>
@@ -133,15 +171,41 @@ function Portao({ children }) {
   );
 }
 
+/** Tela de abertura enquanto a sessão carrega: o logo "imprime" de baixo para cima. */
+function Abertura() {
+  return (
+    <div className="grid min-h-[60vh] place-items-center" data-testid="abertura" aria-busy="true" aria-label="Carregando">
+      <div className="flex flex-col items-center gap-3 animate-in fade-in duration-700">
+        <span className="relative grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-lateral text-white">
+          <LogoFormaHome className="h-11 w-11" traco={1.3} />
+          <span className="absolute inset-x-0 bottom-0 h-full origin-bottom bg-lateral/70 motion-safe:animate-[imprimir_1.6s_ease-in-out_infinite]" />
+        </span>
+        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-neutro-400">Carregando</span>
+      </div>
+    </div>
+  );
+}
+
 function Moldura({ children }) {
   const [open, setOpen] = useState(false);
+  const [fino, setFino] = useState(false);
+  useEffect(() => { try { setFino(localStorage.getItem("fh-menu-fino") === "1"); } catch {} }, []);
+  const alternar = useCallback(() => setFino((v) => { try { localStorage.setItem("fh-menu-fino", v ? "0" : "1"); } catch {} return !v; }), []);
   return (
+    <FinoCtx.Provider value={fino}>
     <div className="min-h-screen flex">
       <Toaster richColors position="top-right" />
-      <aside className="hidden md:flex w-[68px] xl:w-60 shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 xl:p-4 sticky top-0 h-screen">
+      <Comandos onAlternarMenu={alternar} />
+      <aside className={`hidden md:flex w-[68px] ${fino ? "" : "xl:w-60"} shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 ${fino ? "" : "xl:p-4"} sticky top-0 h-screen transition-[width] duration-300`} data-testid="menu-lateral" data-fino={fino ? "1" : "0"}>
         <Brand compacto />
-        <NavItems compacto />
-        <div className="mt-auto pt-4 border-t border-lateral-borda xl:px-1"><Conta compacto /></div>
+        <BotaoComandos compacto />
+        <div className="-mx-1 flex-1 overflow-y-auto px-1 [scrollbar-width:none]"><NavItems compacto /></div>
+        <button type="button" onClick={alternar} data-testid="recolher-menu" title={fino ? "Abrir o menu (Ctrl B)" : "Recolher o menu (Ctrl B)"}
+          className={`mt-2 hidden xl:flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-lateral-texto hover:bg-white/5 hover:text-white ${fino ? "justify-center" : ""}`}>
+          {fino ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          {!fino && <span>Recolher menu</span>}
+        </button>
+        <div className={`pt-3 border-t border-lateral-borda ${fino ? "" : "xl:px-1"}`}><Conta compacto /></div>
       </aside>
       <div className="flex-1 min-w-0">
         <header className="md:hidden flex items-center justify-between bg-lateral text-white px-4 h-14 sticky top-0 z-30">
@@ -149,9 +213,10 @@ function Moldura({ children }) {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" aria-label="Abrir menu" data-testid="menu-mobile"><Menu className="h-5 w-5" /></Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-4 bg-lateral border-lateral-borda text-white [&>button]:text-white">
+            <SheetContent side="left" className="w-64 overflow-y-auto p-4 bg-lateral border-lateral-borda text-white [&>button]:text-white">
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <Brand />
+              <BotaoComandos />
               <NavItems onClick={() => setOpen(false)} />
               <div className="mt-6 pt-4 border-t border-lateral-borda"><Conta /></div>
             </SheetContent>
@@ -162,5 +227,6 @@ function Moldura({ children }) {
         <main className="max-w-[1700px] mx-auto p-4 md:p-6 xl:p-8"><Portao>{children}</Portao></main>
       </div>
     </div>
+    </FinoCtx.Provider>
   );
 }
