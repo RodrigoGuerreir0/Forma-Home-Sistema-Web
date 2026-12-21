@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut, Lock } from "lucide-react";
+import { LayoutDashboard, Boxes, Package, PackageMinus, History, Menu, Landmark, FileText, Printer, TrendingUp, BookOpenCheck, Users, LogOut, Lock, Eye } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import LogoFormaHome from "@/components/LogoFormaHome";
 import { SessaoProvider, useSessao } from "@/lib/sessao";
-import { abasVisiveis, destinoPermitido, podeAbrir } from "@/lib/permissoes";
+import { abasVisiveis, destinoPermitido, podeAbrir, podeEditar } from "@/lib/permissoes";
+import { EdicaoCtx } from "@/lib/edicao";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, id: "dashboard" },
@@ -108,7 +109,20 @@ function Portao({ children }) {
     if (destino && destino !== pathname) router.replace(destino);
   }, [destino, pathname, router]);
   if (carregando || !usuario) return <p className="text-sm text-neutro-500">Carregando...</p>;
-  if (pode) return children;
+  if (pode) {
+    const edita = podeEditar(usuario, pathname);
+    return (
+      <EdicaoCtx.Provider value={edita}>
+        {!edita && (
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="so-visualizar">
+            <Eye className="h-4 w-4 shrink-0" />
+            <span><strong className="font-semibold">Somente visualização.</strong> Você pode consultar esta aba, mas não criar, alterar nem apagar.</span>
+          </div>
+        )}
+        {children}
+      </EdicaoCtx.Provider>
+    );
+  }
   if (destino) return <p className="text-sm text-neutro-500">Carregando...</p>;
   return (
     <div className="max-w-md mx-auto mt-16 text-center" data-testid="sem-acesso">

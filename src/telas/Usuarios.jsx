@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -20,53 +19,89 @@ import { AREAS, TODAS_CHAVES } from "@/lib/permissoes";
 const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
 const dataBR = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "");
 
-/** "Produção (2 de 6), Fiscal" — resumo do que o usuário vê, para a lista. */
-function resumoAcesso(permissoes) {
-  const partes = AREAS.map((a) => {
-    const n = a.abas.filter((x) => permissoes.includes(x.chave)).length;
-    if (!n) return null;
-    return n === a.abas.length ? a.label : `${a.label} (${n} de ${a.abas.length})`;
+const NIVEIS = [
+  { id: "nenhum", label: "Não vê", ativo: "bg-white text-neutro-700 shadow-sm" },
+  { id: "ver", label: "Ver", ativo: "bg-brand-600 text-white shadow-sm" },
+  { id: "editar", label: "Editar", ativo: "bg-green-600 text-white shadow-sm" },
+];
+
+/** Nível do usuário numa aba: "nenhum", "ver" (só consulta) ou "editar". */
+const nivelDe = (f, c) => (f.edicao.includes(c) ? "editar" : f.permissoes.includes(c) ? "ver" : "nenhum");
+
+/** "Produção (2 de 6, só ver), Fiscal" — resumo do que o usuário vê e edita, para a lista. */
+function resumoAcesso(permissoes, edicao) {
+  return AREAS.map((a) => {
+    const vistas = a.abas.filter((x) => permissoes.includes(x.chave) || edicao.includes(x.chave));
+    if (!vistas.length) return null;
+    const editaveis = vistas.filter((x) => edicao.includes(x.chave)).length;
+    const notas = [];
+    if (vistas.length < a.abas.length) notas.push(`${vistas.length} de ${a.abas.length}`);
+    if (!editaveis) notas.push("só ver");
+    else if (editaveis < vistas.length) notas.push(`edita ${editaveis}`);
+    return notas.length ? `${a.label} (${notas.join(", ")})` : a.label;
   }).filter(Boolean);
-  return partes;
 }
 
-/** Áreas e abas com caixas de marcar. Marcar a área marca todas as abas dela. */
+/** Três botões lado a lado: Não vê / Ver / Editar. valor null = abas da área em níveis diferentes. */
+function SeletorNivel({ valor, onChange, testid, rotulo }) {
+  return (
+    <div role="radiogroup" aria-label={rotulo} className="inline-flex shrink-0 rounded-md border bg-neutro-100 p-0.5">
+      {NIVEIS.map((n) => (
+        <button key={n.id} type="button" role="radio" aria-checked={valor === n.id} onClick={() => onChange(n.id)}
+          data-testid={`${testid}-${n.id}`}
+          className={`h-7 px-2.5 rounded text-xs font-medium transition-colors ${valor === n.id ? n.ativo : "text-neutro-500 hover:text-neutro-900"}`}>
+          {n.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Áreas e abas, cada uma com o nível de acesso. Mudar o nível da área muda todas as abas dela. */
 function EditorPermissoes({ valor, onChange }) {
-  const tem = (c) => valor.includes(c);
-  const trocar = (chaves, ligar) => {
-    const s = new Set(valor);
-    chaves.forEach((c) => (ligar ? s.add(c) : s.delete(c)));
-    onChange(TODAS_CHAVES.filter((c) => s.has(c)));
+  const definir = (chaves, nivel) => {
+    const ver = new Set(valor.permissoes), edita = new Set(valor.edicao);
+    for (const c of chaves) {
+      ver.delete(c); edita.delete(c);
+      if (nivel !== "nenhum") ver.add(c);
+      if (nivel === "editar") edita.add(c);
+    }
+    onChange({ permissoes: TODAS_CHAVES.filter((c) => ver.has(c)), edicao: TODAS_CHAVES.filter((c) => edita.has(c)) });
   };
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">O que pode ver</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="text-sm font-medium">O que pode ver e editar</span>
+          <p className="text-xs text-neutro-500">Ver: só consulta. Editar: consulta e também cria, altera e apaga.</p>
+        </div>
         <div className="flex gap-1">
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onChange([...TODAS_CHAVES])} data-testid="perm-tudo">Liberar tudo</Button>
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => onChange([])} data-testid="perm-nada">Tirar tudo</Button>
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => definir(TODAS_CHAVES, "ver")} data-testid="perm-tudo-ver">Ver tudo</Button>
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => definir(TODAS_CHAVES, "editar")} data-testid="perm-tudo">Editar tudo</Button>
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => definir(TODAS_CHAVES, "nenhum")} data-testid="perm-nada">Tirar tudo</Button>
         </div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="space-y-2">
         {AREAS.map((a) => {
           const chaves = a.abas.map((x) => x.chave);
-          const n = chaves.filter(tem).length;
-          const estado = n === 0 ? false : n === chaves.length ? true : "indeterminate";
+          const niveis = chaves.map((c) => nivelDe(valor, c));
+          const daArea = niveis.every((n) => n === niveis[0]) ? niveis[0] : null;
+          const vistas = niveis.filter((n) => n !== "nenhum").length;
           const varias = a.abas.length > 1;
           return (
-            <div key={a.id} className={`rounded-lg border p-3 ${n ? "border-brand-200 bg-brand-50/40" : "bg-card"} ${varias ? "" : "sm:self-start"}`}>
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <Checkbox checked={estado} onCheckedChange={() => trocar(chaves, n !== chaves.length)} data-testid={`perm-area-${a.id}`} aria-label={`Área ${a.label}`} />
-                <span className="text-sm font-semibold text-neutro-900 flex-1">{a.label}</span>
-                {varias && <span className="text-xs text-neutro-500 tnum">{n} de {chaves.length}</span>}
-              </label>
+            <div key={a.id} className={`rounded-lg border p-3 ${vistas ? "border-brand-200 bg-brand-50/40" : "bg-card"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-neutro-900 flex-1 min-w-[8rem]">{a.label}</span>
+                {varias && <span className="text-xs text-neutro-500 tnum">{daArea ? "" : "níveis diferentes · "}{vistas} de {chaves.length}</span>}
+                <SeletorNivel valor={daArea} onChange={(n) => definir(chaves, n)} testid={`perm-area-${a.id}`} rotulo={`Nível em ${a.label}`} />
+              </div>
               {varias && (
-                <div className="mt-2 ml-[26px] grid gap-1.5">
+                <div className="mt-2 ml-3 pl-3 border-l space-y-1.5">
                   {a.abas.map((x) => (
-                    <label key={x.chave} className="flex items-center gap-2 cursor-pointer text-sm text-neutro-700">
-                      <Checkbox checked={tem(x.chave)} onCheckedChange={(v) => trocar([x.chave], !!v)} data-testid={`perm-${x.chave}`} />
-                      {x.label}
-                    </label>
+                    <div key={x.chave} className="flex flex-wrap items-center gap-2 text-sm text-neutro-700">
+                      <span className="flex-1 min-w-[8rem]">{x.label}</span>
+                      <SeletorNivel valor={nivelDe(valor, x.chave)} onChange={(n) => definir([x.chave], n)} testid={`perm-${x.chave}`} rotulo={`Nível em ${x.label}`} />
+                    </div>
                   ))}
                 </div>
               )}
@@ -81,7 +116,7 @@ function EditorPermissoes({ valor, onChange }) {
 function UsuarioDialog({ aberto, usuario, eu, onFechar, onSalvo }) {
   const api = useApi();
   const editando = !!usuario?.id;
-  const [f, setF] = useState({ nome: "", email: "", senha: "", papel: "usuario", permissoes: [] });
+  const [f, setF] = useState({ nome: "", email: "", senha: "", papel: "usuario", permissoes: [], edicao: [] });
   const [ver, setVer] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [chave, setChave] = useState(null);
@@ -89,7 +124,8 @@ function UsuarioDialog({ aberto, usuario, eu, onFechar, onSalvo }) {
   const k = aberto ? usuario?.id || "novo" : null;
   if (k !== chave) {
     setChave(k);
-    setF({ nome: usuario?.nome || "", email: usuario?.email || "", senha: "", papel: usuario?.papel || "usuario", permissoes: usuario?.papel === "admin" ? [] : usuario?.permissoes || [] });
+    setF({ nome: usuario?.nome || "", email: usuario?.email || "", senha: "", papel: usuario?.papel || "usuario",
+      permissoes: usuario?.papel === "admin" ? [] : usuario?.permissoes || [], edicao: usuario?.papel === "admin" ? [] : usuario?.edicao || [] });
     setVer(false);
   }
   const set = (c) => (e) => setF((x) => ({ ...x, [c]: e.target.value }));
@@ -147,11 +183,11 @@ function UsuarioDialog({ aberto, usuario, eu, onFechar, onSalvo }) {
                 <span>
                   <span className="block text-sm font-semibold text-neutro-900">Administrador</span>
                   <span className="block text-xs text-neutro-500">
-                    {souEu ? "Você não pode tirar o seu próprio acesso de administrador." : "Vê todas as áreas e cria e altera usuários."}
+                    {souEu ? "Você não pode tirar o seu próprio acesso de administrador." : "Vê e edita todas as áreas, e cria e altera usuários."}
                   </span>
                 </span>
               </label>
-              {!admin && <EditorPermissoes valor={f.permissoes} onChange={(permissoes) => setF((x) => ({ ...x, permissoes }))} />}
+              {!admin && <EditorPermissoes valor={f} onChange={(p) => setF((x) => ({ ...x, ...p }))} />}
               {!admin && !f.permissoes.length && (
                 <p className="text-xs text-amber-700">Sem nenhuma aba marcada, a pessoa entra no sistema mas não vê nada.</p>
               )}
@@ -194,7 +230,7 @@ export default function Usuarios() {
 
   return (
     <div>
-      <PageHeader title="Usuários" subtitle="Quem pode entrar no sistema e o que cada um vê. Só administradores criam e alteram usuários.">
+      <PageHeader title="Usuários" subtitle="Quem pode entrar no sistema e o que cada um vê e edita. Só administradores criam e alteram usuários.">
         <Button onClick={() => setDialogo({})} data-testid="usuario-novo"><Plus className="h-4 w-4" />Novo usuário</Button>
       </PageHeader>
 
@@ -205,7 +241,7 @@ export default function Usuarios() {
           <CardContent className="p-0">
             <ul className="divide-y">
               {usuarios.map((u) => {
-                const acesso = u.papel === "admin" ? null : resumoAcesso(u.permissoes || []);
+                const acesso = u.papel === "admin" ? null : resumoAcesso(u.permissoes || [], u.edicao || []);
                 return (
                   <li key={u.id} className="flex items-center gap-4 px-4 sm:px-5 py-3.5" data-testid={`usuario-${u.email}`}>
                     <span className={`grid place-items-center h-10 w-10 shrink-0 rounded-full text-sm font-bold ${u.papel === "admin" ? "bg-lateral text-white" : "bg-brand-50 text-brand-700"}`}>
