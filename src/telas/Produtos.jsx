@@ -16,6 +16,7 @@ import { SelectBusca } from "@/components/ui/select-busca";
 import EstoqueVendas from "@/telas/produtos/EstoqueVendas";
 import { X } from "lucide-react";
 import { temConsumo, nomeConsumo, nomeCompra, FATOR, MENOR, compativeis } from "@/lib/unidades";
+import { useEdicao } from "@/lib/edicao";
 const brl4min = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 4, maximumFractionDigits: 6 });
 const paraNumero = (t) => {
   const s = String(t ?? "").trim();
@@ -322,6 +323,7 @@ function FichaDetalhe({ p }) {
 const FILTROS = [["todos", "Todos"], ["sem_ficha", "Sem ficha técnica"], ["sem_sku", "Sem SKU ligado"]];
 
 export default function Produtos() {
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/produtos");
   const { data: insumos } = useResource("/insumos");
   const { data: corte, reload: reloadCorte } = useResource("/config/corte-isopor");
@@ -350,10 +352,10 @@ export default function Produtos() {
   return (
     <div>
       <PageHeader title="Produtos" subtitle="Produtos vendidos, ficha técnica de insumos e custo (CMV) de cada unidade">
-        <Button onClick={() => setEdit({})} disabled={!insumos} data-testid="novo-produto-btn"><Plus className="h-4 w-4 mr-1" />Novo produto</Button>
+        {podeEditar && <Button onClick={() => setEdit({})} disabled={!insumos} data-testid="novo-produto-btn"><Plus className="h-4 w-4 mr-1" />Novo produto</Button>}
       </PageHeader>
 
-      <EstoqueVendas produtos={data} versao={versao} onMudou={() => setVersao((v) => v + 1)} onCriarProduto={(x) => setEdit({ nome: x.descricao || x.codigo, sku: x.codigo, _vincular: x.codigo })} />
+      <EstoqueVendas produtos={data} versao={versao} onMudou={() => setVersao((v) => v + 1)} onCriarProduto={podeEditar ? (x) => setEdit({ nome: x.descricao || x.codigo, sku: x.codigo, _vincular: x.codigo }) : undefined} />
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
         {[
@@ -427,12 +429,13 @@ export default function Produtos() {
                     {p.cmv_unitario > 0 && <div className="mt-1.5 ml-auto w-20 sm:w-28"><BarraCusto p={p} /></div>}
                   </td>
                   <td className="pr-3 text-right whitespace-nowrap">
-                    {p.ficha.length > 0 && (
+                    {/* quem só vê consulta a ficha expandindo a linha */}
+                    {podeEditar && p.ficha.length > 0 && (
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500" title="Replicar esta ficha técnica para outros produtos" onClick={() => setReplicar(p)} data-testid={`replicar-produto-${p.id}`}>
                         <Copy className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500" title="Editar" onClick={() => setEdit(p)} data-testid={`editar-produto-${p.id}`}><Pencil className="h-4 w-4" /></Button>
+                    {podeEditar && <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500" title="Editar" onClick={() => setEdit(p)} data-testid={`editar-produto-${p.id}`}><Pencil className="h-4 w-4" /></Button>}
                   </td>
                 </tr>,
                 exp && (

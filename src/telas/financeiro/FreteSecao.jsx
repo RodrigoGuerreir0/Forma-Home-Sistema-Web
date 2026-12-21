@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, brl4, num, dataBR } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 export function ratear(total, pesos) {
   if (!pesos.length) return [];
@@ -49,7 +50,7 @@ function ItensNota({ itens, frete }) {
   );
 }
 
-function FreteVinculado({ frete, onEditar, onRemover }) {
+function FreteVinculado({ frete, onEditar, onRemover, podeEditar }) {
   const parcial = frete.itens.filter((x) => x.aplicado < x.frete - 0.005);
   return (
     <div className="space-y-2" data-testid="frete-vinculado">
@@ -64,10 +65,12 @@ function FreteVinculado({ frete, onEditar, onRemover }) {
           Parte desses insumos já tinha sido consumida: o frete foi aplicado só ao saldo em estoque ({parcial.map((x) => `${x.insumo_nome}: ${brl(x.aplicado)} de ${brl(x.frete)}`).join("; ")}). Vendas passadas não mudam.
         </p>
       )}
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={onEditar} data-testid="frete-editar-btn">Editar</Button>
-        <Button size="sm" variant="ghost" className="text-red-700" onClick={onRemover} data-testid="frete-desvincular-btn">Desvincular</Button>
-      </div>
+      {podeEditar && (
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={onEditar} data-testid="frete-editar-btn">Editar</Button>
+          <Button size="sm" variant="ghost" className="text-red-700" onClick={onRemover} data-testid="frete-desvincular-btn">Desvincular</Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -166,7 +169,8 @@ function EditorFrete({ lanc, obs, notas, onCancel, onSaved }) {
 
 export function FreteSecao({ lanc, obs, onSaved }) {
   const api = useApi();
-  const { data: notas } = useResource("/fin/frete/notas");
+  const podeEditar = useEdicao();
+  const { data: notas } = useResource(podeEditar ? "/fin/frete/notas" : null);
   const [editando, setEditando] = useState(!lanc.frete);
   const remover = async () => {
     if (!window.confirm("Desvincular o frete e reverter o custo dos insumos?")) return;
@@ -182,8 +186,9 @@ export function FreteSecao({ lanc, obs, onSaved }) {
     <div className="space-y-2 rounded-md border border-amber-200 p-3" data-testid="frete-secao">
       <Label className="text-sm">Frete referente às notas</Label>
       <p className="text-xs text-neutro-500">Soma ao custo dos insumos dessas notas. Não marca nenhuma nota como paga.</p>
-      {!editando && lanc.frete
-        ? <FreteVinculado frete={lanc.frete} onEditar={() => setEditando(true)} onRemover={remover} />
+      {(!editando || !podeEditar) && lanc.frete
+        ? <FreteVinculado frete={lanc.frete} onEditar={() => setEditando(true)} onRemover={remover} podeEditar={podeEditar} />
+        : !podeEditar ? <p className="text-sm text-neutro-500">Nenhuma nota ligada a este frete.</p>
         : notas ? <EditorFrete lanc={lanc} obs={obs} notas={notas} onCancel={() => setEditando(false)} onSaved={onSaved} /> : <p className="text-sm text-neutro-500">Carregando notas...</p>}
     </div>
   );

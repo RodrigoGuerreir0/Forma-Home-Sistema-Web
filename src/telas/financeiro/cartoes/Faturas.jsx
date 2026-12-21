@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 import { mesBR } from "@/telas/financeiro/cartoes/util";
 import { PagarDialog, VincularDialog } from "@/telas/financeiro/cartoes/FaturaDialogs";
@@ -22,6 +23,7 @@ function StatusConciliacao({ f }) {
 
 function Fatura({ f, cartaoId, onChange }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [aberta, setAberta] = useState(false);
   const [dialog, setDialog] = useState(null);
   const desvincular = async () => {
@@ -44,9 +46,9 @@ function Fatura({ f, cartaoId, onChange }) {
         <span className="text-xs text-neutro-500">vence {dataBR(f.vencimento)} · {f.parcelas.length} parcela(s)</span>
         <StatusConciliacao f={f} />
         <span className="ml-auto font-semibold tnum" data-testid={`fatura-total-${f.competencia}`}>{brl(f.total)}</span>
-        {!f.paga && <Button size="sm" onClick={() => setDialog("pagar")} data-testid={`fatura-pagar-${f.competencia}`}>{f.alguma_paga ? "Pagar restante" : "Pagar fatura"}</Button>}
-        {f.alguma_paga && <Button size="sm" variant="outline" onClick={() => setDialog("vincular")} data-testid={`fatura-vincular-${f.competencia}`}><Link2 className="h-4 w-4 mr-1" />{f.vinculo ? "Trocar vínculo" : "Vincular ao extrato"}</Button>}
-        {f.vinculo && <Button size="sm" variant="ghost" onClick={desvincular} data-testid={`fatura-desvincular-${f.competencia}`}>Desvincular</Button>}
+        {podeEditar && !f.paga && <Button size="sm" onClick={() => setDialog("pagar")} data-testid={`fatura-pagar-${f.competencia}`}>{f.alguma_paga ? "Pagar restante" : "Pagar fatura"}</Button>}
+        {podeEditar && f.alguma_paga && <Button size="sm" variant="outline" onClick={() => setDialog("vincular")} data-testid={`fatura-vincular-${f.competencia}`}><Link2 className="h-4 w-4 mr-1" />{f.vinculo ? "Trocar vínculo" : "Vincular ao extrato"}</Button>}
+        {podeEditar && f.vinculo && <Button size="sm" variant="ghost" onClick={desvincular} data-testid={`fatura-desvincular-${f.competencia}`}>Desvincular</Button>}
       </div>
       {f.vinculo && <p className="px-3 pb-2 text-xs text-neutro-500" data-testid={`fatura-vinculo-${f.competencia}`}>Extrato: {dataBR(f.vinculo.lancamento.data)} · {f.vinculo.lancamento.descricao} · {brl(f.vinculo.lancamento.valor)}</p>}
       {aberta && (

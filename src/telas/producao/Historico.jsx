@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/DateField";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { hojeISO, dataBR } from "@/lib/format";
 import { Campo, num, Bolinha } from "./comum";
 
@@ -14,6 +15,7 @@ const TIPOS = [["todos", "Tudo"], ["entrada", "Produção"], ["baixa", "Baixas"]
 
 export default function Historico() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [f, setF] = useState({ inicio: menos(hojeISO(), 30), fim: hojeISO(), tipo: "todos" });
   const [apagar, setApagar] = useState(null);
   const { data: movs, reload } = useResource("/producao/movimentos", { inicio: f.inicio || undefined, fim: f.fim || undefined, tipo: f.tipo });
@@ -55,7 +57,7 @@ export default function Historico() {
                   <th className="font-medium px-3 py-2.5">Modelo · cor</th>
                   <th className="font-medium px-3 py-2.5 w-[90px] text-right">Qtd.</th>
                   <th className="font-medium px-3 py-2.5 hidden lg:table-cell">Detalhes</th>
-                  <th className="w-[52px]" />
+                  {podeEditar && <th className="w-[52px]" />}
                 </tr>
               </thead>
               <tbody>
@@ -75,11 +77,11 @@ export default function Historico() {
                     <td className="px-3 py-2.5 hidden lg:table-cell text-xs text-neutro-500 truncate" title={m.observacao}>
                       {[m.motivo_nome, m.impressora, m.responsavel, m.observacao].filter(Boolean).join(" · ") || "—"}
                     </td>
-                    <td className="px-2 py-2.5 text-right">
+                    {podeEditar && <td className="px-2 py-2.5 text-right">
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400 hover:text-red-600" title="Apagar lançamento" onClick={() => setApagar(m)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -88,7 +90,7 @@ export default function Historico() {
         </CardContent>
       </Card>
 
-      {apagar && (
+      {podeEditar && apagar && (
         <Dialog open onOpenChange={(o) => !o && setApagar(null)}>
           <DialogContent className="max-w-md">
             <DialogHeader><DialogTitle>Apagar lançamento?</DialogTitle></DialogHeader>

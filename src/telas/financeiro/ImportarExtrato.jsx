@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
 import { lerArquivo, analisarCSV, analisarOFX, ehOFX, montarLancamentos, CAMPOS } from "@/lib/extrato";
+import { useEdicao } from "@/lib/edicao";
 
 const NENHUMA = "-1";
 
@@ -70,6 +71,7 @@ const Previa = ({ linhas, status, categorias, semMescla, onToggle, atrib }) => (
 
 export default function ImportarExtrato() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const inputRef = useRef(null);
   const { data: contas } = useResource("/fin/contas");
   const { data: categorias } = useCategorias();
@@ -142,6 +144,10 @@ export default function ImportarExtrato() {
       setSaving(false);
     }
   };
+
+  if (!podeEditar) {
+    return <p className="text-sm text-neutro-600" data-testid="extrato-somente-ver">Seu acesso a esta aba é só para visualizar. Para importar extratos, peça a um administrador para liberar a edição.</p>;
+  }
 
   if (contas && contas.length === 0) {
     return <p className="text-sm text-neutro-600" data-testid="sem-conta-aviso">Cadastre primeiro uma conta bancária em <Link href="/financeiro/cadastros" className="text-brand-700 underline">Contas e categorias</Link>.</p>;

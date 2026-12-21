@@ -76,6 +76,26 @@ export function permissoesDe(usuario) {
   return usuario.papel === "admin" ? TODAS_CHAVES : usuario.permissoes || [];
 }
 
+/** Abas que o usuário pode editar (administrador: todas). Toda aba editável também é visível. */
+export function edicaoDe(usuario) {
+  if (!usuario) return [];
+  return usuario.papel === "admin" ? TODAS_CHAVES : usuario.edicao || [];
+}
+
+/** Chave da aba de um endereço (ex.: "/financeiro/cartoes" -> "financeiro.cartoes"), ou null. */
+export function chaveDoCaminho(caminho) {
+  const p = limpar(caminho);
+  return AREAS.flatMap((a) => a.abas).find((x) => x.caminho === p)?.chave || null;
+}
+
+/** O usuário pode alterar dados nesta página? Quem só vê a aba consulta, mas não cria, altera nem apaga. */
+export function podeEditar(usuario, caminho) {
+  if (!usuario) return false;
+  if (usuario.papel === "admin") return true;
+  const chave = chaveDoCaminho(caminho);
+  return !!chave && edicaoDe(usuario).includes(chave);
+}
+
 /** O usuário pode abrir este endereço do site? Endereço desconhecido: só administrador. */
 export function podeAbrir(usuario, caminho) {
   if (!usuario) return false;

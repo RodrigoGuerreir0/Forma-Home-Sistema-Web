@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useCategorias, criarCategoria } from "@/lib/categorias";
-import { Plus, Repeat, Pencil, Trash2, Undo2, Link2, X, Paperclip } from "lucide-react";
+import { Plus, Repeat, Pencil, Trash2, Undo2, Link2, X, Paperclip, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DateField } from "@/components/DateField";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 import { Campo, ContaDialog } from "@/telas/financeiro/contas/ContaDialog";
 import { PagarContaDialog } from "@/telas/financeiro/contas/PagarContaDialog";
@@ -47,6 +48,7 @@ function Selos({ c }) {
 }
 
 function Linha({ c, onAcao }) {
+  const podeEditar = useEdicao();
   const [rot, cls, fundo] = SITUACAO[c.situacao];
   const fatura = c.origem === "fatura";
   const paga = c.status === "paga";
@@ -72,16 +74,20 @@ function Linha({ c, onAcao }) {
         {c.lancamento && <div className="text-xs text-neutro-500" title={c.lancamento.descricao}>Extrato: {dataBR(c.lancamento.data)} · {brl(c.lancamento.valor)}</div>}
       </TableCell>
       <TableCell className="text-right whitespace-nowrap">
-        <Button variant="ghost" size="sm" className={`h-8 px-2 mr-1 ${c.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
-          title={c.anexos_qtd ? `${c.anexos_qtd} PDF(s) anexado(s)` : "Anexar PDF (boleto, guia, comprovante)"} onClick={() => onAcao("anexos", c)} data-testid={`conta-anexos-${c.id}`}>
-          <Paperclip className="h-4 w-4" />{c.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{c.anexos_qtd}</span>}
-        </Button>
-        {!paga && <Button size="sm" variant="outline" className="h-8 border-brand-200 text-brand-700 hover:bg-brand-50 hover:text-brand-800" onClick={() => onAcao("pagar", c)} data-testid={`conta-pagar-${c.id}`}>Pagar</Button>}
-        {paga && !c.lancamento_id && <Acao icon={Link2} title="Vincular ao extrato" acao="vincular" />}
-        {paga && c.lancamento_id && <Acao icon={X} title="Desvincular do extrato" acao="desvincular" />}
-        {paga && <Acao icon={Undo2} title="Desfazer pagamento" acao="desfazer" />}
-        {!fatura && <Acao icon={Pencil} title="Editar" acao="editar" />}
-        {!fatura && <Acao icon={Trash2} title="Excluir" acao="excluir" cor="text-neutro-500 hover:text-red-600" />}
+        {(podeEditar || c.anexos_qtd > 0) && (
+          <Button variant="ghost" size="sm" className={`h-8 px-2 mr-1 ${c.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
+            title={c.anexos_qtd ? `${c.anexos_qtd} PDF(s) anexado(s)` : "Anexar PDF (boleto, guia, comprovante)"} onClick={() => onAcao("anexos", c)} data-testid={`conta-anexos-${c.id}`}>
+            <Paperclip className="h-4 w-4" />{c.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{c.anexos_qtd}</span>}
+          </Button>
+        )}
+        {/* quem só vê: só anexos (para baixar) e detalhes */}
+        {!podeEditar && !fatura && <Acao icon={Eye} title="Detalhes" acao="detalhes" />}
+        {podeEditar && !paga && <Button size="sm" variant="outline" className="h-8 border-brand-200 text-brand-700 hover:bg-brand-50 hover:text-brand-800" onClick={() => onAcao("pagar", c)} data-testid={`conta-pagar-${c.id}`}>Pagar</Button>}
+        {podeEditar && paga && !c.lancamento_id && <Acao icon={Link2} title="Vincular ao extrato" acao="vincular" />}
+        {podeEditar && paga && c.lancamento_id && <Acao icon={X} title="Desvincular do extrato" acao="desvincular" />}
+        {podeEditar && paga && <Acao icon={Undo2} title="Desfazer pagamento" acao="desfazer" />}
+        {podeEditar && !fatura && <Acao icon={Pencil} title="Editar" acao="editar" />}
+        {podeEditar && !fatura && <Acao icon={Trash2} title="Excluir" acao="excluir" cor="text-neutro-500 hover:text-red-600" />}
       </TableCell>
     </TableRow>
   );
@@ -125,6 +131,7 @@ function Filtros({ f, set }) {
 
 export default function ContasPagar() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [f, setF] = useState({ status: "abertas", inicio: "", fim: "", busca: "" });
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const params = { status: f.status, ...(f.inicio && { inicio: f.inicio }), ...(f.fim && { fim: f.fim }), ...(f.busca.trim() && { busca: f.busca.trim() }) };
@@ -152,6 +159,7 @@ export default function ContasPagar() {
   const onAcao = (acao, c) => {
     const rec = c.origem === "recorrente";
     if (acao === "anexos") return setDlg({ tipo: "anexos", c });
+    if (acao === "detalhes") return setDlg({ tipo: "editar", c, escopo: "esta" });
     if (acao === "pagar") return setDlg({ tipo: "pagar", c });
     if (acao === "vincular") return setDlg({ tipo: "vincular", c });
     if (acao === "editar") return setDlg(rec ? { tipo: "escopo", acao, c } : { tipo: "editar", c, escopo: "esta" });
@@ -183,7 +191,7 @@ export default function ContasPagar() {
       </div>
       <div className="flex flex-wrap gap-2 justify-end mb-3">
         <Button variant="outline" onClick={() => setDlg({ tipo: "recorrencias" })} data-testid="contas-recorrencias-btn"><Repeat className="h-4 w-4 mr-1" />Recorrências ativas</Button>
-        <Button onClick={() => setDlg({ tipo: "editar", c: {} })} data-testid="contas-nova-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>
+        {podeEditar && <Button onClick={() => setDlg({ tipo: "editar", c: {} })} data-testid="contas-nova-btn"><Plus className="h-4 w-4 mr-1" />Nova conta</Button>}
       </div>
       <Filtros f={f} set={set} />
       <Card className="shadow-none overflow-x-auto">

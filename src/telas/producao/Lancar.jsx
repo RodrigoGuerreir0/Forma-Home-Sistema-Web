@@ -8,10 +8,20 @@ import { Input } from "@/components/ui/input";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { hojeISO, dataBR } from "@/lib/format";
 import { Campo, ItensEditor, novaLinha, linhasValidas, num, Bolinha } from "./comum";
 
 const SEM = "__sem__";
+
+// Aviso que substitui os formulários de lançar/baixar para quem só pode ver a aba.
+export function SoVisualizar({ acao }) {
+  return (
+    <div className="rounded-md border border-neutro-200 bg-neutro-50 px-4 py-3 text-sm text-neutro-700">
+      Seu acesso a esta aba é só para visualizar. Para {acao}, peça a um administrador para liberar a edição.
+    </div>
+  );
+}
 
 export function SemCadastro({ cad }) {
   if (!cad || (cad.modelos.some((m) => m.ativo) && cad.cores.some((c) => c.ativo))) return null;
@@ -51,6 +61,7 @@ export function UltimosDoDia({ tipo, data, versao }) {
 
 export default function Lancar() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: cad } = useResource("/producao/cadastros");
   const [f, setF] = useState({ data: hojeISO(), impressora_id: SEM, responsavel: "", observacao: "" });
   const [linhas, setLinhas] = useState([novaLinha()]);
@@ -79,6 +90,7 @@ export default function Lancar() {
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3 space-y-4">
+        {!podeEditar ? <SoVisualizar acao="lançar produção" /> : <>
         <SemCadastro cad={cad} />
         <Card className="shadow-none">
           <CardHeader className="pb-3">
@@ -105,6 +117,7 @@ export default function Lancar() {
             </div>
           </CardContent>
         </Card>
+        </>}
       </div>
       <div className="xl:col-span-2"><UltimosDoDia tipo="entrada" data={f.data} versao={versao} /></div>
     </div>

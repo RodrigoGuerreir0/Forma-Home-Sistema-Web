@@ -15,6 +15,7 @@ import { DateField } from "@/components/DateField";
 import { Campo } from "@/telas/financeiro/contas/ContaDialog";
 import { paraNumero } from "@/telas/financeiro/cartoes/util";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 
 const SEM = "__sem__";
@@ -229,6 +230,7 @@ function IncluirDialog({ onClose, onSaved }) {
 // ---------- tela ----------
 export default function Boletos() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [filtro, setFiltro] = useState("pendente");
   const [busca, setBusca] = useState("");
   const [dialogo, setDialogo] = useState(null);
@@ -261,10 +263,10 @@ export default function Boletos() {
           Boletos emitidos contra o seu CNPJ. As parcelas das <b>NF-e recebidas</b> entram sozinhas; os demais boletos (serviços, aluguel etc.) entram
           quando você <b>importa a lista do DDA</b> do banco ou inclui o boleto pela linha digitável. Nada é lançado no contas a pagar sem você mandar.
         </p>
-        <div className="flex gap-2 shrink-0">
+        {podeEditar && <div className="flex gap-2 shrink-0">
           <Button variant="outline" onClick={() => setDialogo({ tipo: "incluir" })} data-testid="btn-incluir"><Plus className="h-4 w-4" />Incluir boleto</Button>
           <Button onClick={() => setDialogo({ tipo: "importar" })} data-testid="btn-importar"><Upload className="h-4 w-4" />Importar DDA</Button>
-        </div>
+        </div>}
       </div>
 
       <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
@@ -328,16 +330,16 @@ export default function Boletos() {
                           {b.sugestao?.tipo === "conta" && (
                             <div className="rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-900">
                               Parece ser a conta <b>{b.sugestao.descricao}</b> ({dataBR(b.sugestao.vencimento)}).
-                              <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/vincular`, { conta_pagar_id: b.sugestao.id }), "Boleto ligado à conta")}>Ligar</button>
+                              {podeEditar && <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/vincular`, { conta_pagar_id: b.sugestao.id }), "Boleto ligado à conta")}>Ligar</button>}
                             </div>
                           )}
                           {b.sugestao?.tipo === "pago" && (
                             <div className="rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-900" title={b.sugestao.descricao}>
                               Parece já pago em {dataBR(b.sugestao.data)} (extrato: {String(b.sugestao.descricao).slice(0, 40)}).
-                              <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/ignorar`, { motivo: `Pago em ${dataBR(b.sugestao.data)} (extrato)` }), "Marcado como já pago")}>Marcar como pago</button>
+                              {podeEditar && <button className="ml-1 font-medium underline" onClick={() => acao(() => api("post", `/boletos/${b.id}/ignorar`, { motivo: `Pago em ${dataBR(b.sugestao.data)} (extrato)` }), "Marcado como já pago")}>Marcar como pago</button>}
                             </div>
                           )}
-                          <div className="flex flex-wrap gap-1.5">
+                          {podeEditar ? <div className="flex flex-wrap gap-1.5">
                             <Button size="sm" className="h-8" onClick={() => setDialogo({ tipo: "lancar", boleto: b })} data-testid={`lancar-${b.id}`}>
                               <CalendarPlus className="h-3.5 w-3.5" />Lançar no contas a pagar
                             </Button>
@@ -345,7 +347,7 @@ export default function Boletos() {
                               onClick={() => acao(() => api("post", `/boletos/${b.id}/ignorar`, {}), "Boleto ignorado")} data-testid={`ignorar-${b.id}`}>
                               <EyeOff className="h-3.5 w-3.5" />Ignorar
                             </Button>
-                          </div>
+                          </div> : <div className="text-xs text-neutro-500">A lançar</div>}
                         </div>
                       )}
                       {b.status === "lancado" && (
@@ -356,16 +358,16 @@ export default function Boletos() {
                           <div className="text-neutro-500">
                             {b.conta?.status === "paga" ? `Pago em ${dataBR(b.conta.data_pagamento)}` : b.conta ? "Em aberto no contas a pagar" : "A conta foi apagada"}
                           </div>
-                          <button className="text-neutro-400 hover:text-neutro-700 inline-flex items-center gap-1" onClick={() => acao(() => api("post", `/boletos/${b.id}/restaurar`), "Ligação desfeita")}>
+                          {podeEditar && <button className="text-neutro-400 hover:text-neutro-700 inline-flex items-center gap-1" onClick={() => acao(() => api("post", `/boletos/${b.id}/restaurar`), "Ligação desfeita")}>
                             <RotateCcw className="h-3 w-3" />Desfazer ligação
-                          </button>
+                          </button>}
                         </div>
                       )}
-                      {b.status === "ignorado" && (
+                      {b.status === "ignorado" && (podeEditar ? (
                         <Button size="sm" variant="outline" className="h-8" onClick={() => acao(() => api("post", `/boletos/${b.id}/restaurar`), "Boleto voltou para 'A lançar'")}>
                           <RotateCcw className="h-3.5 w-3.5" />Voltar para a lista
                         </Button>
-                      )}
+                      ) : <div className="text-xs text-neutro-500">Ignorado</div>)}
                     </td>
                   </tr>
                 ))}

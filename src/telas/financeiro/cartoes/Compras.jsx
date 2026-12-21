@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DateField } from "@/components/DateField";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { mesBR, paraNumero } from "@/telas/financeiro/cartoes/util";
 
@@ -52,6 +53,7 @@ function CompraDialog({ cartaoId, onClose, onSaved }) {
 
 export function Compras({ cartaoId, onChange }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource(`/fin/cartoes/${cartaoId}/compras`);
   const [nova, setNova] = useState(false);
   const excluir = async (c) => {
@@ -68,7 +70,7 @@ export function Compras({ cartaoId, onChange }) {
     <Card className="shadow-none">
       <CardHeader className="pb-2 flex-row items-center justify-between">
         <CardTitle className="text-base">Compras</CardTitle>
-        <Button size="sm" onClick={() => setNova(true)} data-testid="nova-compra-btn"><Plus className="h-4 w-4 mr-1" />Nova compra</Button>
+        {podeEditar && <Button size="sm" onClick={() => setNova(true)} data-testid="nova-compra-btn"><Plus className="h-4 w-4 mr-1" />Nova compra</Button>}
       </CardHeader>
       <CardContent>
         {data && data.length === 0 ? <p className="text-sm text-neutro-500 py-4">Nenhuma compra lançada neste cartão.</p> : (
@@ -82,7 +84,7 @@ export function Compras({ cartaoId, onChange }) {
                   <TableCell className="text-right tnum">{brl(c.valor_total)}</TableCell>
                   <TableCell className="tnum">{c.parcelas === 1 ? "À vista" : `${c.parcelas}×`}</TableCell>
                   <TableCell className="tnum">{mesBR(c.primeira_fatura)}</TableCell>
-                  <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => excluir(c)} data-testid={`excluir-compra-${c.id}`}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                  <TableCell className="text-right">{podeEditar && <Button variant="ghost" size="icon" onClick={() => excluir(c)} data-testid={`excluir-compra-${c.id}`}><Trash2 className="h-4 w-4" /></Button>}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

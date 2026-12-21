@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brl, brl4, dataBR, num, MOTIVOS, TIPOS, TIPO_CLASSE } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 export const descricaoMov = (m) => {
   if (m.tipo === "entrada_nf") return `NF ${m.nota_numero || ""}${m.fornecedor ? ` · ${m.fornecedor}` : ""}`;
@@ -52,8 +53,10 @@ const ConfirmarExclusao = ({ mov, onCancel, onConfirm }) => {
   );
 };
 
-export const MovTable = ({ movs, testid = "mov-table", onExcluir }) => {
+export const MovTable = ({ movs, testid = "mov-table", onExcluir: aoExcluir }) => {
   const [alvo, setAlvo] = useState(null);
+  // quem só vê não tem a coluna de excluir baixa
+  const onExcluir = useEdicao() ? aoExcluir : undefined;
   return (
   <div className="overflow-x-auto">
     {alvo && <ConfirmarExclusao mov={alvo} onCancel={() => setAlvo(null)} onConfirm={async () => { await onExcluir(alvo); setAlvo(null); }} />}

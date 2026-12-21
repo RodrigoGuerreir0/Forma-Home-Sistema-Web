@@ -15,6 +15,9 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
 import { fmtCnpj } from "@/telas/fiscal/Certificado";
 import { pedirXmlCompleto } from "@/lib/fiscal";
+import { useEdicao } from "@/lib/edicao";
+import { useSessao } from "@/lib/sessao";
+import { podeEditar as podeEditarAba } from "@/lib/permissoes";
 
 const TODOS = "__todos__";
 const Campo = ({ label, children }) => <div className="space-y-1.5"><Label className="text-xs text-neutro-600">{label}</Label>{children}</div>;
@@ -34,6 +37,10 @@ function Situacao({ d }) {
 
 export default function NotasRecebidas() {
   const api = useApi();
+  const podeEditar = useEdicao();
+  // o botão "Estoque" leva para Fiscal > Importar XML: vale o nível do usuário naquela aba
+  const { usuario } = useSessao();
+  const podeImportar = podeEditarAba(usuario, "/fiscal/importar-xml");
   const router = useRouter();
   const buscaUrl = useSearchParams().get("busca") || "";
   const [f, setF] = useState({ tipo: TODOS, inicio: "", fim: "", situacao: TODOS, busca: buscaUrl });
@@ -97,9 +104,9 @@ export default function NotasRecebidas() {
           <Button asChild variant="outline" title="Baixa um .zip com a planilha Excel e os XMLs das notas do filtro atual" data-testid="fiscal-exportar">
             <a href={`/api/fiscal/documentos-exportar.zip?${new URLSearchParams(params).toString()}`}><FileDown className="h-4 w-4 mr-2" />Exportar notas</a>
           </Button>
-          <Button onClick={buscar} disabled={buscando} data-testid="fiscal-buscar">
+          {podeEditar && <Button onClick={buscar} disabled={buscando} data-testid="fiscal-buscar">
             {buscando ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}{buscando ? "Buscando na SEFAZ..." : "Buscar notas novas"}
-          </Button>
+          </Button>}
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 mb-4">
@@ -129,7 +136,7 @@ export default function NotasRecebidas() {
           </TableHeader>
           <TableBody>
             {docs && lista.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="text-center text-sm text-neutro-500 py-10">Nenhuma nota encontrada. Clique em <b>Buscar notas novas</b> para consultar a SEFAZ e o Ambiente Nacional da NFS-e.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-sm text-neutro-500 py-10">Nenhuma nota encontrada.{podeEditar && <> Clique em <b>Buscar notas novas</b> para consultar a SEFAZ e o Ambiente Nacional da NFS-e.</>}</TableCell></TableRow>
             )}
             {lista.map((d) => (
               <TableRow key={d.id} className={d.situacao === "cancelada" ? "opacity-60" : ""} data-testid={`fiscal-doc-${d.id}`}>
@@ -147,7 +154,7 @@ export default function NotasRecebidas() {
                 <TableCell><Situacao d={d} /></TableCell>
                 <TableCell className="text-right">
                   <div className="flex flex-wrap justify-end gap-1">
-                    {d.tipo === "nfe" && d.resumo && (
+                    {podeEditar && d.tipo === "nfe" && d.resumo && (
                       <Button size="sm" variant="outline" disabled={pedindo === d.id} onClick={() => pedirXml(d)} title="Registra a Ciência da Operação na SEFAZ e baixa o XML completo" data-testid={`fiscal-pedir-${d.id}`}>
                         {pedindo === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4 mr-1" />}Pedir XML completo
                       </Button>
@@ -162,7 +169,7 @@ export default function NotasRecebidas() {
                         </a>
                       </Button>
                     </>}
-                    {d.tipo === "nfe" && !d.resumo && !d.importada && d.situacao === "autorizada" && (
+                    {podeImportar && d.tipo === "nfe" && !d.resumo && !d.importada && d.situacao === "autorizada" && (
                       <Button size="sm" onClick={() => router.push(`/fiscal/importar-xml?doc=${d.id}`)} title="Dar entrada dos itens no estoque" data-testid={`fiscal-importar-${d.id}`}>
                         <PackagePlus className="h-4 w-4 mr-1" />Estoque
                       </Button>

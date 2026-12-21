@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { Bolinha } from "./comum";
 
 const CORES_SUGERIDAS = ["#ffffff", "#111827", "#9ca3af", "#16a34a", "#86efac", "#2563eb", "#93c5fd", "#ec4899", "#f9a8d4", "#f59e0b", "#d6c3a3", "#7c3aed"];
 
 function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [novo, setNovo] = useState("");
   const [novoHex, setNovoHex] = useState("");
   const [editando, setEditando] = useState(null);
@@ -42,13 +44,13 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
         {ajuda && <p className="text-xs text-neutro-500">{ajuda}</p>}
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="space-y-2">
+        {podeEditar && <div className="space-y-2">
           <div className="flex gap-2">
             <Input value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && criar()} placeholder={`Novo(a) ${titulo.toLowerCase().replace(/s$/, "")}`} data-testid={`novo-${tabela}`} />
             <Button onClick={criar} disabled={!novo.trim()} size="icon" title="Adicionar" data-testid={`add-${tabela}`}><Plus className="h-4 w-4" /></Button>
           </div>
           {comCor && novo && <SeletorCor valor={novoHex} onChange={setNovoHex} />}
-        </div>
+        </div>}
         <ul className="divide-y max-h-[460px] overflow-y-auto">
           {ordenados.map((i) => (
             <li key={i.id} className={`py-2 ${i[campoAtivo] ? "" : "opacity-50"}`}>
@@ -65,13 +67,15 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
                 <div className="flex items-center gap-2">
                   {comCor && <Bolinha hex={i.hex} className="h-3.5 w-3.5" />}
                   <span className="flex-1 min-w-0 truncate text-sm">{i.nome}</span>
-                  <Switch checked={i[campoAtivo]} title={i[campoAtivo] ? "Ativo (aparece nos lançamentos)" : "Inativo"}
+                  <Switch checked={i[campoAtivo]} title={i[campoAtivo] ? "Ativo (aparece nos lançamentos)" : "Inativo"} disabled={!podeEditar}
                     onCheckedChange={(v) => run(() => api("put", `/producao/cadastros/${tabela}/${i.id}`, { nome: i.nome, hex: i.hex || "", ativo: v }))} />
+                  {podeEditar && <>
                   <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400" title="Renomear" onClick={() => setEditando({ id: i.id, nome: i.nome })}><Pencil className="h-3.5 w-3.5" /></Button>
                   <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400 hover:text-red-600" title="Excluir"
                     onClick={() => run(() => api("delete", `/producao/cadastros/${tabela}/${i.id}`), (r) => (r.desativado ? "Já tem lançamentos: foi desativado em vez de excluído" : "Excluído"))}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
+                  </>}
                 </div>
               )}
             </li>
@@ -86,6 +90,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda }) {
 /** Regras "arquivo de impressão -> modelo", criadas ao confirmar uma impressão com "Lembrar" no painel de impressoras. */
 function RegrasImpressao() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: regras, reload } = useResource("/producao/regras-impressao");
   if (!regras) return null;
   const apagar = async (r) => {
@@ -105,9 +110,11 @@ function RegrasImpressao() {
               <li key={r.id} className="py-2 flex items-center gap-2 text-sm">
                 <span className="flex-1 min-w-0 truncate" title={r.titulo}>{r.titulo}</span>
                 <span className="text-neutro-500 truncate max-w-[45%]">{r.quantidade}× {r.modelo} · {r.cor || "cor do filamento"}</span>
+                {podeEditar && (
                 <Button size="icon" variant="ghost" className="h-7 w-7 text-neutro-400 hover:text-red-600 shrink-0" title="Apagar regra" onClick={() => apagar(r)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
+                )}
               </li>
             ))}
           </ul>

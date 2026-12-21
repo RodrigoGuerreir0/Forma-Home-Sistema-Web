@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { dataBR } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 export const TIPOS_ANEXO = {
   comprovante: "Comprovante de pagamento",
@@ -39,6 +40,7 @@ const ACEITOS = /\.(pdf|xml|jpe?g|png)$/i;
 export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onChange, compacto = false, aceitaXmlImagem = false }) {
   const rotulo = aceitaXmlImagem ? "arquivo" : "PDF";
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: anexos, reload } = useResource(`${caminho}/anexos`);
   const [tipo, setTipo] = useState(tipoInicial);
   const [enviando, setEnviando] = useState(false);
@@ -120,7 +122,7 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
                   <Button asChild size="icon" variant="ghost" className="h-8 w-8" title="Baixar">
                     <a href={`${base}/${a.id}?baixar=1`}><Download className="h-4 w-4" /></a>
                   </Button>
-                  {daqui && (
+                  {daqui && podeEditar && (
                     <Button size="icon" variant="ghost" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir" onClick={() => setExcluir(a.id)} data-testid={`anexo-excluir-${a.id}`}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -132,7 +134,7 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
         })}
       </div>
 
-      <div className="space-y-2">
+      {podeEditar && <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm">Anexar novo {rotulo} como</span>
           <Select value={tipo} onValueChange={setTipo}>
@@ -163,7 +165,7 @@ export function AnexosPainel({ caminho, origem, tipoInicial = "comprovante", onC
           )}
         </button>
         <input ref={input} type="file" accept={aceitaXmlImagem ? "application/pdf,.pdf,.xml,text/xml,application/xml,image/jpeg,image/png,.jpg,.jpeg,.png" : "application/pdf,.pdf"} multiple className="hidden" onChange={(e) => enviar(e.target.files)} data-testid="anexo-input" />
-      </div>
+      </div>}
     </div>
   );
 }

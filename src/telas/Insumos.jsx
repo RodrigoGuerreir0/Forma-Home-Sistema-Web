@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Pencil, Search, Trash2 } from "lucide-react";
+import { Plus, Pencil, Search, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, brl4, num, UNIDADES } from "@/lib/format";
 import { temConsumo, nomeConsumo, estoqueDuplo, plural, fatorTroca, converter } from "@/lib/unidades";
+import { useEdicao } from "@/lib/edicao";
 
 const VAZIO = { grupo: "producao", nome: "", unidade: "g", estoque_minimo: "0", estoque_inicial: "0", custo_inicial: "0", usaEmb: false, embalagem_nome: "rolo", embalagem_qtd: "1000", unidade_consumo_nome: "" };
 export const GRUPOS = {
@@ -59,6 +60,7 @@ function EmbalagemCampos({ f, setF }) {
 
 function InsumoDialog({ insumo, onClose, onSaved }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const novo = !insumo?.id;
   const [f, setF] = useState(novo ? { ...VAZIO, grupo: insumo?.grupo || "producao" } : {
     ...VAZIO, ...insumo, estoque_minimo: String(insumo.estoque_minimo), usaEmb: !!insumo.embalagem_qtd,
@@ -94,7 +96,9 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-xl" data-testid="insumo-dialog">
-        <DialogHeader><DialogTitle>{novo ? "Novo insumo" : "Editar insumo"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{novo ? "Novo insumo" : podeEditar ? "Editar insumo" : "Detalhes do insumo"}</DialogTitle></DialogHeader>
+        {/* quem só vê abre para consulta: o fieldset desabilita todos os campos */}
+        <fieldset disabled={!podeEditar} className="min-w-0">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Campo label="Tipo de estoque">
@@ -138,6 +142,7 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
             </>
           )}
         </div>
+        </fieldset>
         {!novo && k !== null && k !== 1 && (
           <p className="text-xs text-amber-800 bg-amber-50 rounded-md px-3 py-2" data-testid="insumo-conversao-aviso">
             Ao salvar, estoque, custo médio e fichas técnicas serão convertidos (1 {insumo.unidade} = {num(k)} {f.unidade})
@@ -150,8 +155,8 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
         )}
         {!novo && <p className="text-xs text-neutro-500">Estoque e custo médio mudam apenas por entradas de NF e baixas.</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} data-testid="insumo-cancelar-btn">Cancelar</Button>
-          <Button onClick={salvar} disabled={saving || !f.nome.trim()} data-testid="insumo-salvar-btn">Salvar</Button>
+          <Button variant="outline" onClick={onClose} data-testid="insumo-cancelar-btn">{podeEditar ? "Cancelar" : "Fechar"}</Button>
+          {podeEditar && <Button onClick={salvar} disabled={saving || !f.nome.trim()} data-testid="insumo-salvar-btn">Salvar</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -160,6 +165,7 @@ function InsumoDialog({ insumo, onClose, onSaved }) {
 
 function InsumoRow({ i, onEdit, onExcluir }) {
   const emb = i.embalagem_qtd;
+  const podeEditar = useEdicao();
   if (emb) return <InsumoConsumoRow i={i} onEdit={onEdit} onExcluir={onExcluir} />;
   return (
     <TableRow data-testid={`insumo-row-${i.id}`}>
@@ -184,8 +190,8 @@ function InsumoRow({ i, onEdit, onExcluir }) {
           : <Badge variant="outline" className="bg-green-50 text-green-800 border-green-200">Regular</Badge>}
       </TableCell>
       <TableCell className="whitespace-nowrap">
-        <Button variant="ghost" size="icon" onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}><Pencil className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" title={podeEditar ? "Editar" : "Ver detalhes"} onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}>{podeEditar ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+        {podeEditar && <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>}
       </TableCell>
     </TableRow>
   );
@@ -197,6 +203,7 @@ const Status = ({ i }) => (i.estoque_atual < i.estoque_minimo
 
 function InsumoConsumoRow({ i, onEdit, onExcluir }) {
   const cons = nomeConsumo(i);
+  const podeEditar = useEdicao();
   return (
     <TableRow data-testid={`insumo-row-${i.id}`}>
       <TableCell className="font-medium">
@@ -213,8 +220,8 @@ function InsumoConsumoRow({ i, onEdit, onExcluir }) {
       <TableCell className="text-right tnum">{brl(i.valor_estoque)}</TableCell>
       <TableCell><Status i={i} /></TableCell>
       <TableCell className="whitespace-nowrap">
-        <Button variant="ghost" size="icon" onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}><Pencil className="h-4 w-4" /></Button>
-        <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" title={podeEditar ? "Editar" : "Ver detalhes"} onClick={() => onEdit(i)} data-testid={`editar-insumo-${i.id}`}>{podeEditar ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+        {podeEditar && <Button variant="ghost" size="icon" className="text-neutro-500 hover:text-red-700" title="Excluir" onClick={() => onExcluir(i)} data-testid={`excluir-insumo-${i.id}`}><Trash2 className="h-4 w-4" /></Button>}
       </TableCell>
     </TableRow>
   );
@@ -259,6 +266,7 @@ function ConfirmarExclusao({ insumo, onClose, onDone }) {
 }
 
 export default function Insumos() {
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/insumos");
   const [busca, setBusca] = useState("");
   const [grupo, setGrupo] = useState("producao");
@@ -273,7 +281,7 @@ export default function Insumos() {
   return (
     <div>
       <PageHeader title="Insumos" subtitle="Estoque de produção (entra no CMV) e de uso e consumo (despesa)">
-        <Button onClick={() => setEdit({ grupo })} data-testid="novo-insumo-btn"><Plus className="h-4 w-4 mr-1" />Novo insumo</Button>
+        {podeEditar && <Button onClick={() => setEdit({ grupo })} data-testid="novo-insumo-btn"><Plus className="h-4 w-4 mr-1" />Novo insumo</Button>}
       </PageHeader>
       <div className="grid gap-3 sm:grid-cols-2 mb-4">
         {Object.entries(GRUPOS).map(([g, info]) => {
@@ -309,7 +317,7 @@ export default function Insumos() {
           <TableBody>
             {data && lista.length === 0 && (
               <TableRow><TableCell colSpan={8} className="text-center py-8 text-neutro-500">
-                {grupo === "uso_consumo" ? "Nenhum material de uso e consumo. Cadastre um novo ou edite um insumo e mude o Tipo de estoque." : "Nenhum insumo encontrado."}
+                {grupo === "uso_consumo" && podeEditar ? "Nenhum material de uso e consumo. Cadastre um novo ou edite um insumo e mude o Tipo de estoque." : "Nenhum insumo encontrado."}
               </TableCell></TableRow>
             )}
             {lista.map((i) => <InsumoRow key={i.id} i={i} onEdit={setEdit} onExcluir={setExcluindo} />)}

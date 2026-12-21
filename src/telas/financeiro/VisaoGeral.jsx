@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckCheck, Undo2 } from "lucide-react";
 import { brl, dataBR, hojeISO } from "@/lib/format";
+import { useEdicao } from "@/lib/edicao";
 
 const TODAS = "todas";
 
@@ -91,6 +92,7 @@ function QuitarDialog({ nota, onClose, onDone }) {
 function NotasQuitadas({ notas, onChange }) {
   const api = useApi();
   const [aberto, setAberto] = useState(false);
+  const podeEditar = useEdicao();
   if (!notas?.length) return null;
   const reabrir = async (n) => {
     try { await api("delete", `/fin/notas/${n.id}/quitar`); toast.success(`NF ${n.numero} voltou para em aberto`); onChange(); } catch (e) { toast.error(errMsg(e)); }
@@ -106,7 +108,7 @@ function NotasQuitadas({ notas, onChange }) {
             <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
               <span className="font-medium">NF {n.numero}</span><span className="text-neutro-600">{n.fornecedor}</span>
               <span className="text-xs text-neutro-500">quitada em {dataBR(n.quitada_em)}{n.quitada_motivo ? ` · ${n.quitada_motivo}` : ""}{n.diferenca_quitada > 0 ? ` · diferença ${brl(n.diferenca_quitada)}` : ""}</span>
-              <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => reabrir(n)}><Undo2 className="h-3.5 w-3.5 mr-1" />Desfazer</Button>
+              {podeEditar && <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => reabrir(n)}><Undo2 className="h-3.5 w-3.5 mr-1" />Desfazer</Button>}
             </li>
           ))}
         </ul>
@@ -117,6 +119,7 @@ function NotasQuitadas({ notas, onChange }) {
 
 const NotasEmAberto = ({ notas, qtd, quitadas, onChange }) => {
   const [quitar, setQuitar] = useState(null);
+  const podeEditar = useEdicao();
   return (
   <Card className="shadow-none min-w-0 lg:col-span-2">
     <CardHeader className="pb-2"><CardTitle className="text-base">Notas de compra em aberto {qtd > 10 && <span className="text-sm text-neutro-500 font-normal">(10 de {qtd})</span>}</CardTitle></CardHeader>
@@ -134,7 +137,7 @@ const NotasEmAberto = ({ notas, qtd, quitadas, onChange }) => {
               <TableCell className="text-right tnum">{brl(n.valor_total)}</TableCell><TableCell className="text-right tnum">{brl(n.valor_pago)}</TableCell>
               <TableCell className="text-right tnum font-medium text-amber-800">{brl(n.em_aberto)}</TableCell>
               <TableCell className="text-right">
-                <Button variant="outline" size="sm" className="h-7 whitespace-nowrap" title="A nota já foi paga (com desconto, diferença etc.): tirar de em aberto" onClick={() => setQuitar(n)} data-testid={`quitar-nota-${n.id}`}><CheckCheck className="h-3.5 w-3.5 mr-1" />Dar como quitada</Button>
+                {podeEditar && <Button variant="outline" size="sm" className="h-7 whitespace-nowrap" title="A nota já foi paga (com desconto, diferença etc.): tirar de em aberto" onClick={() => setQuitar(n)} data-testid={`quitar-nota-${n.id}`}><CheckCheck className="h-3.5 w-3.5 mr-1" />Dar como quitada</Button>}
               </TableCell>
             </TableRow>
           ))}

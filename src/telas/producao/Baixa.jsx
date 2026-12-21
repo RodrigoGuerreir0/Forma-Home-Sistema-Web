@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/DateField";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { hojeISO } from "@/lib/format";
 import { Campo, ItensEditor, novaLinha, linhasValidas, num } from "./comum";
-import { SemCadastro, UltimosDoDia } from "./Lancar";
+import { SemCadastro, SoVisualizar, UltimosDoDia } from "./Lancar";
 
 const MOTIVOS = [
   ["montagem", "Montagem / venda", "Vasos que saíram para montar e vender"],
@@ -19,6 +20,7 @@ const MOTIVOS = [
 
 export default function Baixa() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data: cad } = useResource("/producao/cadastros");
   const [versao, setVersao] = useState(0);
   const { data: est } = useResource("/producao/estoque", { v: versao });
@@ -49,6 +51,7 @@ export default function Baixa() {
   return (
     <div className="grid gap-4 xl:grid-cols-5">
       <div className="xl:col-span-3 space-y-4">
+        {!podeEditar ? <SoVisualizar acao="registrar baixas" /> : <>
         <SemCadastro cad={cad} />
         <Card className="shadow-none">
           <CardHeader className="pb-3">
@@ -82,6 +85,7 @@ export default function Baixa() {
             </div>
           </CardContent>
         </Card>
+        </>}
       </div>
       <div className="xl:col-span-2"><UltimosDoDia tipo="baixa" data={f.data} versao={versao} /></div>
     </div>

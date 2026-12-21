@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { DateField } from "@/components/DateField";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 
 const lerNum = (t) => { const s = String(t ?? "").trim(); return Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s) || 0; };
@@ -21,6 +22,7 @@ const CONTAS_IMOB = [["1.2.3.01", "Máquinas e equipamentos (10 anos)"], ["1.2.3
 
 export default function Abertura() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data, reload } = useResource("/contabil/config");
   const [cfg, setCfg] = useState(null);
   const [nova, setNova] = useState({ tipo: "imobilizado", conta: "1.2.3.01", descricao: "", valor: "", data_aquisicao: "", vida_util_anos: "" });
@@ -56,6 +58,7 @@ export default function Abertura() {
             <p className="text-xs text-neutro-500">Valores que a empresa já tinha em {dataBR(cfg.inicio)}. Os saldos dos bancos já entram sozinhos (saldo inicial de cada conta). O que não for informado aqui fica em "Ajustes de saldos de abertura" no Patrimônio Líquido.</p>
           </CardHeader>
           <CardContent className="space-y-4">
+            {podeEditar && <>
             <div className="flex gap-1 rounded-md border bg-card p-1 w-fit">
               {[["imobilizado", "Imobilizado (impressoras, móveis…)"], ["saldo", "Outros saldos"]].map(([v, t]) => (
                 <button key={v} onClick={() => setNova({ ...nova, tipo: v, conta: v === "imobilizado" ? "1.2.3.01" : "3.1.01" })} className={`px-3 py-1.5 text-sm rounded ${nova.tipo === v ? "bg-brand-600 text-white" : "text-neutro-600 hover:bg-neutro-100"}`}>{t}</button>
@@ -73,6 +76,7 @@ export default function Abertura() {
               )}
             </div>
             <div className="flex justify-end"><Button onClick={adicionar} disabled={!nova.descricao.trim() || !lerNum(nova.valor)}><Plus className="h-4 w-4" />Incluir</Button></div>
+            </>}
             <div className="rounded-md border divide-y">
               {!data.abertura.length && <p className="px-3 py-4 text-sm text-neutro-500">Nenhum saldo de abertura informado.</p>}
               {data.abertura.map((a) => (
@@ -80,7 +84,7 @@ export default function Abertura() {
                   <span className="font-mono text-xs text-neutro-400 w-16">{a.conta}</span>
                   <span className="flex-1 min-w-0 truncate">{a.descricao}{a.tipo === "imobilizado" && a.data_aquisicao ? <span className="text-xs text-neutro-500"> · comprado em {dataBR(a.data_aquisicao)}{a.vida_util_anos ? ` · ${a.vida_util_anos} anos` : ""}</span> : null}</span>
                   <span className="tnum font-medium">{brl(a.valor)}</span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400 hover:text-red-600" onClick={() => apagar(a.id)}><Trash2 className="h-4 w-4" /></Button>
+                  {podeEditar && <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-400 hover:text-red-600" onClick={() => apagar(a.id)}><Trash2 className="h-4 w-4" /></Button>}
                 </div>
               ))}
             </div>
@@ -90,6 +94,18 @@ export default function Abertura() {
       <div className="xl:col-span-2 space-y-4">
         <Card className="shadow-none">
           <CardHeader className="pb-3"><CardTitle className="text-base">Configuração</CardTitle></CardHeader>
+          {!podeEditar ? (
+          // só visualização: mostra a configuração como texto
+          <CardContent className="space-y-3 text-sm">
+            <Campo label="Início da contabilidade no sistema"><div>{dataBR(cfg.inicio)}</div></Campo>
+            <Campo label="Início das atividades da empresa (para o Simples)"><div>{cfg.abertura_atividade ? dataBR(cfg.abertura_atividade) : "Não informado (primeiro mês com vendas)"}</div></Campo>
+            <Campo label="Receita bruta de meses anteriores ao sistema (para o RBT12)">
+              {!cfg.receitas.length ? <div className="text-neutro-500">Nenhuma informada.</div> : cfg.receitas.map((r, i) => (
+                <div key={i} className="flex gap-3"><span className="w-28 font-mono text-xs text-neutro-500">{r.m}</span><span className="tnum">{brl(lerNum(r.v))}</span></div>
+              ))}
+            </Campo>
+          </CardContent>
+          ) : (
           <CardContent className="space-y-3">
             <Campo label="Início da contabilidade no sistema"><DateField value={cfg.inicio} onChange={(v) => v && setCfg({ ...cfg, inicio: v })} clearable={false} /></Campo>
             <Campo label="Início das atividades da empresa (para o Simples)">
@@ -109,6 +125,7 @@ export default function Abertura() {
             </div>
             <div className="flex justify-end pt-2"><Button onClick={salvarCfg}>Salvar configuração</Button></div>
           </CardContent>
+          )}
         </Card>
       </div>
     </div>

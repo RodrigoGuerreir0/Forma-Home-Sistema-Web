@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { useApi, useResource, errMsg } from "@/lib/api";
+import { useEdicao } from "@/lib/edicao";
 import { dataBR } from "@/lib/format";
 import { num, Bolinha } from "./comum";
 
@@ -157,6 +158,7 @@ function ChipsFilamento({ filamentos }) {
 /** Uma impressão pendente com o formulário de confirmação na própria linha (o estado fica aqui, sobrevive às atualizações automáticas). */
 function LinhaPendente({ imp, cad, hoje, aoMudar, indice }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const inicial = useMemo(() => {
     const p = palpite(imp.titulo, cad.modelos);
     const s = imp.sugestao || {};
@@ -193,7 +195,7 @@ function LinhaPendente({ imp, cad, hoje, aoMudar, indice }) {
         <div className="text-xs text-neutro-500">{imp.impressora || imp.serial || "Impressora não identificada"} · terminou {quando(imp.fim || imp.inicio, hoje)}</div>
         <ChipsFilamento filamentos={imp.filamentos} />
       </div>
-      <div className="space-y-2">
+      {!podeEditar ? <p className="text-xs text-neutro-500">Aguardando confirmação de quem pode editar esta aba.</p> : <div className="space-y-2">
         <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_80px] gap-2">
           <SelectBusca value={f.modelo_id} onChange={(v) => setF((x) => ({ ...x, modelo_id: v }))} opcoes={modelos} placeholder="Modelo" className="col-span-2 sm:col-span-1" testid={`pend-${indice}-modelo`} />
           <SelectBusca value={f.cor_id} onChange={(v) => setF((x) => ({ ...x, cor_id: v }))} opcoes={cores} placeholder="Cor" testid={`pend-${indice}-cor`} />
@@ -208,7 +210,7 @@ function LinhaPendente({ imp, cad, hoje, aoMudar, indice }) {
           <Button variant="ghost" size="sm" onClick={ignorar} disabled={ocupado} className="text-neutro-500" data-testid={`pend-${indice}-ignorar`}>Ignorar</Button>
           <Button size="sm" onClick={lancar} disabled={!pronto || ocupado} data-testid={`pend-${indice}-lancar`}>Lançar</Button>
         </div>
-      </div>
+      </div>}
     </li>
   );
 }
@@ -229,7 +231,7 @@ function Selo({ imp, aoReabrir }) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
         <span className="inline-flex items-center rounded-full bg-neutro-100 text-neutro-600 border px-2 py-0.5 text-xs font-medium">Ignorada</span>
-        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-brand-700" onClick={() => aoReabrir(imp)} data-testid="reabrir"><RotateCcw className="h-3 w-3" />Reabrir</Button>
+        {aoReabrir && <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-brand-700" onClick={() => aoReabrir(imp)} data-testid="reabrir"><RotateCcw className="h-3 w-3" />Reabrir</Button>}
       </span>
     );
   }
@@ -240,6 +242,7 @@ const PERIODOS = [["hoje_ontem", "Hoje e ontem"], ["hoje", "Hoje"], ["7dias", "7
 
 export default function Impressoras() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [v, setV] = useState(0); // muda para recarregar tudo depois de uma ação
   const [agora, setAgora] = useState(() => Date.now());
   const [periodo, setPeriodo] = useState("hoje_ontem");
@@ -325,15 +328,15 @@ export default function Impressoras() {
         <Card className="shadow-none border-amber-200" data-testid="sem-vinculo">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2"><Link2 className="h-4 w-4 text-amber-600" />Máquinas sem vínculo</CardTitle>
-            <p className="text-xs text-neutro-500">Chegaram impressões destas máquinas, mas o nome delas não bate com nenhuma impressora cadastrada. Diga qual é qual.</p>
+            <p className="text-xs text-neutro-500">Chegaram impressões destas máquinas, mas o nome delas não bate com nenhuma impressora cadastrada.{podeEditar && " Diga qual é qual."}</p>
           </CardHeader>
           <CardContent>
             <ul className="divide-y">
               {painel.sem_vinculo.map((serial) => (
                 <li key={serial} className="py-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,280px)] sm:items-center">
                   <span className="text-sm">Número de série <b className="font-mono text-neutro-900">{serial}</b></span>
-                  <SelectBusca value="" onChange={(id) => vincular(serial, id)} placeholder="É a impressora..." testid={`vincular-${serial}`}
-                    opcoes={ativas.map((i) => [i.id, i.serial ? `${i.nome} (trocar a máquina ligada)` : i.nome])} />
+                  {podeEditar && <SelectBusca value="" onChange={(id) => vincular(serial, id)} placeholder="É a impressora..." testid={`vincular-${serial}`}
+                    opcoes={ativas.map((i) => [i.id, i.serial ? `${i.nome} (trocar a máquina ligada)` : i.nome])} />}
                 </li>
               ))}
             </ul>
@@ -417,7 +420,7 @@ export default function Impressoras() {
                         <td className="py-2 pr-3 tnum whitespace-nowrap text-neutro-600">{quando(imp.fim || imp.inicio, hoje)}</td>
                         <td className="py-2 pr-3 whitespace-nowrap">{imp.impressora || <span className="text-neutro-400 font-mono text-xs">{imp.serial || "?"}</span>}</td>
                         <td className="py-2 pr-3 max-w-[260px] truncate" title={imp.titulo}>{imp.titulo}</td>
-                        <td className="py-2 pr-3"><Selo imp={imp} aoReabrir={reabrir} /></td>
+                        <td className="py-2 pr-3"><Selo imp={imp} aoReabrir={podeEditar ? reabrir : null} /></td>
                         <td className="py-2 pr-3 text-right tnum whitespace-nowrap text-neutro-600">{imp.status === "imprimindo" ? "–" : duracao(imp.duracao_seg)}</td>
                         <td className={`py-2 text-right tnum ${imp.situacao === "perda" ? "text-red-700" : ""}`}>{num(Math.round(imp.peso_g))}</td>
                       </tr>

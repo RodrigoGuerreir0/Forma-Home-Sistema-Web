@@ -10,6 +10,7 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, brl4, dataBR } from "@/lib/format";
 import { Periodo } from "@/telas/vendas/Periodo";
 import { periodoMov, lembrarMov, BotaoRelatorio } from "./comum";
+import { useEdicao } from "@/lib/edicao";
 
 const num = (v) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(v) || 0);
 const TIPOS = [
@@ -38,7 +39,7 @@ function exportarCsv(ops) {
 
 function Operacao({ g, aberta, onToggle, onExcluir }) {
   const [, , Icon, cor] = tipoInfo(g.tipo);
-  const podeExcluir = (g.tipo === "baixa_manual" || g.tipo === "ajuste") && g.valor < 0 && !g.documento;
+  const podeExcluir = useEdicao() && (g.tipo === "baixa_manual" || g.tipo === "ajuste") && g.valor < 0 && !g.documento;
   const titulo = g.produtos.length
     ? g.produtos.map((p) => `${num(p.quantidade)}× ${p.nome}`).join(" + ")
     : g.itens.length === 1 ? g.itens[0].insumo : `${g.itens.length} insumos`;

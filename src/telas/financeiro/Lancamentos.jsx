@@ -20,6 +20,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useEdicao } from "@/lib/edicao";
 
 const TODOS = "todos";
 const SEM = "__sem__";
@@ -45,19 +46,21 @@ function filtrosSalvos() {
 }
 
 function Transferencia({ l, onDesfazer }) {
+  const podeEditar = useEdicao();
   return (
     <div className="flex items-center gap-1 min-w-0">
       <Badge variant="outline" className="bg-violet-50 text-violet-800 border-violet-200 min-w-0 truncate block" data-testid={`lanc-aplicacao-${l.id}`}>
         {l.conta_tipo === "aplicacao" ? (l.valor > 0 ? "Aplicação ← " : "Resgate → ") : (l.valor < 0 ? "Aplicação → " : "Resgate ← ")}{l.transferencia.conta_nome}
       </Badge>
-      <Button variant="ghost" size="icon" className="h-7 w-7" title="Desfazer" onClick={() => onDesfazer(l)} data-testid={`lanc-desfazer-aplicacao-${l.id}`}><Undo2 className="h-3.5 w-3.5" /></Button>
+      {podeEditar && <Button variant="ghost" size="icon" className="h-7 w-7" title="Desfazer" onClick={() => onDesfazer(l)} data-testid={`lanc-desfazer-aplicacao-${l.id}`}><Undo2 className="h-3.5 w-3.5" /></Button>}
     </div>
   );
 }
 
 function SugeridasBar({ sugeridas, contasAplic, onConfirmar }) {
   const [destino, setDestino] = useState("");
-  if (!sugeridas.length) return null;
+  const podeEditar = useEdicao();
+  if (!sugeridas.length || !podeEditar) return null;
   const alvo = destino || (contasAplic.length === 1 ? contasAplic[0].id : "");
   return (
     <Card className="shadow-none border-violet-200 bg-violet-50/60 p-4 mb-4 flex flex-wrap items-center gap-3" data-testid="aplicacoes-sugeridas-bar">
@@ -92,6 +95,7 @@ const Opcoes = ({ value, onChange, itens, testid }) => (
 
 function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasAplic, onCategoria, onAbrir, onAnexos, onAplicar, onDesfazer, onVincularDev, onEditar, onExcluir }) {
   const identificado = l.categoria_id || l.vinculos.length > 0 || (l.docs_fiscais || []).length > 0 || l.transferencia;
+  const podeEditar = useEdicao();
   return (
     <TableRow data-testid={`lanc-row-${l.id}`} data-ultimo-do-dia={ultimoDoDia ? "" : undefined}
       className={ultimoDoDia ? "bg-neutro-100/60 border-b-neutro-300 hover:bg-neutro-100" : undefined}>
@@ -115,10 +119,10 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
             <Badge key={d.doc_id} variant="outline" className="bg-brand-50 text-brand-800 border-brand-200"
               title={d.tipo === "nfe" && !d.importada ? `${d.emitente_nome} · ainda não entrou no estoque` : d.emitente_nome}>
               {d.tipo === "nfse" ? "NFS-e" : "NF-e"} {d.numero} · {brl(d.valor_ligado)}
-              {d.tipo === "nfe" && !d.importada && <button type="button" onClick={() => onAbrir(l)} className="ml-1 text-amber-700 underline">dar entrada no estoque</button>}
+              {podeEditar && d.tipo === "nfe" && !d.importada && <button type="button" onClick={() => onAbrir(l)} className="ml-1 text-amber-700 underline">dar entrada no estoque</button>}
             </Badge>
           ))}
-          {l.sugestao_nota && (
+          {podeEditar && l.sugestao_nota && (
             <button type="button" onClick={() => onAbrir(l)} className="text-left text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 inline-flex items-center gap-1 hover:bg-amber-100" data-testid={`lanc-sugestao-nota-${l.id}`}
               title="Sugestão pelo valor e pela data. Clique para conferir e ligar.">
               <Lightbulb className="h-3 w-3 shrink-0" />
@@ -127,7 +131,7 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
           )}
           {l.frete && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200" data-testid={`lanc-frete-${l.id}`}>Frete vinculado: {l.frete.notas.map((n) => `NF ${n.numero}`).join(", ")}</Badge>}
           {l.devolucao && <Badge variant="outline" className="bg-brand-50 text-brand-800 border-brand-200" data-testid={`lanc-devolucao-${l.id}`}>Devolução · {l.devolucao.insumo_nome}{l.devolucao.fornecedor ? ` · ${l.devolucao.fornecedor}` : ""}</Badge>}
-          {l.devolucao_sugerida && (
+          {podeEditar && l.devolucao_sugerida && (
             <div className="text-xs text-brand-700 flex items-center gap-2" data-testid={`lanc-sugestao-devolucao-${l.id}`}>
               Parece devolução a receber ({l.devolucao_sugerida.insumo_nome})
               <button className="underline font-medium" onClick={() => onVincularDev(l)} data-testid={`lanc-vincular-devolucao-${l.id}`}>Vincular</button>
@@ -141,19 +145,25 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
       <TableCell className="min-w-0 align-top">
         {l.transferencia ? <Transferencia l={l} onDesfazer={onDesfazer} /> : (
           <>
-            <SelectBusca onCriar={criarCategoria} value={l.categoria_id || SEM}
-              onChange={(v) => (v.startsWith(APL) ? onAplicar([l.id], v.slice(APL.length)) : onCategoria(l, v === SEM ? null : v))}
-              opcoes={[[SEM, "Sem categoria"], ...categorias.map((c) => [c.id, c.nome]),
-                ...(l.conta_tipo !== "aplicacao" ? contasAplic.map((c) => [`${APL}${c.id}`, `Aplicação/resgate · ${c.nome}`]) : [])]}
-              busca="Pesquisar classificação..." quebrar
-              className={`bg-white text-[12.5px] min-h-8 py-1 ${!identificado && l.valor < 0 ? "border-amber-300 bg-amber-50" : ""}`} testid={`lanc-categoria-${l.id}`} />
+            {podeEditar ? (
+              <SelectBusca onCriar={criarCategoria} value={l.categoria_id || SEM}
+                onChange={(v) => (v.startsWith(APL) ? onAplicar([l.id], v.slice(APL.length)) : onCategoria(l, v === SEM ? null : v))}
+                opcoes={[[SEM, "Sem categoria"], ...categorias.map((c) => [c.id, c.nome]),
+                  ...(l.conta_tipo !== "aplicacao" ? contasAplic.map((c) => [`${APL}${c.id}`, `Aplicação/resgate · ${c.nome}`]) : [])]}
+                busca="Pesquisar classificação..." quebrar
+                className={`bg-white text-[12.5px] min-h-8 py-1 ${!identificado && l.valor < 0 ? "border-amber-300 bg-amber-50" : ""}`} testid={`lanc-categoria-${l.id}`} />
+            ) : (
+              <div className={`text-[12.5px] break-words ${l.categoria_id ? "text-neutro-800" : "text-neutro-400"}`} data-testid={`lanc-categoria-${l.id}`}>
+                {categorias.find((c) => c.id === l.categoria_id)?.nome || "Sem categoria"}
+              </div>
+            )}
             {l.categoria_auto && l.categoria_id && (
               <div className="mt-1 text-xs text-neutro-500" data-testid={`lanc-categoria-auto-${l.id}`}>Automática (descrição idêntica)</div>
             )}
             {l.sugestao_aplicacao && (
               <div className="mt-1 flex items-center gap-2 text-xs text-violet-700" data-testid={`lanc-sugestao-aplicacao-${l.id}`}>
                 Parece aplicação automática
-                {contasAplic.length === 1 && <button className="underline font-medium" onClick={() => onAplicar([l.id], contasAplic[0].id)} data-testid={`lanc-confirmar-aplicacao-${l.id}`}>Confirmar</button>}
+                {podeEditar && contasAplic.length === 1 && <button className="underline font-medium" onClick={() => onAplicar([l.id], contasAplic[0].id)} data-testid={`lanc-confirmar-aplicacao-${l.id}`}>Confirmar</button>}
               </div>
             )}
           </>
@@ -167,14 +177,16 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
         </TableCell>
       )}
       <TableCell className="whitespace-nowrap text-right align-top">
-        <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
-          title={l.anexos_qtd ? `${l.anexos_qtd} PDF(s) anexado(s)` : "Anexar recibo, boleto ou comprovante (PDF)"} onClick={() => onAnexos(l)} data-testid={`lanc-anexos-${l.id}`}>
-          <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
+        {(podeEditar || l.anexos_qtd > 0) && (
+          <Button variant="ghost" size="sm" className={`px-2 ${l.anexos_qtd ? "text-brand-700" : "text-neutro-400 hover:text-neutro-700"}`}
+            title={l.anexos_qtd ? `${l.anexos_qtd} PDF(s) anexado(s)` : "Anexar recibo, boleto ou comprovante (PDF)"} onClick={() => onAnexos(l)} data-testid={`lanc-anexos-${l.id}`}>
+            <Paperclip className="h-4 w-4" />{l.anexos_qtd > 0 && <span className="ml-0.5 text-xs font-semibold tnum">{l.anexos_qtd}</span>}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" className="px-2" title={!podeEditar ? "Ver detalhes do lançamento" : l.valor < 0 ? "Vincular notas fiscais a este pagamento" : l.transferencia ? "Ver detalhes da aplicação/resgate" : "Vincular devolução a este recebimento"} onClick={() => onAbrir(l)} data-testid={`lanc-abrir-${l.id}`}>
+          <Link2 className={`h-4 w-4 ${mostrarSaldo ? "2xl:mr-1" : "xl:mr-1"}`} /><span className={mostrarSaldo ? "hidden 2xl:inline" : "hidden xl:inline"}>{podeEditar ? "Vincular" : "Detalhes"}</span>
         </Button>
-        <Button variant="ghost" size="sm" className="px-2" title={l.valor < 0 ? "Vincular notas fiscais a este pagamento" : l.transferencia ? "Ver detalhes da aplicação/resgate" : "Vincular devolução a este recebimento"} onClick={() => onAbrir(l)} data-testid={`lanc-abrir-${l.id}`}>
-          <Link2 className={`h-4 w-4 ${mostrarSaldo ? "2xl:mr-1" : "xl:mr-1"}`} /><span className={mostrarSaldo ? "hidden 2xl:inline" : "hidden xl:inline"}>Vincular</span>
-        </Button>
-        {l.manual && (
+        {podeEditar && l.manual && (
           <span className="inline-flex">
             <Button variant="ghost" size="icon" className="h-8 w-8" title="Editar" onClick={() => onEditar(l)} data-testid={`lanc-editar-manual-${l.id}`}><Pencil className="h-4 w-4" /></Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-neutro-500 hover:text-red-600" title="Excluir" onClick={() => onExcluir(l)} data-testid={`lanc-excluir-manual-${l.id}`}><Trash2 className="h-4 w-4" /></Button>
@@ -187,6 +199,7 @@ function Linha({ l, saldoApos, mostrarSaldo, ultimoDoDia, categorias, contasApli
 
 function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
   const api = useApi();
+  const podeEditar = useEdicao();
   const { data } = useResource("/fin/transferencias/revisao", { ...(inicio && { inicio }), ...(fim && { fim }) });
   const [rodando, setRodando] = useState(false);
   const aplicar = async () => {
@@ -234,9 +247,11 @@ function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
         </div>
         <DialogFooter className="px-6 py-4 border-t shrink-0 gap-2">
           <Button variant="outline" onClick={onClose}>Fechar</Button>
-          <Button onClick={aplicar} disabled={!data || rodando || !(data.ligar + data.criar)} data-testid="transf-aplicar">
-            {rodando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Ligar e criar ({data ? data.ligar + data.criar : 0})
-          </Button>
+          {podeEditar && (
+            <Button onClick={aplicar} disabled={!data || rodando || !(data.ligar + data.criar)} data-testid="transf-aplicar">
+              {rodando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Ligar e criar ({data ? data.ligar + data.criar : 0})
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -270,6 +285,7 @@ function SaldoConsolidado({ s, f, contaNome }) {
 
 export default function Lancamentos() {
   const api = useApi();
+  const podeEditar = useEdicao();
   const [f, setF] = useState(filtrosSalvos);
   const [aberto, setAberto] = useState(null);
   const [anexosDe, setAnexosDe] = useState(null);
@@ -383,7 +399,7 @@ export default function Lancamentos() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <span className="text-sm text-neutro-500" data-testid="lanc-contagem">{lista.length} lançamento(s) na tela</span>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => setManual({})} data-testid="lanc-novo-manual-btn"><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>
+          {podeEditar && <Button size="sm" onClick={() => setManual({})} data-testid="lanc-novo-manual-btn"><Plus className="h-4 w-4 mr-1" />Novo lançamento</Button>}
           <Button variant="outline" size="sm" onClick={() => setConferir(true)} title="Garante que cada transferência entre contas esteja nas duas contas, sem duplicar" data-testid="lanc-conferir-transf-btn">
             <ArrowLeftRight className="h-4 w-4 mr-2 text-violet-700" />Conferir transferências
           </Button>
