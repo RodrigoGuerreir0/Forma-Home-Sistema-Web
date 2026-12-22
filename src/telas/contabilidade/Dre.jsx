@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton, SkeletonKpis, SkeletonLinhas } from "@/components/ui/skeleton";
-import { EstadoErro, EstadoVazio } from "@/components/Estado";
+import { EstadoErro } from "@/components/Estado";
 import { Contador } from "@/components/Contador";
 import { PillSelect } from "@/components/PillSelect";
 import { COR, Sparkline, brlCurto } from "@/components/graficos";
@@ -12,7 +12,6 @@ import { useResource } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { entrada, useMenosMovimento } from "@/lib/movimento";
 import { PeriodoContabil, usePeriodoContabil, periodoAnterior, rotuloPeriodo, BotaoExcel, fmt, nomeMes, pctBR } from "./comum";
-import { Cascata, degrausDre } from "./Cascata";
 
 const zero = (v) => Math.abs(Number(v) || 0) < 0.005;
 const Valor = ({ v, forte }) => <span className={`tnum ${v < 0 ? "text-red-600" : "text-neutro-900"} ${forte ? "font-semibold" : ""}`}>{zero(v) ? "–" : fmt(v)}</span>;
@@ -75,13 +74,6 @@ export default function Dre() {
   const temAnt = !!dAnt?.linhas?.some((l) => !zero(l.total));
   const rotAnt = rotuloPeriodo(ant);
 
-  const abrirDegrau = (d) => {
-    setAbertos((a) => ({ ...a, ...Object.fromEntries(d.linhas.map((id) => [id, true])) }));
-    setDestaque(d.linhas);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setDestaque([]), 1800);
-    requestAnimationFrame(() => document.getElementById(`dre-linha-${d.linhas[0]}`)?.scrollIntoView({ behavior: menos ? "auto" : "smooth", block: "center" }));
-  };
   const comDetalhe = data ? data.linhas.filter((l) => l.tipo !== "total" && l.detalhes.length > 0) : [];
   const tudoAberto = comDetalhe.length > 0 && comDetalhe.every((l) => abertos[l.id]);
 
@@ -95,8 +87,6 @@ export default function Dre() {
   if (!data) return <div className="space-y-4">{cabecalho}<SkeletonKpis /><Skeleton className="h-64 w-full rounded-2xl" /><SkeletonLinhas n={8} colunas={5} /></div>;
 
   const rl = linha("receita_liquida");
-  const degraus = degrausDre(linha);
-  const semMovimento = data.linhas.every((l) => zero(l.total));
   const serie = (l) => data.meses.map((m) => l.meses[m] || 0);
 
   // célula de mês conforme o modo: R$, % da receita líquida do mês ou diferença para o mês anterior
@@ -138,17 +128,6 @@ export default function Dre() {
         ))}
       </div>
 
-      <Card className="shadow-none rounded-2xl p-4 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "200ms" }}>
-        <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-          <div>
-            <h3 className="text-sm font-semibold text-neutro-900">Da receita ao resultado</h3>
-            <p className="text-xs text-neutro-500">Cada degrau mostra quanto ficou pelo caminho. Clique num degrau para abrir essa parte da tabela.</p>
-          </div>
-        </div>
-        {semMovimento
-          ? <EstadoVazio compacto titulo="Sem movimento no período" texto="Nenhuma receita ou despesa entre essas datas. Escolha outro período na régua." />
-          : <Cascata key={`${p.inicio}|${p.fim}|${degraus.map((d) => d.valor.toFixed(2)).join(",")}`} degraus={degraus} onEscolher={abrirDegrau} />}
-      </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PillSelect tamanho="sm" rotulo="Mostrar os meses em" testid="dre-modo" valor={modo} onChange={setModo} className="w-64"

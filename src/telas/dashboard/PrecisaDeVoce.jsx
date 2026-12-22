@@ -1,26 +1,22 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ChevronDown, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronUp } from "lucide-react";
 import { Contador } from "@/components/Contador";
 import { entrada } from "@/lib/movimento";
+import { Painel } from "./comum";
+
+const LIMITE = 4;
 
 /**
- * Faixa "Precisa de você": cada pendência vira um chip com contador e link direto.
- * Clicar no chip abre a lista logo abaixo (uma de cada vez). Sem pendências: selo "Tudo em dia".
- * itens: [{ chave, texto, qtd, rotuloQtd?, icone, alerta, href, abrir, explicacao?, lista?: [{ id, titulo, detalhe, valor }] }]
+ * "Precisa de você": lista no mesmo jeito da de Contas a pagar. Cada pendência é uma linha clicável
+ * (ícone à esquerda, título, explicação curta, quantidade/valor à direita) que leva à tela onde se resolve.
+ * Mostra no máximo 4; o resto vira "+N", que abre a lista inteira. Sem pendências: selo "Tudo em dia".
+ * itens: [{ chave, texto, qtd, rotuloQtd?, valor?, icone, alerta, href, abrir, explicacao? }]
  */
 export function PrecisaDeVoce({ itens }) {
-  const [aberto, setAberto] = useState(null);
+  const [todas, setTodas] = useState(false);
   const ativos = itens.filter((i) => i.qtd);
-  const sel = ativos.find((i) => i.chave === aberto) || null;
-
-  useEffect(() => {
-    if (!sel) return;
-    const f = (e) => { if (e.key === "Escape") setAberto(null); };
-    window.addEventListener("keydown", f);
-    return () => window.removeEventListener("keydown", f);
-  }, [sel]);
 
   if (!ativos.length) {
     return (
@@ -38,83 +34,71 @@ export function PrecisaDeVoce({ itens }) {
   }
 
   const total = ativos.reduce((t, i) => t + (typeof i.qtd === "number" && !i.rotuloQtd ? i.qtd : 1), 0);
-  return (
-    <section className="rounded-2xl border border-argila-200 bg-gradient-to-r from-argila-50/70 via-white to-white p-3 animate-in fade-in slide-in-from-top-2 duration-500"
-      data-testid="precisa-de-voce" aria-label="Precisa de você">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-2 shrink-0 px-1">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-argila-400 opacity-75 motion-safe:animate-ping" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-argila-500" />
-          </span>
-          <span className="text-sm font-bold text-neutro-900">Precisa de você</span>
-          <span className="grid place-items-center h-5 min-w-5 px-1.5 rounded-full bg-argila-400 text-[11px] font-bold text-white tnum" data-testid="precisa-total">
-            <Contador valor={total} />
-          </span>
-        </div>
-        <ul className="flex flex-wrap gap-2 lg:ml-2">
-          {ativos.map((it, i) => {
-            const Ic = it.icone;
-            const on = aberto === it.chave;
-            const e = entrada(i, { passo: 50, de: "left-3" });
-            const cores = it.alerta
-              ? on ? "border-red-300 bg-red-100 text-red-900" : "border-red-200 bg-red-50 text-red-800 hover:border-red-300"
-              : on ? "border-amber-300 bg-amber-100 text-amber-900" : "border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-300";
-            return (
-              <li key={it.chave} className={`flex max-w-full items-stretch rounded-full border transition-colors duration-200 ${cores} ${e.className}`} style={e.style}>
-                <button type="button" onClick={() => setAberto(on ? null : it.chave)} aria-expanded={on} aria-controls={`pendencia-painel-${it.chave}`}
-                  className="flex items-center gap-1.5 rounded-l-full pl-3 pr-2 py-1.5 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-                  data-testid={`pendencia-chip-${it.chave}`}>
-                  <Ic className={`h-3.5 w-3.5 shrink-0 ${it.alerta ? "text-red-600" : "text-amber-600"}`} />
-                  <span className="text-left sm:whitespace-nowrap">{it.texto}</span>
-                  <span className={`grid place-items-center h-5 min-w-5 px-1.5 rounded-full text-[11px] font-bold text-white tnum ${it.alerta ? "bg-red-600" : "bg-amber-500"}`}>
-                    {it.rotuloQtd || <Contador valor={it.qtd} />}
-                  </span>
-                  <ChevronDown className={`h-3.5 w-3.5 opacity-60 transition-transform duration-300 ${on ? "rotate-180" : ""}`} />
-                </button>
-                <Link href={it.href} title={it.abrir} aria-label={it.abrir} data-testid={`pendencia-link-${it.chave}`}
-                  className="grid place-items-center rounded-r-full border-l border-black/5 pl-1.5 pr-2.5 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+  const visiveis = todas ? ativos : ativos.slice(0, LIMITE);
+  const resto = ativos.slice(LIMITE);
 
-      {sel && (
-        <div key={sel.chave} id={`pendencia-painel-${sel.chave}`} data-testid={`pendencia-painel-${sel.chave}`}
-          className="mt-3 rounded-xl border bg-white p-3 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm text-neutro-700">{sel.explicacao || sel.texto}</p>
-            <button type="button" onClick={() => setAberto(null)} aria-label="Fechar" className="rounded-md p-1 text-neutro-400 hover:bg-neutro-100 hover:text-neutro-700" data-testid="pendencia-fechar">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          {sel.lista?.length > 0 && (
-            <ul className="mt-2 divide-y">
-              {sel.lista.slice(0, 6).map((l, i) => {
-                const e = entrada(i, { passo: 35 });
-                return (
-                  <li key={l.id} className={`flex items-center gap-3 py-2 ${e.className}`} style={e.style}>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-neutro-800" title={l.titulo}>{l.titulo}</div>
-                      {l.detalhe && <div className={`truncate text-xs ${sel.alerta ? "text-red-700" : "text-neutro-500"}`}>{l.detalhe}</div>}
-                    </div>
-                    {l.valor && <div className="text-sm font-semibold tnum text-neutro-900 shrink-0">{l.valor}</div>}
-                  </li>
-                );
-              })}
-            </ul>
+  return (
+    <Painel testid="precisa-de-voce" className="animate-in fade-in slide-in-from-top-2 duration-500"
+      titulo="Precisa de você"
+      subtitulo="Pendências nas áreas que você acompanha. Clique numa linha para resolver."
+      selo={
+        <span className="grid place-items-center h-5 min-w-5 px-1.5 rounded-full bg-argila-400 text-[11px] font-bold text-white tnum" data-testid="precisa-total"
+          title={`${total} pendência${total === 1 ? "" : "s"}`}>
+          <Contador valor={total} />
+        </span>
+      }>
+      <ul className="grid lg:grid-cols-2 lg:gap-x-6 [&>li]:border-t [&>li:first-child]:border-t-0 lg:[&>li:nth-child(2)]:border-t-0" aria-label="Precisa de você">
+        {visiveis.map((it, i) => <Linha key={it.chave} it={it} i={i} />)}
+      </ul>
+      {resto.length > 0 && (todas ? (
+        <button type="button" onClick={() => setTodas(false)} data-testid="pendencias-menos"
+          className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-neutro-500 hover:text-neutro-800">
+          <ChevronUp className="h-4 w-4" /> Mostrar menos
+        </button>
+      ) : (
+        <button type="button" onClick={() => setTodas(true)} data-testid="pendencias-mais"
+          className="group mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-neutro-300 px-3 py-2.5 text-left text-sm transition-colors hover:border-brand-400 hover:bg-brand-50/60 animate-in fade-in duration-500">
+          <span className="grid h-9 w-12 shrink-0 place-items-center rounded-lg bg-neutro-100 text-sm font-bold tnum text-neutro-700 group-hover:bg-brand-100 group-hover:text-brand-800">+{resto.length}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-neutro-800">{resto.length === 1 ? "Mais 1 pendência" : `Mais ${resto.length} pendências`}</span>
+            <span className="block truncate text-xs text-neutro-500">{resto.map((r) => r.texto).join(" · ")}</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 rotate-90 text-neutro-400 transition-transform group-hover:text-brand-700" />
+        </button>
+      ))}
+    </Painel>
+  );
+}
+
+/** Uma pendência: a linha inteira leva à tela onde ela se resolve. */
+function Linha({ it, i }) {
+  const Ic = it.icone;
+  const e = entrada(i, { passo: 40, limite: 10 });
+  return (
+    <li className={`min-w-0 ${e.className}`} style={e.style} data-testid={`pendencia-chip-${it.chave}`}>
+      <Link href={it.href} title={it.abrir} data-testid={`pendencia-link-${it.chave}`}
+        className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-neutro-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+        <span className={`grid h-9 w-12 shrink-0 place-items-center rounded-lg border ${it.alerta ? "border-red-200 bg-red-50 text-red-600" : "border-amber-200 bg-amber-50 text-amber-600"}`}>
+          <Ic className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-neutro-800" title={it.texto}>{it.texto}</span>
+          <span className={`block truncate text-xs ${it.alerta ? "text-red-700" : "text-neutro-500"}`} title={it.explicacao}>{it.explicacao || it.abrir}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          {it.valor ? (
+            <>
+              <span className="block text-sm font-semibold tnum text-neutro-900">{it.valor}</span>
+              <span className="block text-[11px] text-neutro-500 tnum">{it.qtd} {it.qtd === 1 ? "item" : "itens"}</span>
+            </>
+          ) : (
+            <span className={`inline-grid place-items-center h-6 min-w-6 px-2 rounded-full text-xs font-bold text-white tnum ${it.alerta ? "bg-red-600" : "bg-amber-500"}`}>
+              {it.rotuloQtd || <Contador valor={it.qtd} />}
+            </span>
           )}
-          <div className="mt-2 flex items-center justify-between gap-3 border-t pt-2">
-            <span className="text-xs text-neutro-500">{sel.lista?.length > 6 ? `+ ${sel.lista.length - 6} na lista completa` : sel.rodape || ""}</span>
-            <Link href={sel.href} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline group" data-testid={`pendencia-abrir-${sel.chave}`}>
-              {sel.abrir} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </div>
-      )}
-    </section>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-neutro-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" />
+      </Link>
+    </li>
   );
 }

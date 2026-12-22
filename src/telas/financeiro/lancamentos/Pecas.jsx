@@ -63,7 +63,7 @@ export function SaldoConsolidado({ s, f, contaNome }) {
         {celula("(−) Saídas no período", s.saidas, "text-red-700", "−")}
         {celula(f.fim ? `Saldo em ${dataBR(f.fim)}` : "Saldo final", s.saldo_final)}
       </div>
-      {!contaNome && <div className="border-t px-4 py-1.5 text-[11px] text-neutro-500">Escolha uma conta para ver também o saldo após cada lançamento. Totais consideram todos os lançamentos do período (os filtros de tipo, situação e busca não mudam o saldo).</div>}
+      {!contaNome && <div className="border-t px-4 py-1.5 text-[11px] text-neutro-500">Soma de todas as contas. Na lista, cada lançamento mostra o saldo da sua própria conta; escolha uma conta para ver também o saldo dela no fim de cada dia. Os filtros de tipo, situação e busca não mudam os saldos.</div>}
     </Card>
   );
 }

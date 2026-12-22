@@ -6,9 +6,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { Skeleton, SkeletonKpis } from "@/components/ui/skeleton";
 import { useResource } from "@/lib/api";
-import { brl, num } from "@/lib/format";
+import { brl } from "@/lib/format";
 import { COR, GraficoFluxo, BarrasHorizontais, Sparkline, Legenda, brlC, nomeMes, diaMes } from "@/components/graficos";
-import { Painel, LinkVer, Selo, diaLongo, diasAte, quando, fimDoMes } from "@/telas/dashboard/comum";
+import { Painel, LinkVer, Selo, SeloSaldo, somaMes, diaLongo, diasAte, quando, fimDoMes } from "@/telas/dashboard/comum";
 import { Kpi, Comparacao, MiniBarras, AnelMargem } from "@/telas/dashboard/Kpis";
 import { LinhaTempoCaixa, gotasDaProjecao } from "@/telas/dashboard/LinhaTempo";
 import { PrecisaDeVoce } from "@/telas/dashboard/PrecisaDeVoce";
@@ -17,7 +17,7 @@ import { BarrasCmv, SERIES_CMV } from "@/telas/dashboard/EstoqueCmv";
 import { SeletorMes } from "@/telas/dashboard/SeletorMes";
 import { ListaVencimentos, MaisContas } from "@/telas/dashboard/Vencimentos";
 
-/** Pendências do painel viram os chips da faixa "Precisa de você" (só as que o usuário pode ver). */
+/** Pendências do painel viram as linhas da lista "Precisa de você" (só as que o usuário pode ver). */
 function montarPendencias(data) {
   const { contas_pagar: cp, estoque: est, pendencias: pend, hoje } = data;
   const dias = pend.certificado_dias;
@@ -25,8 +25,8 @@ function montarPendencias(data) {
     cp && {
       chave: "vencidas", texto: "Contas vencidas", qtd: cp.vencidas_qtd, icone: AlertTriangle, alerta: true,
       href: "/financeiro/contas-pagar", abrir: "Abrir Contas a pagar",
-      explicacao: `${brl(cp.vencidas_valor)} vencido e não pago.`,
-      lista: cp.vencidas.map((c) => ({ id: c.id, titulo: c.descricao, detalhe: `${c.fornecedor ? `${c.fornecedor} · ` : ""}venceu ${quando(diasAte(hoje, c.vencimento))}`, valor: brl(c.valor) })),
+      valor: brl(cp.vencidas_valor),
+      explicacao: maisAntiga(cp.vencidas, hoje),
     },
     pend.pagamentos_sem_identificacao != null && {
       chave: "sem-categoria", texto: "Lançamentos sem categoria", qtd: pend.pagamentos_sem_identificacao, icone: ReceiptText,
@@ -43,8 +43,8 @@ function montarPendencias(data) {
     },
     est.abaixo_minimo != null && {
       chave: "insumos", texto: "Insumos abaixo do mínimo", qtd: est.abaixo_minimo.length, icone: PackageX, alerta: true,
-      href: "/insumos?abaixo=1", abrir: "Abrir Insumos", explicacao: "Insumos com estoque abaixo do mínimo cadastrado.",
-      lista: est.abaixo_minimo.map((i) => ({ id: i.id, titulo: i.nome, detalhe: `tem ${num(i.estoque)} ${i.unidade || ""} · mínimo ${num(i.minimo)}` })),
+      href: "/insumos?abaixo=1", abrir: "Abrir Insumos",
+      explicacao: est.abaixo_minimo.length ? `${est.abaixo_minimo.slice(0, 3).map((i) => i.nome).join(", ")}${est.abaixo_minimo.length > 3 ? "…" : ""}` : "Insumos com estoque abaixo do mínimo cadastrado.",
     },
     dias != null && dias <= 45 && {
       chave: "certificado", texto: dias < 0 ? "Certificado digital vencido" : "Certificado digital vence em", qtd: 1,
@@ -53,6 +53,13 @@ function montarPendencias(data) {
       explicacao: dias < 0 ? "Sem certificado válido a emissão e a busca de notas param. Renove e envie o novo arquivo." : `O certificado digital vence em ${dias} dias. Renove antes para não parar as notas.`,
     },
   ].filter(Boolean);
+}
+
+/** "Mais antiga: aluguel, venceu há 12 dias" (a conta vencida há mais tempo). */
+function maisAntiga(vencidas, hoje) {
+  if (!vencidas?.length) return "Vencido e não pago.";
+  const c = vencidas.reduce((a, b) => (b.vencimento < a.vencimento ? b : a));
+  return `Mais antiga: ${c.descricao}, venceu ${quando(diasAte(hoje, c.vencimento))}`;
 }
 
 function Carregando() {
@@ -73,7 +80,18 @@ export default function Dashboard() {
   const [mes, setMes] = useState(null);
   const { data, error, reload } = useResource("/painel", mes ? { mes } : undefined);
 
-  const sparkSaldo = useMemo(() => (data?.bancos ? data.bancos.saldo_diario.slice(-30).map((p) => p.saldo) : []), [data]);
+  // saldo no fim do mês escolhido (mês atual = hoje). API antiga sem "fechamento": cai no saldo de agora.
+  const fech = useMemo(() => {
+    const b = data?.bancos;
+    if (!b) return null;
+    return b.fechamento || { atual: true, ate: data.hoje, total: b.saldo_total, total_corrente: b.saldo_corrente, contas: b.contas };
+  }, [data]);
+  // mini linha: os 30 dias até a data do saldo (some se o mês escolhido for mais antigo que os 90 dias da série)
+  const sparkSaldo = useMemo(() => {
+    if (!data?.bancos || !fech) return [];
+    const ate = data.bancos.saldo_diario.filter((p) => p.data <= fech.ate);
+    return ate.length >= 2 ? ate.slice(-30).map((p) => p.saldo) : [];
+  }, [data, fech]);
   if (error && !data) {
     return (
       <div className="space-y-5">
@@ -91,7 +109,7 @@ export default function Dashboard() {
   const carregando = escolhido !== atual && !error; // o mês novo ainda não chegou: quadros do mês brilham
   const { bancos, mes_atual: mm, contas_pagar: cp, estoque: est, pendencias: pend } = data;
   const verCustos = !!est.por_mes;
-  const contasOrd = bancos ? [...bancos.contas].sort((a, b) => b.saldo - a.saldo).map((c) => ({ nome: c.nome, valor: c.saldo })) : [];
+  const contasOrd = fech ? [...fech.contas].sort((a, b) => b.saldo - a.saldo).map((c) => ({ nome: c.nome, valor: c.saldo })) : [];
   const projecao = cp?.projecao || null;
   const projFinal = projecao?.at(-1)?.saldo ?? 0;
   const primeiroNeg = projecao ? projecao.find((p) => p.saldo < 0) : null;
@@ -102,10 +120,14 @@ export default function Dashboard() {
   const temMes = !!bancos || verCustos; // sem nenhum quadro do mês, o seletor não aparece
   const fluxo = data.fluxo || [];
   const anterior = fluxo.length > 1 ? fluxo[fluxo.length - 2] : null;
+  // variação do saldo: mês atual = contra 30 dias atrás; mês passado = contra o fim do mês anterior
   const saldo30 = bancos && bancos.saldo_diario.length > 30 ? bancos.saldo_diario[bancos.saldo_diario.length - 31].saldo : null;
-  const difSaldo = saldo30 != null ? bancos.saldo_total - saldo30 : null;
+  const baseSaldo = fech && !fech.atual ? fech.total_mes_anterior ?? null : saldo30;
+  const difSaldo = baseSaldo != null ? fech.total - baseSaldo : null;
+  const rotuloDif = fech && !fech.atual ? `vs fim de ${nomeMes(fech.ate_mes_anterior || somaMes(atual, -1))}` : "em 30 dias";
   const seloMes = <Selo mes={atual} carregando={carregando} />;
   const seloAgora = <Selo />;
+  const seloSaldo = fech && <SeloSaldo atual={fech.atual} ate={fech.ate} carregando={carregando} />;
   const escolher = (c) => setMes(c);
 
   return (
@@ -130,12 +152,13 @@ export default function Dashboard() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {bancos && (
             <>
-              <Kpi indice={0} label="Saldo nos bancos" valor={bancos.saldo_total} icon={Landmark} negativo={bancos.saldo_total < 0} testid="kpi-saldo" selo={seloAgora}
-                detalhe={`c/ corrente: ${brlC(bancos.saldo_corrente)}`}
-                lado={<Sparkline valores={sparkSaldo} largura={72} altura={26} />}
+              <Kpi indice={0} label="Saldo nos bancos" valor={fech.total} icon={Landmark} negativo={fech.total < 0} testid="kpi-saldo" selo={seloSaldo} carregando={carregando}
+                detalhe={`c/ corrente: ${brlC(fech.total_corrente)}`}
+                lado={sparkSaldo.length > 0 && <Sparkline valores={sparkSaldo} largura={72} altura={26} />}
                 rodape={difSaldo != null && Math.abs(difSaldo) >= 0.01 && (
-                  <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold tnum ${difSaldo > 0 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`} data-testid="kpi-saldo-30d">
-                    {difSaldo > 0 ? "▲" : "▼"} {brlC(Math.abs(difSaldo))} <span className="ml-1 font-normal opacity-80">em 30 dias</span>
+                  <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold tnum ${difSaldo > 0 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`} data-testid="kpi-saldo-30d"
+                    title={fech.atual ? "Diferença contra o saldo de 30 dias atrás" : "Diferença contra o saldo do fim do mês anterior"}>
+                    {difSaldo > 0 ? "▲" : "▼"} {brlC(Math.abs(difSaldo))} <span className="ml-1 font-normal opacity-80">{rotuloDif}</span>
                   </span>
                 )} />
               <Kpi indice={1} label="Entradas" valor={mm.entradas} icon={ArrowDownCircle} detalhe="sem transferências" testid="kpi-entradas" selo={seloMes} carregando={carregando}
@@ -185,11 +208,13 @@ export default function Dashboard() {
               </p>
             )}
           </Painel>
-          <Painel titulo="Saldo por conta" selo={seloAgora} className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500" style={{ animationDelay: "180ms" }}>
+          <Painel titulo="Saldo por conta" selo={seloSaldo} carregando={carregando} testid="painel-saldo-contas"
+            subtitulo={fech.atual ? "Saldo de hoje em cada conta" : `Saldo de cada conta em ${fech.ate.slice(8, 10)}/${fech.ate.slice(5, 7)}/${fech.ate.slice(0, 4)}, fim do mês`}
+            className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500" style={{ animationDelay: "180ms" }}>
             <BarrasHorizontais itens={contasOrd} testid="saldo-contas" vazio="Nenhuma conta cadastrada." />
             <div className="mt-4 border-t pt-3 flex justify-between text-sm">
-              <span className="text-neutro-500">Total</span>
-              <span className={`font-semibold tnum ${bancos.saldo_total < 0 ? "text-red-600" : ""}`}>{brl(bancos.saldo_total)}</span>
+              <span className="text-neutro-500">{fech.atual ? "Total" : `Total no fim de ${nomeMes(fech.ate.slice(0, 7))}`}</span>
+              <span className={`font-semibold tnum ${fech.total < 0 ? "text-red-600" : ""}`} data-testid="saldo-contas-total">{brl(fech.total)}</span>
             </div>
           </Painel>
         </div>

@@ -57,6 +57,33 @@ export function Selo({ mes, carregando = false }) {
   );
 }
 
+/**
+ * Selo dos saldos (card "Saldo nos bancos" e "Saldo por conta"): segue o seletor de mês.
+ * Mês atual: "agora" (saldo de hoje). Mês passado: "fim de jun/26" (saldo no último dia do mês).
+ */
+export function SeloSaldo({ atual, ate, carregando = false }) {
+  if (atual) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-green-700 ring-1 ring-green-200 shrink-0 whitespace-nowrap"
+        title="Saldo de hoje. Escolha um mês passado no seletor para ver o saldo com que aquele mês terminou." data-testid="selo-saldo-agora">
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75 motion-safe:animate-ping" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-green-500" />
+        </span>
+        agora
+      </span>
+    );
+  }
+  return (
+    <span className={`relative overflow-hidden inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide ring-1 shrink-0 whitespace-nowrap transition-colors duration-300
+      ${carregando ? "bg-brand-100 text-brand-800 ring-brand-300" : "bg-brand-50 text-brand-700 ring-brand-200"}`}
+      title={`Saldo no fim do dia ${ate.slice(8, 10)}/${ate.slice(5, 7)}/${ate.slice(0, 4)}, último dia do mês escolhido. Muda com o seletor de mês.`} data-testid="selo-saldo-fim">
+      {carregando && <span className="absolute inset-0 -translate-x-full animate-brilho bg-gradient-to-r from-transparent via-white/80 to-transparent" />}
+      <span className="relative">fim de {nomeMes(ate.slice(0, 7))}</span>
+    </span>
+  );
+}
+
 /** Brilho passando por cima do quadro enquanto o mês novo carrega. */
 export const BrilhoCarregando = ({ ativo }) =>
   ativo ? (

@@ -17,7 +17,7 @@ const FinoCtx = createContext(false);
 /** classes que escondem o texto quando o menu está compacto: em tela média sempre; em tela grande só se recolhido */
 function useEsconde(compacto) {
   const fino = useContext(FinoCtx);
-  return compacto ? (fino ? "hidden" : "hidden xl:inline") : "";
+  return compacto ? (fino ? "hidden" : "hidden lg:inline") : "";
 }
 
 const NAV = [
@@ -56,7 +56,7 @@ function NavItems({ onClick, compacto = false }) {
             onClick={onClick}
             title={label}
             data-testid={`nav-${id}`}
-            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "justify-center" : "justify-center xl:justify-start") : ""} ${
+            className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "justify-center" : "justify-center lg:justify-start") : ""} ${
               ativo
                 ? "bg-lateral-ativo text-white before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-argila-500"
                 : "text-lateral-texto hover:bg-white/5 hover:text-white"
@@ -66,7 +66,7 @@ function NavItems({ onClick, compacto = false }) {
             <span className={esconde}>{label}</span>
           </Link>
           {subs.length > 1 && (
-            <div className={`grid-rows-[1fr] ${compacto ? "hidden xl:grid" : "grid"} animate-in fade-in slide-in-from-top-1 duration-300`}>
+            <div className={`grid-rows-[1fr] ${compacto ? "hidden lg:grid" : "grid"} animate-in fade-in slide-in-from-top-1 duration-300`}>
               <div className="ml-[22px] mt-0.5 mb-1 flex flex-col gap-px border-l border-lateral-borda pl-2">
                 {subs.map((x) => {
                   const aqui = pathname === x.caminho;
@@ -96,29 +96,34 @@ function NavItems({ onClick, compacto = false }) {
 function Brand({ compacto = false, onAlternar }) {
   const fino = useContext(FinoCtx);
   const esconde = useEsconde(compacto);
-  const logo = <LogoFormaHome className="h-10 w-10 xl:h-11 xl:w-11" traco={1.4} />;
+  const logo = <LogoFormaHome className="h-10 w-10 lg:h-11 lg:w-11" traco={1.4} />;
   if (compacto && fino) {
+    // menu recolhido: a logo vira o botão de abrir ao passar o mouse, e logo embaixo fica um botão de abrir sempre visível
     return (
-      <div className="mb-5 flex justify-center px-1">
-        <span title="Gestão Forma Home" className="text-white xl:hidden">{logo}</span>
+      <div className="mb-4 flex flex-col items-center gap-2 px-1">
+        <span title="Gestão Forma Home" className="text-white lg:hidden">{logo}</span>
+        <button type="button" onClick={onAlternar} title="Abrir o menu (Ctrl B)" aria-label="Abrir o menu" tabIndex={-1}
+          className="group relative hidden lg:grid h-11 w-11 place-items-center rounded-xl text-white transition-colors hover:bg-white/10">
+          <span className="transition-all duration-200 group-hover:scale-75 group-hover:opacity-0">{logo}</span>
+          <PanelLeftOpen className="absolute h-5 w-5 scale-75 opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100" />
+        </button>
         <button type="button" onClick={onAlternar} data-testid="recolher-menu" title="Abrir o menu (Ctrl B)" aria-label="Abrir o menu"
-          className="group relative hidden xl:grid h-11 w-11 place-items-center rounded-xl text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
-          <span className="transition-all duration-200 group-hover:scale-75 group-hover:opacity-0 group-focus-visible:opacity-0">{logo}</span>
-          <PanelLeftOpen className="absolute h-5 w-5 scale-75 opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:opacity-100" />
+          className="hidden lg:grid h-9 w-9 place-items-center rounded-lg text-lateral-texto transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+          <PanelLeftOpen className="h-[18px] w-[18px]" />
         </button>
       </div>
     );
   }
   return (
-  <div className={`mb-5 flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start px-1 xl:pl-3 xl:pr-0" : "px-3"}`}>
+  <div className={`mb-5 flex items-center gap-2.5 ${compacto ? "justify-center lg:justify-start px-1 lg:pl-3 lg:pr-0" : "px-3"}`}>
     <span title="Gestão Forma Home" className="shrink-0 text-white">{logo}</span>
-    <div className={`min-w-0 flex-1 ${esconde.replace("xl:inline", "xl:block")}`}>
+    <div className={`min-w-0 flex-1 ${esconde.replace("lg:inline", "lg:block")}`}>
       <div className="text-xs font-medium text-lateral-texto leading-tight">Gestão</div>
       <div className="text-base font-bold text-white leading-tight">Forma Home</div>
     </div>
     {compacto && (
       <button type="button" onClick={onAlternar} data-testid="recolher-menu" title="Recolher o menu (Ctrl B)" aria-label="Recolher o menu"
-        className="hidden xl:grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lateral-texto transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+        className="hidden lg:grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lateral-texto transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
         <PanelLeftClose className="h-[18px] w-[18px]" />
       </button>
     )}
@@ -134,14 +139,14 @@ function Conta({ compacto = false }) {
   if (!usuario) return null;
   const ini = usuario.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
   return (
-    <div className={`flex items-center gap-2.5 ${compacto ? (fino ? "justify-center" : "justify-center xl:justify-start") : ""}`}>
+    <div className={`flex items-center gap-2.5 ${compacto ? (fino ? "justify-center" : "justify-center lg:justify-start") : ""}`}>
       <span className="grid place-items-center h-9 w-9 shrink-0 rounded-full bg-lateral-ativo text-xs font-bold text-white" title={usuario.nome}>{ini}</span>
-      <div className={`min-w-0 flex-1 ${esconde.replace("xl:inline", "xl:block")}`}>
+      <div className={`min-w-0 flex-1 ${esconde.replace("lg:inline", "lg:block")}`}>
         <div className="text-sm font-semibold text-white truncate">{usuario.nome}</div>
         <div className="text-xs text-lateral-texto truncate">{usuario.papel === "admin" ? "Administrador" : usuario.email}</div>
       </div>
       <button type="button" onClick={sair} title="Sair" aria-label="Sair do sistema" data-testid="sair"
-        className={`grid place-items-center h-9 w-9 shrink-0 rounded-lg text-lateral-texto hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "hidden" : "hidden xl:grid") : ""}`}>
+        className={`grid place-items-center h-9 w-9 shrink-0 rounded-lg text-lateral-texto hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${compacto ? (fino ? "hidden" : "hidden lg:grid") : ""}`}>
         <LogOut className="h-4 w-4" />
       </button>
     </div>
@@ -219,11 +224,11 @@ function Moldura({ children }) {
     <div className="min-h-screen flex">
       <Toaster richColors position="top-right" />
       <Comandos onAlternarMenu={alternar} />
-      <aside className={`hidden md:flex w-[68px] ${fino ? "" : "xl:w-60"} shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 ${fino ? "" : "xl:p-4"} sticky top-0 h-screen transition-[width] duration-300`} data-testid="menu-lateral" data-fino={fino ? "1" : "0"}>
+      <aside className={`hidden md:flex w-[68px] ${fino ? "" : "lg:w-60"} shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 ${fino ? "" : "lg:p-4"} sticky top-0 h-screen transition-[width] duration-300`} data-testid="menu-lateral" data-fino={fino ? "1" : "0"}>
         <Brand compacto onAlternar={alternar} />
         <BotaoComandos compacto fino={fino} />
         <div className="-mx-1 flex-1 overflow-y-auto px-1 [scrollbar-width:none]"><NavItems compacto /></div>
-        <div className={`pt-3 border-t border-lateral-borda ${fino ? "" : "xl:px-1"}`}><Conta compacto /></div>
+        <div className={`pt-3 border-t border-lateral-borda ${fino ? "" : "lg:px-1"}`}><Conta compacto /></div>
       </aside>
       <div className="flex-1 min-w-0">
         <header className="md:hidden flex items-center justify-between bg-lateral text-white px-4 h-14 sticky top-0 z-30">

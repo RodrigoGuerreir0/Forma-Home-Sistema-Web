@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCategorias } from "@/lib/categorias";
-import { FileSpreadsheet, Plus, ArrowLeftRight, CheckCheck, FileUp, SearchX } from "lucide-react";
+import { FileSpreadsheet, Plus, ArrowLeftRight, CheckCheck, FileUp, SearchX, HelpCircle, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SkeletonLinhas } from "@/components/ui/skeleton";
@@ -20,7 +20,8 @@ import {
 import { useEdicao, SoEdicao } from "@/lib/edicao";
 import { TODOS, PADRAO, CHAVE_FILTROS, filtrosSalvos, filtrosDaUrl, paramsLista, identificado } from "@/telas/financeiro/lancamentos/filtros";
 import { FiltrosCompactos } from "@/telas/financeiro/lancamentos/FiltrosCompactos";
-import { LinhaLancamento, colunas } from "@/telas/financeiro/lancamentos/LinhaLancamento";
+import { LinhaLancamento, estiloColunas, CLASSE_COLUNAS } from "@/telas/financeiro/lancamentos/LinhaLancamento";
+import { Dica } from "@/telas/financeiro/lancamentos/Dica";
 import { SugeridasBar, SaldoConsolidado, ConferirTransferencias } from "@/telas/financeiro/lancamentos/Pecas";
 import { useFilaConciliar, BarraConciliar, FilaZerada } from "@/telas/financeiro/lancamentos/Conciliar";
 import { BarraLote } from "@/telas/financeiro/lancamentos/BarraLote";
@@ -36,27 +37,71 @@ const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const diaSemana = (iso) => SEMANA[new Date(`${iso}T12:00:00`).getDay()];
 const ehCampo = (el) => !!el?.closest?.("input, textarea, select, [contenteditable='true'], [role='listbox'], [role='option'], [role='menu'], [role='dialog']");
 
-/** Cabeçalho fixo de cada dia: quantos, quanto entrou e saiu e o saldo no fim do dia. */
-function CabecalhoDia({ data, itens, saldoDia, consolidado, fixo, continuacao }) {
+const filtrado = (f) => f.tipo !== TODOS || f.situacao !== TODOS || !!f.busca || !!f.valor || f.categoria !== TODOS;
+
+/**
+ * Cabeçalho fixo de cada dia: quanto entrou, quanto saiu e o líquido do dia.
+ * Com uma conta só escolhida, mostra também o saldo dela no fim do dia (o "saldo geral" de todas as contas saiu: confundia).
+ */
+function CabecalhoDia({ data, itens, saldoDia, contaNome, comFiltro, fixo, continuacao }) {
   const ent = itens.reduce((s, l) => s + (l.valor > 0 ? l.valor : 0), 0);
   const sai = itens.reduce((s, l) => s + (l.valor < 0 ? l.valor : 0), 0);
+  const liq = ent + sai;
+  const dosMostrados = comFiltro ? " Conta só os lançamentos mostrados com os filtros atuais." : "";
   return (
-    <div className={`${fixo ? "sticky top-14 md:top-0" : ""} z-10 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b bg-neutro-50/95 px-3 py-1.5 backdrop-blur`}
-      data-testid={`lanc-dia-${data}`}>
+    <div className={`${fixo ? "sticky top-14 md:top-0" : ""} z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-t border-neutro-300 bg-neutro-100/95 px-3 py-1.5 backdrop-blur`}
+      data-testid={`lanc-dia-${data}`} role="presentation">
       <span className="text-[12.5px] font-bold text-neutro-900 tnum">{dataBR(data)}</span>
       <span className="text-[11px] uppercase tracking-wide text-neutro-500">{diaSemana(data)}</span>
       <span className="text-[11px] text-neutro-500">{itens.length} lançamento(s)</span>
-      {continuacao && <span className="text-[11px] italic text-neutro-400" title="Este dia começou na página anterior">continuação</span>}
-      <span className="ml-auto flex items-center gap-3 text-[11.5px] tnum">
-        {ent > 0 && <span className="text-green-700">+{brl(ent)}</span>}
-        {sai < 0 && <span className="text-red-700">{brl(sai)}</span>}
+      {continuacao && <Dica texto="Este dia começou na página anterior; os totais ao lado somam o dia inteiro."><span className="text-[11px] italic text-neutro-500 cursor-help">continuação</span></Dica>}
+      <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-[11.5px] tnum">
+        <Dica texto={`Soma de tudo o que entrou nas contas neste dia.${dosMostrados}`}>
+          <span className="cursor-help text-green-700" data-testid={`lanc-entrou-dia-${data}`}><span className="text-neutro-500">Entrou </span>+{brl(ent)}</span>
+        </Dica>
+        <Dica texto={`Soma de tudo o que saiu das contas neste dia.${dosMostrados}`}>
+          <span className="cursor-help text-red-700" data-testid={`lanc-saiu-dia-${data}`}><span className="text-neutro-500">Saiu </span>{brl(sai)}</span>
+        </Dica>
+        <Dica texto={`Entradas menos saídas do dia: quanto o saldo subiu (positivo) ou desceu (negativo) com o movimento deste dia.${dosMostrados}`}>
+          <span className={`cursor-help font-semibold ${liq < 0 ? "text-red-700" : "text-neutro-800"}`}><span className="font-normal text-neutro-500">Líquido </span>{liq > 0 ? "+" : ""}{brl(liq)}</span>
+        </Dica>
         {saldoDia != null && (
-          <span className={`rounded-md px-1.5 py-0.5 font-semibold ${saldoDia < 0 ? "bg-red-50 text-red-700" : "bg-white text-neutro-900 border"}`}
-            title={consolidado ? "Saldo de todas as contas no fim do dia" : "Saldo da conta no fim do dia"} data-testid={`lanc-saldo-dia-${data}`}>
-            {consolidado ? "Saldo geral " : "Saldo "}{brl(saldoDia)}
-          </span>
+          <Dica texto={`Saldo da conta ${contaNome || ""} no fim deste dia, depois de todos os lançamentos do dia (mesmo os escondidos pelos filtros). Deve bater com o extrato do banco.`}>
+            <span className={`cursor-help rounded-md px-1.5 py-0.5 font-semibold ${saldoDia < 0 ? "bg-red-50 text-red-700" : "bg-white text-neutro-900 border"}`}
+              data-testid={`lanc-saldo-dia-${data}`}>
+              <span className="font-normal text-neutro-500">Saldo no fim do dia </span>{brl(saldoDia)}
+            </span>
+          </Dica>
         )}
       </span>
+    </div>
+  );
+}
+
+const CHAVE_AJUDA = "fin.lancamentos.ajuda";
+
+/** "Como ler este extrato": ajuda curta, recolhível (a escolha fica salva no navegador). */
+function ComoLer() {
+  const [aberta, setAberta] = useState(true);
+  useEffect(() => { if (localStorage.getItem(CHAVE_AJUDA) === "0") setAberta(false); }, []);
+  const alternar = () => setAberta((a) => { localStorage.setItem(CHAVE_AJUDA, a ? "0" : "1"); return !a; });
+  return (
+    <div className="mb-3 rounded-xl border border-brand-200 bg-brand-50/50 text-[12.5px] text-neutro-700" data-testid="lanc-como-ler">
+      <button type="button" onClick={alternar} aria-expanded={aberta} className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-brand-800"
+        data-testid="lanc-como-ler-btn">
+        <HelpCircle className="h-4 w-4 shrink-0" />Como ler este extrato
+        <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${aberta ? "rotate-180" : ""}`} />
+      </button>
+      {aberta && (
+        <ul className="grid gap-x-6 gap-y-1 border-t border-brand-200 px-3 py-2 sm:grid-cols-2 animate-in fade-in duration-200">
+          <li>• Os lançamentos estão em ordem de data, como no extrato do banco, agrupados por dia.</li>
+          <li>• <span className="text-green-700 font-medium">Verde (+)</span> é dinheiro que entrou; <span className="text-red-700 font-medium">vermelho (−)</span> é dinheiro que saiu.</li>
+          <li>• <b>Saldo após</b>: quanto ficou na conta depois daquele lançamento. Confira com o extrato do banco.</li>
+          <li>• No topo de cada dia: quanto <b>entrou</b>, quanto <b>saiu</b> e o <b>líquido</b> do dia.</li>
+          <li>• <span className="rounded bg-amber-50 px-1 text-[11px] font-semibold text-amber-800">Pendente</span> falta escolher a categoria ou ligar a nota; <span className="rounded bg-green-50 px-1 text-[11px] font-semibold text-green-700">Identificado</span> já está resolvido.</li>
+          <li>• Passe o mouse sobre os números e selos para ver o que significam. O botão <b>Conciliar</b> mostra só os pendentes.</li>
+        </ul>
+      )}
     </div>
   );
 }
@@ -114,7 +159,10 @@ export default function Lancamentos() {
   const { pag, ref: refTabela } = usePaginacaoFila(visiveis, { chave: "fin.lancamentos", padrao: 50, reiniciar: `${chaveFiltros}|${conciliar}` });
   const naTela = pag.visiveis;
   const contasAplic = (contas || []).filter((c) => c.tipo === "aplicacao");
+  // uma conta só escolhida: o cabeçalho do dia mostra o saldo dela no fim do dia e as linhas não repetem o nome da conta
   const mostrarSaldo = f.conta !== TODOS;
+  const contaNome = mostrarSaldo ? (contas || []).find((c) => c.id === f.conta)?.nome : null;
+  const comFiltro = filtrado(f);
   const pendentesLista = lista.filter((l) => !identificado(l)).length;
 
   // ---------- seleção múltipla ----------
@@ -320,7 +368,7 @@ export default function Lancamentos() {
   return (
     <div className={`transition-[padding] duration-500 ${aberto ? "2xl:pr-[540px]" : ""} ${sel.size ? "pb-28" : ""}`}>
       <FiltrosCompactos f={f} setF={setF} contas={contas} categorias={categorias} alterado={alterado} limpar={limpar} />
-      {saldo && <SaldoConsolidado s={saldo} f={f} contaNome={f.conta !== TODOS ? (contas || []).find((c) => c.id === f.conta)?.nome : null} />}
+      {saldo && <SaldoConsolidado s={saldo} f={f} contaNome={contaNome} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <span className="text-sm text-neutro-500" data-testid="lanc-contagem">{lista.length} lançamento(s) na tela</span>
         <div className="flex flex-wrap gap-2">
@@ -342,6 +390,7 @@ export default function Lancamentos() {
       </div>
       {conciliar && data && !filaZerada && <BarraConciliar identificados={fila.identificados} total={fila.total} onSair={() => setConciliar(false)} />}
       <SugeridasBar sugeridas={lista.filter((l) => l.sugestao_aplicacao)} contasAplic={contasAplic} onConfirmar={onAplicar} />
+      {data && visiveis.length > 0 && !filaZerada && <ComoLer />}
 
       {error && !data ? <EstadoErro erro={error} onTentar={reload} /> : !data ? <SkeletonLinhas n={8} colunas={4} /> : filaZerada ? (
         <FilaZerada total={fila.total} onSair={() => setConciliar(false)} />
@@ -353,27 +402,38 @@ export default function Lancamentos() {
       ) : (
         <>
         <div ref={refTabela} className="scroll-mt-20 rounded-2xl border bg-white" data-testid="lancamentos-table" role="list">
-          <div className="hidden md:grid gap-3 rounded-t-2xl border-b bg-neutro-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutro-500"
-            style={{ gridTemplateColumns: colunas(mostrarSaldo, comSelecao) }}>
+          <div className={`hidden ${CLASSE_COLUNAS} lg:items-center rounded-t-2xl border-b border-neutro-300 bg-neutro-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutro-500`}
+            style={estiloColunas(comSelecao)}>
             {comSelecao && (
               <input type="checkbox" className="h-4 w-4 cursor-pointer accent-brand-600" checked={todosMarcados} aria-label="Marcar todos da tela"
                 title={pag.paginas > 1 ? `Marcar os ${naTela.length} desta página` : "Marcar todos"}
                 onChange={() => marcarTela(!todosMarcados)} data-testid="lanc-selecionar-todos" />
             )}
-            <span>Descrição / Notas</span><span className="text-right">Valor</span><span>Categoria</span>
-            {mostrarSaldo && <span className="text-right" title="Saldo da conta depois de cada lançamento">Saldo</span>}
+            <span className="hidden xl:block">Data</span>
+            <Dica texto="O que o banco escreveu no extrato, a conta onde aconteceu, a situação (pendente ou identificado) e as notas ligadas.">
+              <span className="cursor-help">Descrição · conta</span>
+            </Dica>
+            <Dica texto="Do que é este dinheiro (ex.: fornecedor, imposto, venda). Lançamento sem categoria fica pendente.">
+              <span className="cursor-help">Categoria</span>
+            </Dica>
+            <Dica texto="Verde (+) entrou na conta; vermelho (−) saiu da conta." className="text-right">
+              <span className="cursor-help">Valor</span>
+            </Dica>
+            <Dica texto="Saldo da conta bancária depois de cada lançamento, como no extrato do banco. Sempre o saldo real da conta, mesmo com filtros." className="text-right">
+              <span className="cursor-help">Saldo após</span>
+            </Dica>
             <span />
           </div>
           {dias.map((d, di) => (
             <section key={d.data} aria-label={dataBR(d.data)}>
-              <CabecalhoDia data={d.data} itens={diaInteiro[d.data] || d.itens} saldoDia={saldo?.saldo_dia?.[d.data]} consolidado={!mostrarSaldo} fixo={!conciliar}
-                continuacao={di === 0 && diaContinua} />
+              <CabecalhoDia data={d.data} itens={diaInteiro[d.data] || d.itens} saldoDia={mostrarSaldo ? saldo?.saldo_dia?.[d.data] : null} contaNome={contaNome}
+                comFiltro={comFiltro} fixo={!conciliar} continuacao={di === 0 && diaContinua} />
               {d.itens.map((l, j) => {
                 const i = indice++;
                 const e = entrada(i, { passo: 25, limite: 16, de: "bottom-2" });
                 return (
                   <div key={l.id} className={e.className} style={e.style}>
-                    <LinhaLancamento l={l} ultimoDoDia={j === d.itens.length - 1} saldoApos={mostrarSaldo ? saldo?.saldo_apos?.[l.id] : null} mostrarSaldo={mostrarSaldo}
+                    <LinhaLancamento l={l} ultimoDoDia={j === d.itens.length - 1} par={i % 2 === 1} mostrarConta={!mostrarSaldo}
                       categorias={categorias || []} contasAplic={contasAplic} comSelecao={comSelecao} selecionado={sel.has(l.id)} ativo={abertoId === l.id}
                       saindo={conciliar ? fila.saindo[l.id] : 0} onSelecionar={onSelecionar}
                       onCategoria={onCategoria} onAbrir={abrir} onAnexos={setAnexosDe} onAplicar={onAplicar} onDesfazer={onDesfazer} onVincularDev={onVincularDev}

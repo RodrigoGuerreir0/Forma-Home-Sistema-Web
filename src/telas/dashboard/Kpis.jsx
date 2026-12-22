@@ -15,9 +15,10 @@ export function Kpi({ label, valor, icon: Icon, detalhe, negativo, selo, carrega
       style={{ animationDelay: `${indice * 60}ms` }} aria-busy={carregando || undefined}>
       <BrilhoCarregando ativo={carregando} />
       <CardContent className="p-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-neutro-500 uppercase tracking-wide leading-tight">{label}</span>
-          <span className="flex items-center gap-1.5 shrink-0">
+        {/* título sempre numa linha só: se não couber junto do selo, o selo desce (e o título encurta com "…" em último caso) */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-xs font-medium text-neutro-500 uppercase tracking-wide leading-tight" title={label}>{label}</span>
+          <span className="flex items-center gap-1.5 shrink-0 ml-auto">
             {selo}
             <Icon className="h-4 w-4 text-neutro-400" />
           </span>
