@@ -11,6 +11,8 @@ import { Contador } from "@/components/Contador";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
 import { useEdicao } from "@/lib/edicao";
+import { Paginacao } from "@/components/Paginacao";
+import { usePaginacaoRolando } from "@/telas/financeiro/lancamentos/paginacao";
 
 /** Faixa "N lançamentos parecem aplicações automáticas". */
 export function SugeridasBar({ sugeridas, contasAplic, onConfirmar }) {
@@ -74,6 +76,7 @@ export function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
   const podeEditar = useEdicao();
   const { data, error, reload } = useResource("/fin/transferencias/revisao", { ...(inicio && { inicio }), ...(fim && { fim }) });
   const [rodando, setRodando] = useState(false);
+  const { pag, ref } = usePaginacaoRolando(data?.itens, { chave: "fin.transferencias-revisao", padrao: 25 });
   const aplicar = async () => {
     setRodando(true);
     try {
@@ -103,8 +106,9 @@ export function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
                 ))}
               </div>
               {data.itens.length > 0 ? (
+                <div ref={ref} className="scroll-mt-4">
                 <div className="rounded-md border divide-y text-sm">
-                  {data.itens.map((i) => (
+                  {pag.visiveis.map((i) => (
                     <div key={i.id} className="px-3 py-2">
                       <div className="flex items-center gap-3">
                         <span className="tnum w-20 shrink-0 text-neutro-600">{dataBR(i.data)}</span>
@@ -116,6 +120,8 @@ export function ConferirTransferencias({ inicio, fim, onClose, onFeito }) {
                       </div>
                     </div>
                   ))}
+                </div>
+                <Paginacao pag={pag} rotulo="transferências" testid="transf-revisao-paginacao" className="mt-3" />
                 </div>
               ) : <p className="text-sm text-green-700">Todas as transferências do período já estão nas duas contas.</p>}
             </>

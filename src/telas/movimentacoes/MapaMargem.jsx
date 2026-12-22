@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { brl } from "@/lib/format";
 import { COR } from "@/components/graficos";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { entrada } from "@/lib/movimento";
 import { Delta } from "./comum";
 
@@ -111,7 +112,18 @@ export function MapaMargem({ itens, anterior }) {
     if (vb == null) return -1;
     return (typeof va === "string" ? va.localeCompare(vb, "pt-BR") : va - vb) * ord.dir;
   }), [itens, ord]);
+  const pag = usePaginacao(lista, { chave: "cmv.produtos", padrao: 25 });
+  const { setPagina } = pag;
+  useEffect(() => { setPagina(1); }, [ord, setPagina]);
   const ordenar = (col) => setOrd((o) => (o.col === col ? { col, dir: -o.dir } : { col, dir: col === "nome" ? 1 : -1 }));
+  const caixa = useRef(null);
+  const rolagem = useRef(null);
+  const irParaPagina = (n) => {
+    setPagina(n);
+    if (rolagem.current) rolagem.current.scrollTop = 0;
+    const el = caixa.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const linhaRef = useRef({});
   useEffect(() => { if (foco) linhaRef.current[foco]?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [foco]);
 
@@ -122,7 +134,8 @@ export function MapaMargem({ itens, anterior }) {
       {itens.some((x) => x.margem != null) && <Bolhas itens={itens} foco={foco} onFoco={setFoco} />}
       {semMargem > 0 && <p className="text-xs text-neutro-500">{semMargem} {semMargem === 1 ? "produto sem" : "produtos sem"} faturamento ligado pelo SKU ficam fora do mapa.</p>}
 
-      <div className="hidden sm:block max-h-[520px] overflow-auto">
+      <div ref={caixa} className="scroll-mt-4">
+      <div ref={rolagem} className="hidden sm:block max-h-[520px] overflow-auto">
         <table className="w-full text-sm" data-testid="cmv-tabela-produtos">
           <thead className="sticky top-0 bg-card z-[1]">
             <tr className="border-b text-xs text-neutro-500">
@@ -137,7 +150,7 @@ export function MapaMargem({ itens, anterior }) {
             </tr>
           </thead>
           <tbody className="tnum">
-            {lista.map((x, i) => {
+            {pag.visiveis.map((x, i) => {
               const e = entrada(i, { passo: 25, limite: 15 });
               const ant = anterior?.get(x.produto_id);
               return (
@@ -161,7 +174,7 @@ export function MapaMargem({ itens, anterior }) {
       </div>
 
       <ul className="sm:hidden space-y-2" data-testid="cmv-cartoes-produtos">
-        {lista.map((x, i) => {
+        {pag.visiveis.map((x, i) => {
           const e = entrada(i, { passo: 30, limite: 10 });
           return (
             <li key={x.produto_id} className={`rounded-xl border p-3 ${e.className}`} style={e.style}>
@@ -176,6 +189,8 @@ export function MapaMargem({ itens, anterior }) {
           );
         })}
       </ul>
+      <Paginacao pag={{ ...pag, setPagina: irParaPagina }} rotulo="produtos" testid="cmv-produtos-paginacao" className="mt-3" />
+      </div>
     </div>
   );
 }

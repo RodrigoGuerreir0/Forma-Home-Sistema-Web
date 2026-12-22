@@ -16,7 +16,12 @@ import { FaixaResumo } from "./FaixaResumo";
 import { Extrato } from "./Extrato";
 import { num } from "./tipos";
 
-const PAGINA = 100;
+// paginação no servidor: a rota aceita limite (1 a 500) e offset e devolve o total
+const MAX_API = 500;
+const CHAVE_TAM = "fh-pag:mov.operacoes"; // mesmo prefixo que o <Paginacao> usa no navegador
+function lerTamanho() {
+  try { const n = Number(localStorage.getItem(CHAVE_TAM)); return n >= 1 && n <= MAX_API ? n : 25; } catch { return 25; }
+}
 
 function exportarCsv(ops) {
   const cab = ["Data", "Tipo", "Motivo", "Documento", "Fornecedor/cliente", "Produto", "Insumo", "Unidade", "Quantidade", "Custo unitário", "Valor"];
@@ -47,35 +52,46 @@ export default function Lista() {
   const [aberta, setAberta] = useState(null);
   const [excluir, setExcluir] = useState(null);
   const [excluindo, setExcluindo] = useState(false);
-  const [extra, setExtra] = useState([]);
-  const [carregandoMais, setCarregandoMais] = useState(false);
-  const pedindo = useRef(false);
+  const [tamanho, setTam] = useState(lerTamanho); // a tela só roda no navegador (ssr: false)
+  const topo = useRef(null);
   useEffect(() => { const t = setTimeout(() => setBuscaF(busca), 400); return () => clearTimeout(t); }, [busca]);
   const { data: insumos } = useResource("/insumos");
   const filtros = { ...p, ...(tipo && { tipo }), ...(insumo && { insumo_id: insumo }), ...(buscaF.trim() && { busca: buscaF.trim() }) };
-  const { data, error, reload } = useResource("/movimentacoes/operacoes", { ...filtros, limite: PAGINA });
-  const { data: geral, error: erroGeral, reload: reloadGeral } = useResource("/movimentacoes/operacoes", { ...p, limite: 1, ...(insumo && { insumo_id: insumo }), ...(buscaF.trim() && { busca: buscaF.trim() }) });
-  // cada nova primeira página zera as páginas extras (rolagem infinita)
+  // a página vale para um conjunto de filtros: filtro novo já começa na 1ª (sem pedir a página antiga com o filtro novo)
   const chave = JSON.stringify(filtros);
-  const ger = useRef(0);
-  useEffect(() => { ger.current++; setExtra([]); pedindo.current = false; setCarregandoMais(false); }, [data, chave]);
+  const [pg, setPg] = useState({ chave, n: 1 });
+  const pagina = pg.chave === chave ? pg.n : 1;
+  const setPagina = (n) => setPg({ chave, n });
+  const pedido = { ...filtros, limite: tamanho, offset: (pagina - 1) * tamanho };
+  const { data, error, reload } = useResource("/movimentacoes/operacoes", pedido);
+  const { data: geral, error: erroGeral, reload: reloadGeral } = useResource("/movimentacoes/operacoes", { ...p, limite: 1, ...(insumo && { insumo_id: insumo }), ...(buscaF.trim() && { busca: buscaF.trim() }) });
+  // enquanto a página pedida não chega, a anterior fica na tela (um pouco apagada)
+  const chavePedido = JSON.stringify(pedido);
+  const [recebida, setRecebida] = useState(null);
+  const chaveRef = useRef(chavePedido);
+  chaveRef.current = chavePedido;
+  useEffect(() => { if (data) setRecebida(chaveRef.current); }, [data]);
+  const carregando = !!data && recebida !== chavePedido;
   const mudar = (v) => { lembrarMov(v); setP(v); };
 
-  const ops = data ? [...data.operacoes, ...extra] : [];
-  const carregarMais = async () => {
-    if (!data || pedindo.current || ops.length >= data.total) return;
-    pedindo.current = true;
-    setCarregandoMais(true);
-    const g = ger.current;
-    try {
-      const r = await api("get", "/movimentacoes/operacoes", null, { ...filtros, limite: PAGINA, offset: ops.length });
-      if (g === ger.current) setExtra((e) => [...e, ...r.operacoes]);
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      if (g === ger.current) { pedindo.current = false; setCarregandoMais(false); }
-    }
+  const total = data?.total || 0;
+  const paginas = Math.max(1, Math.ceil(total / tamanho));
+  // depois de excluir a última operação da última página, volta uma página
+  useEffect(() => { if (data && pagina > paginas) setPagina(paginas); }, [data, pagina, paginas]);
+  const irParaPagina = (n) => {
+    setPagina(Math.min(Math.max(1, n), paginas));
+    setAberta(null);
+    const el = topo.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const setTamanho = (n) => {
+    let v = Math.max(1, Math.round(Number(n) || 25));
+    if (v > MAX_API) { v = MAX_API; toast.message(`Até ${MAX_API} operações por página.`); }
+    setTam(v); setPagina(1);
+    try { localStorage.setItem(CHAVE_TAM, String(v)); } catch {}
+  };
+  const pag = { total, pagina: Math.min(pagina, paginas), paginas, tamanho, setPagina: irParaPagina, setTamanho };
+  const ops = data ? data.operacoes : [];
 
   const confirmarExclusao = async () => {
     setExcluindo(true);
@@ -126,14 +142,16 @@ export default function Lista() {
 
       {error ? <EstadoErro erro={error} onTentar={reload} />
         : !data ? <SkeletonLinhas n={8} colunas={4} />
-        : !data.operacoes.length ? (
+        : !data.operacoes.length && !total ? (
           <div className="rounded-2xl border bg-card">
             <EstadoVazio icone={ArrowLeftRight} titulo="Nenhuma movimentação no período"
               texto={tipo || insumo || buscaF ? "Nada com estes filtros. Tente outro período ou limpe os filtros." : "Entradas de NF, vendas, baixas e ajustes aparecem aqui."}
               acao={tipo || insumo || buscaF ? <Button variant="outline" size="sm" onClick={limparFiltros} data-testid="mov-limpar-filtros">Limpar filtros</Button> : null} />
           </div>
         ) : (
-          <Extrato ops={ops} total={data.total} aberta={aberta} onAbrir={setAberta} onExcluir={setExcluir} onMais={carregarMais} carregandoMais={carregandoMais} />
+          <div ref={topo} className="scroll-mt-20 md:scroll-mt-4">
+            <Extrato ops={ops} pag={pag} carregando={carregando} aberta={aberta} onAbrir={setAberta} onExcluir={setExcluir} />
+          </div>
         )}
 
       {excluir && (

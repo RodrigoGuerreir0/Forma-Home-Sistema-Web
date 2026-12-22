@@ -1,11 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Link2, Loader2, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { PillSelect } from "@/components/PillSelect";
 import { EstadoVazio } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, errMsg } from "@/lib/api";
 import { entrada } from "@/lib/movimento";
 import { indiceSugestao, sugerir } from "@/telas/produtos/calculo";
@@ -97,8 +98,18 @@ export function FilaPendencias({ data, skus, produtos, insumos, podeEditar, onMu
     { valor: "negativos", label: `Negativos · ${negativos.length}` },
   ];
   const ver = (t) => tipo === "todos" || tipo === t;
-  const vazio = (!ver("skus") || !semVinculo.length) && (!ver("devolucoes") || !pendDev.length) && (!ver("negativos") || !negativos.length);
-  let i = 0;
+  // fila única (SKUs, depois devoluções, depois negativos), paginada
+  const fila = [
+    ...(ver("skus") ? semVinculo.map((s) => ({ k: `s-${s.codigo}`, t: "sku", x: s })) : []),
+    ...(ver("devolucoes") ? pendDev.map((d) => ({ k: `d-${d.id}`, t: "dev", x: d })) : []),
+    ...(ver("negativos") ? negativos.map((n) => ({ k: `n-${n.id}`, t: "neg", x: n })) : []),
+  ];
+  const vazio = !fila.length;
+  const pag = usePaginacao(fila, { chave: "produtos.pendencias", padrao: 10 });
+  const { setPagina } = pag;
+  useEffect(() => { setPagina(1); }, [tipo, setPagina]);
+  const caixa = useRef(null);
+  const irParaPagina = (n) => { setPagina(n); if (caixa.current) caixa.current.scrollTop = 0; };
 
   return (
     <div className="space-y-2" data-testid="fila-pendencias">
@@ -113,38 +124,39 @@ export function FilaPendencias({ data, skus, produtos, insumos, podeEditar, onMu
         <EstadoVazio compacto icone={CheckCircle2} testid="fila-vazia" titulo={tipo === "todos" ? "Nada pendente" : "Nada pendente aqui"}
           texto={tipo === "todos" ? "SKUs ligados, devoluções analisadas e nenhum insumo negativo." : undefined} />
       ) : (
-        <div className="rounded-xl border divide-y max-h-[520px] overflow-y-auto bg-card">
-          {ver("skus") && semVinculo.map((s) => {
-            const e = entrada(i++, { passo: 30, limite: 12 });
-            return (
-              <div key={`s-${s.codigo}`} className={e.className} style={e.style}>
-                <Saindo saindo={saindo.includes(s.codigo)}>
-                  <LinhaSku s={s} sug={sugestoes[s.codigo]} opcoes={opcoes} podeEditar={podeEditar} ligando={ligando === s.codigo} onLigar={ligar} onCriarProduto={onCriarProduto} />
-                </Saindo>
-              </div>
-            );
-          })}
-          {ver("devolucoes") && pendDev.map((d) => {
-            const e = entrada(i++, { passo: 30, limite: 12 });
-            return (
-              <div key={`d-${d.id}`} className={e.className} style={e.style}>
-                <DevolucaoLinha d={d} aberta={aberta === d.id} onAbrir={() => setAberta(aberta === d.id ? null : d.id)} podeEditar={podeEditar} insumos={insumos}
-                  onMudou={() => { setAberta(null); onMudou(); }} />
-              </div>
-            );
-          })}
-          {ver("negativos") && negativos.map((n) => {
-            const e = entrada(i++, { passo: 30, limite: 12 });
-            return (
-              <div key={`n-${n.id}`} className={`flex items-center gap-2.5 px-3 py-2.5 text-sm ${e.className}`} style={e.style} data-testid={`pendencia-negativo-${n.id}`}>
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600"><AlertTriangle className="h-3.5 w-3.5" /></span>
-                <span className="flex-1 min-w-0 truncate">{n.nome}</span>
-                <span className="tnum text-red-700 font-medium whitespace-nowrap">{num(n.estoque_atual, 2)} {n.unidade}</span>
-                <span className="hidden sm:inline text-xs text-neutro-500 whitespace-nowrap">falta nota de compra</span>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <div ref={caixa} className="rounded-xl border divide-y max-h-[520px] overflow-y-auto bg-card">
+            {pag.visiveis.map(({ k, t, x }, i) => {
+              const e = entrada(i, { passo: 30, limite: 12 });
+              if (t === "sku") {
+                return (
+                  <div key={`${pag.pagina}-${k}`} className={e.className} style={e.style}>
+                    <Saindo saindo={saindo.includes(x.codigo)}>
+                      <LinhaSku s={x} sug={sugestoes[x.codigo]} opcoes={opcoes} podeEditar={podeEditar} ligando={ligando === x.codigo} onLigar={ligar} onCriarProduto={onCriarProduto} />
+                    </Saindo>
+                  </div>
+                );
+              }
+              if (t === "dev") {
+                return (
+                  <div key={`${pag.pagina}-${k}`} className={e.className} style={e.style}>
+                    <DevolucaoLinha d={x} aberta={aberta === x.id} onAbrir={() => setAberta(aberta === x.id ? null : x.id)} podeEditar={podeEditar} insumos={insumos}
+                      onMudou={() => { setAberta(null); onMudou(); }} />
+                  </div>
+                );
+              }
+              return (
+                <div key={`${pag.pagina}-${k}`} className={`flex items-center gap-2.5 px-3 py-2.5 text-sm ${e.className}`} style={e.style} data-testid={`pendencia-negativo-${x.id}`}>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600"><AlertTriangle className="h-3.5 w-3.5" /></span>
+                  <span className="flex-1 min-w-0 truncate">{x.nome}</span>
+                  <span className="tnum text-red-700 font-medium whitespace-nowrap">{num(x.estoque_atual, 2)} {x.unidade}</span>
+                  <span className="hidden sm:inline text-xs text-neutro-500 whitespace-nowrap">falta nota de compra</span>
+                </div>
+              );
+            })}
+          </div>
+          <Paginacao pag={{ ...pag, setPagina: irParaPagina }} rotulo="pendências" testid="fila-pendencias-paginacao" />
+        </>
       )}
     </div>
   );

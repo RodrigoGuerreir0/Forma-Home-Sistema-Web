@@ -15,7 +15,8 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
-import { MESES, somaMeses } from "./comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { MESES, somaMeses, useTopoAoPaginar } from "./comum";
 import { BalancoAoVivo, balancoBase, comDigitado } from "./BalancoAoVivo";
 
 const lerNum = (t) => { const s = String(t ?? "").trim(); return Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s) || 0; };
@@ -48,6 +49,8 @@ export default function Abertura() {
   useEffect(() => { if (data && (!cfg || reler.current)) { reler.current = false; setCfg(deApi(data)); } }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const valorNova = lerNum(nova.valor);
   const balanco = useMemo(() => (bal ? comDigitado(balancoBase(bal), nova, podeEditar ? valorNova : 0, bal.inicio) : null), [bal, nova, valorNova, podeEditar]);
+  const pag = usePaginacao(data?.abertura, { chave: "contab.abertura", padrao: 25 });
+  const topo = useTopoAoPaginar(pag.pagina);
 
   if (error && !data) return <EstadoErro erro={error} onTentar={reload} />;
   if (!data || !cfg) return <div className="grid gap-4 xl:grid-cols-5"><div className="xl:col-span-3"><SkeletonLinhas n={5} /></div><Skeleton className="xl:col-span-2 h-64 rounded-2xl" /></div>;
@@ -122,8 +125,9 @@ export default function Abertura() {
             {!data.abertura.length ? (
               <div className="rounded-xl border"><EstadoVazio compacto icone={FolderOpen} titulo="Nenhum saldo de abertura informado" texto={podeEditar ? "Inclua o capital social, o estoque inicial e os bens que a empresa já tinha." : undefined} /></div>
             ) : (
+              <div ref={topo} className="scroll-mt-20">
               <ul className="rounded-xl border divide-y" data-testid="abertura-lista">
-                {data.abertura.map((a, i) => {
+                {pag.visiveis.map((a, i) => {
                   const e = entrada(i, { passo: 40, de: "left-3" });
                   return (
                     <li key={a.id} className={`flex items-center gap-3 px-3 py-2 text-sm ${e.className}`} style={e.style} data-testid={`abertura-item-${a.id}`}>
@@ -135,6 +139,8 @@ export default function Abertura() {
                   );
                 })}
               </ul>
+              <Paginacao pag={pag} rotulo="saldos" testid="abertura-paginacao" className="mt-3" />
+              </div>
             )}
           </CardContent>
         </Card>

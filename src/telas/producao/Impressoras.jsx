@@ -11,7 +11,8 @@ import { SkeletonKpis, SkeletonCartoes, SkeletonLinhas } from "@/components/ui/s
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { entrada } from "@/lib/movimento";
-import { num, Bolinha, useLocal } from "./comum";
+import { Paginacao } from "@/components/Paginacao";
+import { num, Bolinha, useLocal, usePaginacaoFixa, useTopoAoPaginar } from "./comum";
 import { SEM_SINAL_MS, somaDias, kg, haQuanto, quando, duracao } from "./impressoras-util";
 import { CardImpressora } from "./CardImpressora";
 import { CaixaEntrada, agrupar } from "./CaixaEntrada";
@@ -19,7 +20,6 @@ import { LinhaDoTempo } from "./LinhaDoTempo";
 import { ModoTV } from "./ModoTV";
 
 const ATUALIZA_MS = 60000;
-const RECENTES_VISIVEIS = 30;
 
 function Kpi({ label, valor, texto, detalhe, icon: Icon, tom = "neutro", testid, i = 0 }) {
   const destaque = tom === "amber" ? "border-amber-300 bg-amber-50" : "";
@@ -76,7 +76,6 @@ export default function Impressoras() {
   const [periodo, setPeriodo] = useState("hoje_ontem");
   const [vista, setVista] = useLocal("fh.prod.vista", "grade");
   const [tv, setTv] = useState(pediuTv);
-  const [todasRec, setTodasRec] = useState(false);
   const { data: painel, error: erroPainel, reload: rPainel } = useResource("/producao/painel", { v });
   const { data: cad, error: erroCad, reload: rCad } = useResource("/producao/cadastros");
   const hoje = painel?.hoje;
@@ -91,6 +90,12 @@ export default function Impressoras() {
   }, [rPainel, rRecentes, rPendentes]);
 
   const grupos = useMemo(() => (cad ? agrupar(pendentes || [], cad.cores) : []), [pendentes, cad]);
+  // em andamento no topo; depois as terminadas, da mais recente para a mais antiga (pelo horário mostrado)
+  const lista = useMemo(() => [...(recentes || [])].sort((a, b) => (a.status === "imprimindo" ? 0 : 1) - (b.status === "imprimindo" ? 0 : 1)
+    || String(b.fim || b.inicio).localeCompare(String(a.fim || a.inicio))), [recentes]);
+  // a atualização a cada minuto não tira a pessoa da página em que está; trocar o período volta para a 1ª
+  const pagRec = usePaginacaoFixa(lista, { chave: "prod.impressoes", padrao: 25 }, periodo);
+  const topoRec = useTopoAoPaginar(pagRec.pagina);
   const recarregar = () => { setAgora(Date.now()); setV((x) => x + 1); };
   const sairTv = useCallback(() => setTv(false), []);
   const entrarTv = () => {
@@ -114,10 +119,7 @@ export default function Impressoras() {
   const semDados = !painel.ultima_sincronizacao;
   const sincAtrasada = !semDados && agora - Date.parse(painel.ultima_sincronizacao) > SEM_SINAL_MS;
   const ativas = cad.impressoras.filter((i) => i.ativa);
-  // em andamento no topo; depois as terminadas, da mais recente para a mais antiga (pelo horário mostrado)
-  const lista = [...(recentes || [])].sort((a, b) => (a.status === "imprimindo" ? 0 : 1) - (b.status === "imprimindo" ? 0 : 1)
-    || String(b.fim || b.inicio).localeCompare(String(a.fim || a.inicio)));
-  const listaVisivel = todasRec ? lista : lista.slice(0, RECENTES_VISIVEIS);
+  const listaVisivel = pagRec.visiveis;
 
   return (
     <div className="space-y-5">
@@ -217,7 +219,7 @@ export default function Impressoras() {
       </Card>
 
       {!semDados && (
-        <Card className="shadow-none min-w-0">
+        <Card ref={topoRec} className="shadow-none min-w-0 scroll-mt-24" data-testid="secao-impressoes">
           <CardHeader className="pb-3 flex-row items-start justify-between gap-3 space-y-0 flex-wrap">
             <div>
               <CardTitle className="text-base">Últimas impressões</CardTitle>
@@ -277,11 +279,7 @@ export default function Impressoras() {
                 </div>
               </>
             )}
-            {lista.length > RECENTES_VISIVEIS && (
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => setTodasRec((x) => !x)} data-testid="mostrar-todas-impressoes">
-                {todasRec ? "Mostrar menos" : `Mostrar todas (${lista.length})`}
-              </Button>
-            )}
+            {recentes?.length > 0 && <Paginacao pag={pagRec} rotulo="impressões" testid="impressoes-paginacao" className="mt-2" />}
           </CardContent>
         </Card>
       )}

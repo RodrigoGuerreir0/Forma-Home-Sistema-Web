@@ -15,7 +15,7 @@ import { PrecisaDeVoce } from "@/telas/dashboard/PrecisaDeVoce";
 import { DespesasCategoria } from "@/telas/dashboard/Despesas";
 import { BarrasCmv, SERIES_CMV } from "@/telas/dashboard/EstoqueCmv";
 import { SeletorMes } from "@/telas/dashboard/SeletorMes";
-import { ListaVencimentos } from "@/telas/dashboard/Vencimentos";
+import { ListaVencimentos, MaisContas } from "@/telas/dashboard/Vencimentos";
 
 /** Pendências do painel viram os chips da faixa "Precisa de você" (só as que o usuário pode ver). */
 function montarPendencias(data) {
@@ -208,15 +208,29 @@ export default function Dashboard() {
           {cp && (
             <Painel className={`${bancos ? "xl:col-span-2" : "xl:col-span-5"} animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500`} style={{ animationDelay: "260ms" }}
               titulo="Contas a pagar — próximos 7 dias" subtitulo={`Total: ${brl(cp.total_7_dias)}`} selo={seloAgora} acao={<LinkVer href="/financeiro/contas-pagar" />}>
-              {cp.vencidas.length > 0 && (
-                <div className="mb-3 rounded-xl border border-red-200 bg-red-50/60 px-3 pt-2" data-testid="vencidas-lista">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700 uppercase tracking-wide">
-                    <AlertTriangle className="h-3.5 w-3.5" /> Vencidas e não pagas
-                  </div>
-                  <ListaVencimentos itens={cp.vencidas} hoje={data.hoje} />
-                </div>
-              )}
-              <ListaVencimentos itens={cp.proximos_7_dias} hoje={data.hoje} vazio="Nada vence nos próximos 7 dias." />
+              {(() => {
+                // mostra no máximo 4 contas (vencidas primeiro); o resto vira "+N contas", que leva a Contas a pagar
+                const LIMITE = 4;
+                const vencidas = cp.vencidas.slice(0, LIMITE);
+                const proximas = cp.proximos_7_dias.slice(0, LIMITE - vencidas.length);
+                const resto = [...cp.vencidas, ...cp.proximos_7_dias].slice(LIMITE);
+                return (
+                  <>
+                    {vencidas.length > 0 && (
+                      <div className="mb-3 rounded-xl border border-red-200 bg-red-50/60 px-3 pt-2" data-testid="vencidas-lista">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700 uppercase tracking-wide">
+                          <AlertTriangle className="h-3.5 w-3.5" /> Vencidas e não pagas
+                        </div>
+                        <ListaVencimentos itens={vencidas} hoje={data.hoje} />
+                      </div>
+                    )}
+                    {(proximas.length > 0 || !cp.vencidas.length) && (
+                      <ListaVencimentos itens={proximas} hoje={data.hoje} vazio={cp.vencidas.length ? null : "Nada vence nos próximos 7 dias."} />
+                    )}
+                    {resto.length > 0 && <MaisContas qtd={resto.length} valor={resto.reduce((t, c) => t + (Number(c.valor) || 0), 0)} />}
+                  </>
+                );
+              })()}
             </Painel>
           )}
         </div>

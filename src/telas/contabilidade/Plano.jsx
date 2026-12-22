@@ -15,7 +15,8 @@ import { useEdicao } from "@/lib/edicao";
 import { brl } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
 import { montarArvore, visiveis, simples } from "./arvore";
-import { digitando } from "./comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { digitando, useManterPagina, useTopoAoPaginar } from "./comum";
 
 const SUGERIDA = "__sugerida";
 const CLIENTES = "CLIENTES";
@@ -77,8 +78,12 @@ function PlanoArvore({ contas, usoPorConta, busca }) {
   const comFilhos = contas.filter((c) => arv.filhos[c.codigo]);
   const tudo = comFilhos.every((c) => abertos.has(c.codigo));
   const alternar = (cod) => { const s = new Set(abertos); if (s.has(cod)) s.delete(cod); else s.add(cod); setAbertos(s); };
+  // pagina as linhas visíveis da árvore; abrir ou recolher um ramo não muda a página
+  const pag = usePaginacao(lista, { chave: "contab.plano.contas", padrao: 50 });
+  useManterPagina(pag, b);
+  const topo = useTopoAoPaginar(pag.pagina);
   return (
-    <div className="space-y-2">
+    <div ref={topo} className="space-y-2 scroll-mt-20">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutro-500">
         <span className="inline-flex items-center gap-2"><SeloDC n="D" /> devedora <SeloDC n="C" /> credora</span>
         {!b && <Button variant="ghost" size="sm" onClick={() => setAbertos(tudo ? new Set() : new Set(comFilhos.map((c) => c.codigo)))} data-testid="plano-abrir-tudo">
@@ -90,7 +95,7 @@ function PlanoArvore({ contas, usoPorConta, busca }) {
           <thead><tr className="border-b bg-neutro-50 text-xs text-neutro-500"><th className="text-left font-medium px-4 py-2.5 w-32 hidden sm:table-cell">Código</th><th className="text-left font-medium px-3 py-2.5">Conta</th><th className="text-center font-medium px-3 py-2.5 w-20">Natureza</th><th className="text-center font-medium px-3 py-2.5 w-28 hidden sm:table-cell">Tipo</th></tr></thead>
           <tbody>
             {lista.length === 0 && <tr><td colSpan={4}><EstadoVazio compacto titulo="Nenhuma conta encontrada" /></td></tr>}
-            {lista.map((c) => {
+            {pag.visiveis.map((c) => {
               const prof = arv.prof[c.codigo];
               const tem = !!arv.filhos[c.codigo];
               const aberto = b ? true : abertos.has(c.codigo);
@@ -118,6 +123,24 @@ function PlanoArvore({ contas, usoPorConta, busca }) {
           </tbody>
         </table>
       </Card>
+      <Paginacao pag={pag} rotulo="contas" testid="plano-arvore-paginacao" />
+    </div>
+  );
+}
+
+/** Cartões das contas com as fichas das categorias, paginados por conta (cada cartão fica inteiro na página). */
+function GruposPaginados({ grupos, busca, renderGrupo }) {
+  const pag = usePaginacao(grupos, { chave: "contab.plano.grupos", padrao: 25 });
+  useManterPagina(pag, busca); // pintar uma categoria pode criar ou esvaziar um cartão: a página fica onde está
+  const topo = useTopoAoPaginar(pag.pagina);
+  let ordem = 0;
+  const proxima = () => ordem++;
+  return (
+    <div ref={topo} className="space-y-3 scroll-mt-20">
+      <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3" data-testid="plano-grupos">
+        {pag.visiveis.map((g) => renderGrupo(g, proxima))}
+      </div>
+      <Paginacao pag={pag} rotulo="contas" testid="plano-grupos-paginacao" />
     </div>
   );
 }
@@ -186,7 +209,6 @@ export default function Plano() {
     .sort(([a], [z]) => (a === CLIENTES ? -1 : z === CLIENTES ? 1 : a.localeCompare(z, "pt-BR", { numeric: true })));
   const natureza = new Map(data.contas.map((c) => [c.codigo, c.natureza]));
   const usoPorConta = cats.reduce((m, c) => { const k = contaDe(c); m[k] = (m[k] || 0) + 1; return m; }, {});
-  let ordem = 0;
 
   return (
     <div className="space-y-4">
@@ -225,8 +247,7 @@ export default function Plano() {
           )}
 
           {grupos.length === 0 ? <EstadoVazio titulo="Nenhuma categoria encontrada" texto="Tente outro nome ou código de conta." /> : (
-            <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3" data-testid="plano-grupos">
-              {grupos.map(([conta, lista]) => (
+            <GruposPaginados grupos={grupos} busca={b} renderGrupo={([conta, lista], proxima) => (
                 <section key={conta} className="min-w-0 rounded-2xl border bg-card p-3" data-testid={`plano-grupo-${conta}`}>
                   <div className="mb-2 flex items-center gap-2">
                     {natureza.get(conta) && <SeloDC n={natureza.get(conta)} />}
@@ -236,13 +257,12 @@ export default function Plano() {
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {lista.map((c) => (
-                      <Ficha key={c.id} i={ordem++} cat={c} conta={contaDe(c)} mudou={rascunho[c.id] !== undefined && rascunho[c.id] !== c.conta}
+                      <Ficha key={c.id} i={proxima()} cat={c} conta={contaDe(c)} mudou={rascunho[c.id] !== undefined && rascunho[c.id] !== c.conta}
                         pincel={podeEditar ? pincel : null} podeEditar={podeEditar} opcoes={opcoes} nomeConta={nomeConta} onPintar={pintar} onTrocar={trocar} />
                     ))}
                   </div>
                 </section>
-              ))}
-            </div>
+              )} />
           )}
 
           {podeEditar && (

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,10 @@ export function IguaisDialog({ pedido, onClose, onDone }) {
   const [sel, setSel] = useState(() => pedido.iguais.map((l) => l.id));
   const [lembrar, setLembrar] = useState(false);
   const [saving, setSaving] = useState(false);
+  // a lista mostra uma página; "Selecionar todos" continua valendo para todos os encontrados
+  const base = usePaginacao(pedido.iguais, { chave: "fin.iguais", padrao: 25 });
+  const ref = useRef(null);
+  const pag = { ...base, setPagina: (n) => { base.setPagina(n); if (ref.current) ref.current.scrollTop = 0; } };
   const todos = sel.length === pedido.iguais.length;
   const alternar = (id) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   const aplicar = async () => {
@@ -44,10 +49,10 @@ export function IguaisDialog({ pedido, onClose, onDone }) {
         </DialogHeader>
         <label className="flex items-center gap-2 text-sm font-medium">
           <Checkbox checked={todos} onCheckedChange={() => setSel(todos ? [] : pedido.iguais.map((l) => l.id))} data-testid="iguais-todos" />
-          Selecionar todos
+          Selecionar todos{pag.paginas > 1 ? ` (os ${pedido.iguais.length}, de todas as páginas)` : ""}
         </label>
-        <div className="max-h-72 overflow-y-auto divide-y rounded-md border">
-          {pedido.iguais.map((l) => (
+        <div ref={ref} className="max-h-72 overflow-y-auto divide-y rounded-md border">
+          {pag.visiveis.map((l) => (
             <label key={l.id} className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-neutro-50">
               <Checkbox checked={sel.includes(l.id)} onCheckedChange={() => alternar(l.id)} data-testid={`iguais-item-${l.id}`} />
               <span className="tnum w-24 shrink-0">{dataBR(l.data)}</span>
@@ -56,6 +61,7 @@ export function IguaisDialog({ pedido, onClose, onDone }) {
             </label>
           ))}
         </div>
+        <Paginacao pag={pag} rotulo="lançamentos" testid="iguais-paginacao" />
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={lembrar} onCheckedChange={(v) => setLembrar(!!v)} data-testid="iguais-lembrar" />
           Lembrar esta categoria para a mesma descrição nos próximos extratos desta conta

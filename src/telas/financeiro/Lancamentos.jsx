@@ -26,13 +26,18 @@ import { useFilaConciliar, BarraConciliar, FilaZerada } from "@/telas/financeiro
 import { BarraLote } from "@/telas/financeiro/lancamentos/BarraLote";
 import { PerguntaIguais } from "@/telas/financeiro/lancamentos/PerguntaIguais";
 import { PainelLancamento } from "@/telas/financeiro/lancamentos/PainelLancamento";
+import { Paginacao } from "@/components/Paginacao";
+import { usePaginacaoFila } from "@/telas/financeiro/lancamentos/paginacao";
+
+// a API devolve no máximo esta quantidade por consulta (take: 20000 em listarLancamentos)
+const LIMITE_API = 20000;
 
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const diaSemana = (iso) => SEMANA[new Date(`${iso}T12:00:00`).getDay()];
 const ehCampo = (el) => !!el?.closest?.("input, textarea, select, [contenteditable='true'], [role='listbox'], [role='option'], [role='menu'], [role='dialog']");
 
 /** Cabeçalho fixo de cada dia: quantos, quanto entrou e saiu e o saldo no fim do dia. */
-function CabecalhoDia({ data, itens, saldoDia, consolidado, fixo }) {
+function CabecalhoDia({ data, itens, saldoDia, consolidado, fixo, continuacao }) {
   const ent = itens.reduce((s, l) => s + (l.valor > 0 ? l.valor : 0), 0);
   const sai = itens.reduce((s, l) => s + (l.valor < 0 ? l.valor : 0), 0);
   return (
@@ -41,6 +46,7 @@ function CabecalhoDia({ data, itens, saldoDia, consolidado, fixo }) {
       <span className="text-[12.5px] font-bold text-neutro-900 tnum">{dataBR(data)}</span>
       <span className="text-[11px] uppercase tracking-wide text-neutro-500">{diaSemana(data)}</span>
       <span className="text-[11px] text-neutro-500">{itens.length} lançamento(s)</span>
+      {continuacao && <span className="text-[11px] italic text-neutro-400" title="Este dia começou na página anterior">continuação</span>}
       <span className="ml-auto flex items-center gap-3 text-[11.5px] tnum">
         {ent > 0 && <span className="text-green-700">+{brl(ent)}</span>}
         {sai < 0 && <span className="text-red-700">{brl(sai)}</span>}
@@ -103,6 +109,10 @@ export default function Lancamentos() {
   const lista = data || [];
   const fila = useFilaConciliar(data, conciliar, chaveFiltros);
   const visiveis = conciliar ? fila.visiveis : lista;
+  // paginação: a lista filtrada inteira continua valendo para contagens, saldo, fila do Conciliar e ↑/↓ do painel;
+  // só a tabela mostra a página. No Conciliar a página não volta para a 1ª quando uma linha sai da fila.
+  const { pag, ref: refTabela } = usePaginacaoFila(visiveis, { chave: "fin.lancamentos", padrao: 50, reiniciar: `${chaveFiltros}|${conciliar}` });
+  const naTela = pag.visiveis;
   const contasAplic = (contas || []).filter((c) => c.tipo === "aplicacao");
   const mostrarSaldo = f.conta !== TODOS;
   const pendentesLista = lista.filter((l) => !identificado(l)).length;
@@ -122,13 +132,15 @@ export default function Lancamentos() {
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const visiveisRef = useRef(visiveis);
   visiveisRef.current = visiveis;
+  const naTelaRef = useRef(naTela);
+  naTelaRef.current = naTela;
   const onSelecionar = useCallback((l, e) => {
     const anterior = ultimoSel.current;
     ultimoSel.current = l.id;
     setSel((s) => {
       const n = new Set(s);
       const marcar = !s.has(l.id);
-      const ids = visiveisRef.current.map((x) => x.id);
+      const ids = naTelaRef.current.map((x) => x.id); // shift+clique vale dentro da página visível
       if (e?.shiftKey && anterior && ids.includes(anterior)) {
         // shift+clique: marca (ou desmarca) o intervalo inteiro
         const [a, b] = [ids.indexOf(anterior), ids.indexOf(l.id)].sort((x, y) => x - y);
@@ -140,7 +152,13 @@ export default function Lancamentos() {
   }, []);
   const selIds = [...sel];
   const somaSel = lista.filter((l) => sel.has(l.id)).reduce((s, l) => s + l.valor, 0);
-  const todosMarcados = visiveis.length > 0 && visiveis.every((l) => sel.has(l.id));
+  // "marcar todos" vale para a página visível (a seleção feita em outras páginas é mantida)
+  const todosMarcados = naTela.length > 0 && naTela.every((l) => sel.has(l.id));
+  const marcarTela = (marcar) => setSel((s) => {
+    const n = new Set(s);
+    naTela.forEach((l) => (marcar ? n.add(l.id) : n.delete(l.id)));
+    return n;
+  });
   const [aplicandoLote, setAplicandoLote] = useState(false);
   const aplicarLote = async (categoria_id) => {
     setAplicandoLote(true);
@@ -200,12 +218,23 @@ export default function Lancamentos() {
     setAbertoId((atual) => {
       const p = ids.indexOf(atual);
       const base = p >= 0 ? p : ultimaPos.current - (d > 0 ? 1 : 0);
-      const alvo = ids[Math.max(0, Math.min(ids.length - 1, base + d))];
-      requestAnimationFrame(() => document.querySelector(`[data-testid="lanc-row-${alvo}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-      return alvo;
+      return ids[Math.max(0, Math.min(ids.length - 1, base + d))];
     });
   }, []);
   const abrir = useCallback((l) => setAbertoId(l.id), []);
+  // o lançamento aberto (↑/↓ do painel ou link com lanc=<id>) pode estar em outra página: vai até ela e rola até a linha
+  const pagRef = useRef(pag);
+  pagRef.current = pag;
+  useEffect(() => {
+    if (!abertoId) return undefined;
+    const k = visiveisRef.current.findIndex((l) => l.id === abertoId);
+    if (k < 0) return undefined;
+    const p = pagRef.current;
+    const alvo = Math.floor(k / p.tamanho) + 1;
+    if (alvo !== p.pagina) p.setPagina(alvo, false);
+    const t = setTimeout(() => document.querySelector(`[data-testid="lanc-row-${abertoId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
+    return () => clearTimeout(t);
+  }, [abertoId, data == null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onCategoria = useCallback(async (l, categoria_id) => {
     try {
@@ -268,22 +297,28 @@ export default function Lancamentos() {
     }
   };
 
-  // dias agrupados
+  // dias agrupados: só os da página; o cabeçalho de cada dia soma o dia inteiro (mesmo se ele continuar na outra página)
+  const diaInteiro = useMemo(() => {
+    const m = {};
+    for (const l of visiveis) (m[l.data] ||= []).push(l);
+    return m;
+  }, [visiveis]);
   const dias = useMemo(() => {
     const out = [];
-    for (const l of visiveis) {
+    for (const l of naTela) {
       const ult = out[out.length - 1];
       if (ult && ult.data === l.data) ult.itens.push(l);
       else out.push({ data: l.data, itens: [l] });
     }
     return out;
-  }, [visiveis]);
+  }, [naTela]);
+  const diaContinua = pag.inicio > 0 && naTela.length > 0 && visiveis[pag.inicio - 1]?.data === naTela[0].data;
   const comSelecao = podeEditar;
   const filaZerada = conciliar && data && fila.pendentes === 0 && !Object.keys(fila.saindo).length;
 
   let indice = 0;
   return (
-    <div className={`transition-[padding] duration-500 ${aberto ? "2xl:pr-[540px]" : ""}`}>
+    <div className={`transition-[padding] duration-500 ${aberto ? "2xl:pr-[540px]" : ""} ${sel.size ? "pb-28" : ""}`}>
       <FiltrosCompactos f={f} setF={setF} contas={contas} categorias={categorias} alterado={alterado} limpar={limpar} />
       {saldo && <SaldoConsolidado s={saldo} f={f} contaNome={f.conta !== TODOS ? (contas || []).find((c) => c.id === f.conta)?.nome : null} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -316,20 +351,23 @@ export default function Lancamentos() {
           acao={alterado ? <Button variant="outline" size="sm" onClick={limpar}>Limpar filtros</Button>
             : <SoEdicao><Button asChild size="sm"><Link href="/financeiro/importar"><FileUp className="h-4 w-4 mr-1" />Importar extrato</Link></Button></SoEdicao>} />
       ) : (
-        <div className="rounded-2xl border bg-white" data-testid="lancamentos-table" role="list">
+        <>
+        <div ref={refTabela} className="scroll-mt-20 rounded-2xl border bg-white" data-testid="lancamentos-table" role="list">
           <div className="hidden md:grid gap-3 rounded-t-2xl border-b bg-neutro-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-neutro-500"
             style={{ gridTemplateColumns: colunas(mostrarSaldo, comSelecao) }}>
             {comSelecao && (
               <input type="checkbox" className="h-4 w-4 cursor-pointer accent-brand-600" checked={todosMarcados} aria-label="Marcar todos da tela"
-                onChange={() => setSel(todosMarcados ? new Set() : new Set(visiveis.map((l) => l.id)))} data-testid="lanc-selecionar-todos" />
+                title={pag.paginas > 1 ? `Marcar os ${naTela.length} desta página` : "Marcar todos"}
+                onChange={() => marcarTela(!todosMarcados)} data-testid="lanc-selecionar-todos" />
             )}
             <span>Descrição / Notas</span><span className="text-right">Valor</span><span>Categoria</span>
             {mostrarSaldo && <span className="text-right" title="Saldo da conta depois de cada lançamento">Saldo</span>}
             <span />
           </div>
-          {dias.map((d) => (
+          {dias.map((d, di) => (
             <section key={d.data} aria-label={dataBR(d.data)}>
-              <CabecalhoDia data={d.data} itens={d.itens} saldoDia={saldo?.saldo_dia?.[d.data]} consolidado={!mostrarSaldo} fixo={!conciliar} />
+              <CabecalhoDia data={d.data} itens={diaInteiro[d.data] || d.itens} saldoDia={saldo?.saldo_dia?.[d.data]} consolidado={!mostrarSaldo} fixo={!conciliar}
+                continuacao={di === 0 && diaContinua} />
               {d.itens.map((l, j) => {
                 const i = indice++;
                 const e = entrada(i, { passo: 25, limite: 16, de: "bottom-2" });
@@ -346,12 +384,19 @@ export default function Lancamentos() {
             </section>
           ))}
         </div>
+        <Paginacao pag={pag} rotulo={conciliar ? "na fila" : "lançamentos"} testid="lancamentos-paginacao" className="mt-3" />
+        </>
       )}
       <p className="text-xs text-neutro-500 mt-2" data-testid="lanc-contagem">{lista.length} lançamento(s)</p>
+      {lista.length >= LIMITE_API && (
+        <p className="mt-1 text-xs font-medium text-amber-700" data-testid="lanc-limite-api">
+          A consulta trouxe o máximo de {LIMITE_API.toLocaleString("pt-BR")} lançamentos: pode haver mais. Diminua o período ou use os filtros para ver todos.
+        </p>
+      )}
 
       {podeEditar && (
-        <BarraLote ids={selIds} soma={somaSel} total={visiveis.length} categorias={categorias || []} contasAplic={contasAplic} aplicando={aplicandoLote}
-          onAplicar={aplicarLote} onAplicacao={(conta) => onAplicar(selIds, conta)} onTodos={() => setSel(new Set(visiveis.map((l) => l.id)))} onLimpar={() => setSel(new Set())} />
+        <BarraLote ids={selIds} soma={somaSel} total={naTela.length} todosDaTela={todosMarcados} categorias={categorias || []} contasAplic={contasAplic} aplicando={aplicandoLote}
+          onAplicar={aplicarLote} onAplicacao={(conta) => onAplicar(selIds, conta)} onTodos={() => marcarTela(true)} onLimpar={() => setSel(new Set())} />
       )}
       {podeEditar && pergunta && !sel.size && (
         <PerguntaIguais key={pergunta.id + pergunta.categoria_id} pedido={pergunta} onFechar={() => setPergunta(null)}

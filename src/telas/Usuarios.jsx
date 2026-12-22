@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { useTopoAoPaginar } from "@/telas/contabilidade/comum";
 import { AREAS, TODAS_CHAVES } from "@/lib/permissoes";
 
 // ---------- níveis e aparência ----------
@@ -438,6 +440,15 @@ export default function Usuarios() {
     if (usuarios?.length && !usuarios.some((u) => u.id === selId)) setSelId((usuarios.find((u) => u.papel !== "admin") || usuarios[0]).id);
   }, [usuarios, selId]);
 
+  // lista de pessoas paginada; a pessoa escolhida fica sempre na página à vista (ao abrir a tela, ao criar ou apagar alguém)
+  const pag = usePaginacao(usuarios, { chave: "usuarios.pessoas", padrao: 25 });
+  const topoPessoas = useTopoAoPaginar(pag.pagina);
+  const { setPagina, tamanho: porPagina } = pag;
+  useEffect(() => {
+    const i = (usuarios || []).findIndex((u) => u.id === selId);
+    if (i >= 0) setPagina(Math.floor(i / porPagina) + 1);
+  }, [selId, usuarios, porPagina, setPagina]);
+
   // avisa antes de fechar a aba com alterações pendentes
   useEffect(() => {
     if (!sujo) return;
@@ -565,8 +576,8 @@ export default function Usuarios() {
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-[2px] bg-green-500" />edita</span>
               </span>
             </div>
-            <ul className="space-y-2">
-              {usuarios.map((u, i) => {
+            <ul ref={topoPessoas} className="space-y-2 scroll-mt-20">
+              {pag.visiveis.map((u, i) => {
                 const ativo = u.id === selId;
                 const m = ativo ? mapa : mapaDe(u);
                 const adm = ativo ? admin : u.papel === "admin";
@@ -596,6 +607,8 @@ export default function Usuarios() {
                 );
               })}
             </ul>
+            {/* equipe pequena: o rodapé só aparece quando há mais pessoas que o menor tamanho de página */}
+            {(pag.paginas > 1 || usuarios.length > 10) && <Paginacao pag={pag} rotulo="pessoas" testid="usuarios-paginacao" className="mt-3" />}
           </aside>
 
           {/* mapa de acesso */}

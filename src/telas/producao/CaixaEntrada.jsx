@@ -6,14 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectBusca } from "@/components/ui/select-busca";
+import { Paginacao, TAMANHOS } from "@/components/Paginacao";
 import { useApi, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { useSessao } from "@/lib/sessao";
 import { entrada } from "@/lib/movimento";
-import { num, Bolinha, hexDe, corMaisProxima } from "./comum";
+import { num, Bolinha, hexDe, corMaisProxima, useTopoAoPaginar, usePaginacaoFixa } from "./comum";
 import { palpite, quando, simples } from "./impressoras-util";
-
-const GRUPOS_VISIVEIS = 15;
 
 /** Filamento que mais pesou na impressão (é ele que dá a cor do vaso). */
 const filamentoPrincipal = (imp) => [...(imp.filamentos || [])].sort((a, b) => (b.gramas || 0) - (a.gramas || 0))[0];
@@ -52,8 +51,10 @@ function ChipsFilamento({ filamentos }) {
 }
 
 /** Um grupo de impressões iguais com o formulário na própria linha (o estado fica aqui e sobrevive às atualizações automáticas). */
-function GrupoPendente({ g, cad, hoje, aoMudar, indice }) {
+function GrupoPendente({ g, cad, hoje, aoMudar, indice, ordem }) {
   const api = useApi();
+  // um arquivo repetido em muitas impressoras: as etiquetas de cada impressão também são paginadas (o rodapé só aparece quando passam de 10)
+  const pagImps = usePaginacaoFixa(g.imps, { chave: "prod.pendentes.impressoes", padrao: 10 });
   const podeEditar = useEdicao();
   const { usuario } = useSessao();
   const inicial = useMemo(() => {
@@ -104,7 +105,7 @@ function GrupoPendente({ g, cad, hoje, aoMudar, indice }) {
     setOcupado(false);
   };
 
-  const e = entrada(indice, { passo: 40, limite: 10 });
+  const e = entrada(ordem ?? indice, { passo: 40, limite: 10 });
   return (
     <li className={`py-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start ${e.className}`} style={e.style} data-testid="pendente-grupo" data-qtd={n}>
       <div className="min-w-0 space-y-1.5">
@@ -114,7 +115,7 @@ function GrupoPendente({ g, cad, hoje, aoMudar, indice }) {
         </div>
         <ChipsFilamento filamentos={g.imps[0].filamentos} />
         <ul className="flex flex-wrap gap-1">
-          {g.imps.map((imp) => (
+          {pagImps.visiveis.map((imp) => (
             <li key={imp.id} className="inline-flex items-center gap-1 rounded-md bg-neutro-100 pl-2 pr-0.5 py-0.5 text-[11px] text-neutro-600" data-testid="pendente" data-id={imp.id}>
               {imp.impressora || imp.serial || "Impressora não identificada"} · terminou {quando(imp.fim || imp.inicio, hoje)}
               {podeEditar && n > 1 && (
@@ -124,6 +125,7 @@ function GrupoPendente({ g, cad, hoje, aoMudar, indice }) {
             </li>
           ))}
         </ul>
+        {n > TAMANHOS[0] && <Paginacao pag={pagImps} rotulo="impressões" testid={`pend-${indice}-paginacao`} className="!border-t-0 !pt-1 text-xs" />}
       </div>
       {!podeEditar ? <p className="text-xs text-neutro-500">Aguardando confirmação de quem pode editar esta aba.</p> : <div className="space-y-2">
         <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_80px] gap-2">
@@ -160,17 +162,17 @@ function GrupoPendente({ g, cad, hoje, aoMudar, indice }) {
 
 /** Caixa de entrada: o que pede ação fica no topo do painel. */
 export function CaixaEntrada({ pendentes, cad, hoje, aoMudar }) {
-  const [todas, setTodas] = useState(false);
   // mais antigas primeiro: as que chegam na atualização automática entram no fim e não empurram o grupo que está sendo preenchido
   const grupos = useMemo(() => {
     const ord = [...(pendentes || [])].sort((a, b) => String(a.fim || a.inicio).localeCompare(String(b.fim || b.inicio)));
     return agrupar(ord, cad.cores);
   }, [pendentes, cad.cores]);
+  const pag = usePaginacaoFixa(grupos, { chave: "prod.pendentes", padrao: 10 });
+  const topo = useTopoAoPaginar(pag.pagina);
   if (!pendentes?.length) return null;
-  const visiveis = todas ? grupos : grupos.slice(0, GRUPOS_VISIVEIS);
   const repetidos = grupos.filter((g) => g.imps.length > 1).length;
   return (
-    <Card className="shadow-none min-w-0 border-amber-200 animate-in fade-in slide-in-from-top-2 duration-500" data-testid="secao-pendentes">
+    <Card ref={topo} className="shadow-none min-w-0 scroll-mt-24 border-amber-200 animate-in fade-in slide-in-from-top-2 duration-500" data-testid="secao-pendentes">
       <CardHeader className="pb-1">
         <CardTitle className="text-base flex items-center gap-2">
           <span className="relative grid h-7 w-7 place-items-center rounded-lg bg-amber-100 text-amber-700">
@@ -186,13 +188,9 @@ export function CaixaEntrada({ pendentes, cad, hoje, aoMudar }) {
       </CardHeader>
       <CardContent>
         <ul className="divide-y">
-          {visiveis.map((g, n) => <GrupoPendente key={g.chave} g={g} cad={cad} hoje={hoje} aoMudar={aoMudar} indice={n} />)}
+          {pag.visiveis.map((g, n) => <GrupoPendente key={g.chave} g={g} cad={cad} hoje={hoje} aoMudar={aoMudar} indice={pag.inicio + n} ordem={n} />)}
         </ul>
-        {grupos.length > GRUPOS_VISIVEIS && (
-          <Button variant="outline" size="sm" className="mt-2" onClick={() => setTodas((x) => !x)}>
-            {todas ? "Mostrar menos" : `Mostrar todas (${grupos.length})`}
-          </Button>
-        )}
+        <Paginacao pag={pag} rotulo="grupos para confirmar" testid="pendentes-paginacao" className="mt-1" />
       </CardContent>
     </Card>
   );

@@ -12,6 +12,7 @@ import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
 import { AnexosPainel } from "@/components/AnexosPainel";
 import { Estado } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { SkeletonLinhas } from "@/components/ui/skeleton";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
@@ -92,6 +93,25 @@ export function NotasDialog({ l, onClose, onDone }) {
   );
 }
 
+function ListaImportacoes({ lista, podeEditar, outros, onMover, onApagar }) {
+  const pag = usePaginacao(lista, { chave: "fin.cartao.importacoes", padrao: 10 });
+  return (
+    <div className="space-y-2">
+      <div className="max-h-[55vh] overflow-y-auto rounded-md border divide-y text-sm">
+        {pag.visiveis.map((i) => (
+          <div key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
+            <span className="min-w-0 flex-1"><span className="font-medium truncate block" title={i.arquivo}>{i.arquivo || "(sem nome)"}</span>
+              <span className="text-xs text-neutro-500">{dataBR(i.criado_em)} · {i.qtd} linha(s) · {dataBR(i.inicio)} a {dataBR(i.fim)}{i.fatura ? ` · fatura ${mesBR(i.fatura)}` : ""} · {String(i.formato).toUpperCase()}</span></span>
+            {podeEditar && outros.length > 0 && <Button size="sm" variant="outline" onClick={() => onMover({ imp: i, destino: outros[0].id })} data-testid={`cartao-mover-${i.id}`}><ArrowRightLeft className="h-4 w-4 mr-1" />Mover</Button>}
+            {podeEditar && <Button size="sm" variant="outline" className="text-red-700" onClick={() => onApagar(i)} data-testid={`cartao-desfazer-${i.id}`}><Trash2 className="h-4 w-4 mr-1" />Excluir</Button>}
+          </div>
+        ))}
+      </div>
+      <Paginacao pag={pag} rotulo="importações" testid="cartao-importacoes-paginacao" />
+    </div>
+  );
+}
+
 export function ImportacoesDialog({ cartaoId, onClose, onChange }) {
   const api = useApi();
   const podeEditar = useEdicao();
@@ -124,18 +144,7 @@ export function ImportacoesDialog({ cartaoId, onClose, onChange }) {
         <DialogHeader><DialogTitle>Importações deste cartão</DialogTitle>{podeEditar && <DialogDescription>Importou no cartão errado? Use <b>Mover</b> para passar tudo para o cartão certo (mantém categorias e anexos) ou <b>Excluir</b> para apagar a importação inteira.</DialogDescription>}</DialogHeader>
         <Estado data={data} error={error} reload={reload} carregando={<SkeletonLinhas n={3} colunas={3} />}
           vazio={data?.length === 0 && { icone: History, titulo: "Nenhuma importação ainda", compacto: true }}>
-          {(lista) => (
-            <div className="rounded-md border divide-y text-sm">
-              {lista.map((i) => (
-                <div key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                  <span className="min-w-0 flex-1"><span className="font-medium truncate block" title={i.arquivo}>{i.arquivo || "(sem nome)"}</span>
-                    <span className="text-xs text-neutro-500">{dataBR(i.criado_em)} · {i.qtd} linha(s) · {dataBR(i.inicio)} a {dataBR(i.fim)}{i.fatura ? ` · fatura ${mesBR(i.fatura)}` : ""} · {String(i.formato).toUpperCase()}</span></span>
-                  {podeEditar && outros.length > 0 && <Button size="sm" variant="outline" onClick={() => setMover({ imp: i, destino: outros[0].id })} data-testid={`cartao-mover-${i.id}`}><ArrowRightLeft className="h-4 w-4 mr-1" />Mover</Button>}
-                  {podeEditar && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setApagar(i)} data-testid={`cartao-desfazer-${i.id}`}><Trash2 className="h-4 w-4 mr-1" />Excluir</Button>}
-                </div>
-              ))}
-            </div>
-          )}
+          {(lista) => <ListaImportacoes lista={lista} podeEditar={podeEditar} outros={outros} onMover={setMover} onApagar={setApagar} />}
         </Estado>
         {apagar && (
           <AlertDialog open onOpenChange={() => setApagar(null)}>

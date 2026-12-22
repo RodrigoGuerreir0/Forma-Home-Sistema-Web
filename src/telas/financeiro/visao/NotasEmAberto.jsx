@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCheck, Undo2, FileCheck2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EstadoVazio } from "@/components/Estado";
-import { useApi, errMsg } from "@/lib/api";
+import { useApi, useResource, errMsg } from "@/lib/api";
+import { Paginacao } from "@/components/Paginacao";
+import { usePaginacaoFila, usePaginacaoRolando } from "@/telas/financeiro/lancamentos/paginacao";
 import { brl, dataBR } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
 import { useEdicao } from "@/lib/edicao";
 
+const TOL = 0.005; // mesma tolerância da API para "em aberto"
 const MOTIVOS_QUITAR = ["Desconto / abatimento do fornecedor", "Diferença de centavos / arredondamento", "Pago de outra forma (dinheiro, cartão pessoal...)", "Nota com valor errado"];
 
 function QuitarDialog({ nota, onClose, onConfirmar }) {
@@ -46,6 +49,7 @@ function NotasQuitadas({ notas, onChange }) {
   const api = useApi();
   const [aberto, setAberto] = useState(false);
   const podeEditar = useEdicao();
+  const { pag, ref } = usePaginacaoRolando(notas, { chave: "fin.notas-quitadas", padrao: 10 });
   if (!notas?.length) return null;
   const reabrir = async (n) => {
     try { await api("delete", `/fin/notas/${n.id}/quitar`); toast.success(`NF ${n.numero} voltou para em aberto`); onChange(); } catch (e) { toast.error(errMsg(e)); }
@@ -56,9 +60,9 @@ function NotasQuitadas({ notas, onChange }) {
         {aberto ? "Esconder" : "Ver"} notas dadas como quitadas à mão ({notas.length})
       </button>
       <div className={`grid transition-[grid-template-rows,opacity] duration-300 ${aberto ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-        <div className="overflow-hidden">
+        <div ref={ref} className="overflow-hidden scroll-mt-20">
           <ul className="mt-2 divide-y rounded-md border">
-            {notas.map((n) => (
+            {pag.visiveis.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                 <span className="font-medium">NF {n.numero}</span><span className="text-neutro-600">{n.fornecedor}</span>
                 <span className="text-xs text-neutro-500">quitada em {dataBR(n.quitada_em)}{n.quitada_motivo ? ` · ${n.quitada_motivo}` : ""}{n.diferenca_quitada > 0 ? ` · diferença ${brl(n.diferenca_quitada)}` : ""}</span>
@@ -66,6 +70,7 @@ function NotasQuitadas({ notas, onChange }) {
               </li>
             ))}
           </ul>
+          <Paginacao pag={pag} rotulo="notas quitadas" testid="notas-quitadas-paginacao" className="mt-2" />
         </div>
       </div>
     </div>
@@ -73,9 +78,19 @@ function NotasQuitadas({ notas, onChange }) {
 }
 
 /** Notas de compra em aberto como fila: "Dar como quitada" recolhe a linha e oferece Desfazer. */
-export function NotasEmAberto({ notas, qtd, quitadas, onChange }) {
+export function NotasEmAberto({ notas: primeiras, qtd, quitadas, onChange: onChangePai }) {
   const api = useApi();
   const podeEditar = useEdicao();
+  // o /fin/dashboard só traz as 10 primeiras (notas_em_aberto_qtd tem o total): quando há mais, busca a lista inteira em /fin/notas
+  const precisaTodas = qtd > (primeiras?.length || 0);
+  const { data: todas, reload: reloadTodas } = useResource(precisaTodas ? "/fin/notas" : null);
+  const notas = useMemo(
+    () => (precisaTodas && todas ? todas.filter((n) => n.em_aberto > TOL) : primeiras || []),
+    [precisaTodas, todas, primeiras],
+  );
+  const onChange = () => { onChangePai(); if (precisaTodas) reloadTodas(); };
+  // fila: a página não volta para a 1ª quando uma nota sai por ter sido quitada
+  const { pag, ref } = usePaginacaoFila(notas, { chave: "fin.notas-em-aberto", padrao: 10 });
   const [quitar, setQuitar] = useState(null);
   const [saindo, setSaindo] = useState({}); // id -> 1 (verde) | 2 (recolhendo)
   const confirmar = async (motivo) => {
@@ -101,15 +116,16 @@ export function NotasEmAberto({ notas, qtd, quitadas, onChange }) {
   return (
     <Card className="shadow-none min-w-0 lg:col-span-2">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Notas de compra em aberto {qtd > 10 && <span className="text-sm text-neutro-500 font-normal">(10 de {qtd})</span>}</CardTitle>
+        <CardTitle className="text-base">Notas de compra em aberto {qtd > 0 && <span className="text-sm text-neutro-500 font-normal tnum">({qtd})</span>}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div data-testid="notas-em-aberto">
+        <div ref={ref} className="scroll-mt-20" data-testid="notas-em-aberto">
           {notas.length === 0 ? (
             <EstadoVazio compacto icone={FileCheck2} titulo="Nenhuma nota em aberto" texto="Todas as notas de compra estão pagas." testid="notas-em-aberto-vazio" />
           ) : (
+            <>
             <ul className="divide-y rounded-xl border">
-              {notas.map((n, i) => {
+              {pag.visiveis.map((n, i) => {
                 const e = entrada(i, { passo: 40, de: "bottom-2" });
                 const s = saindo[n.id];
                 return (
@@ -137,6 +153,8 @@ export function NotasEmAberto({ notas, qtd, quitadas, onChange }) {
                 );
               })}
             </ul>
+            <Paginacao pag={pag} rotulo="notas em aberto" testid="notas-em-aberto-paginacao" className="mt-3" />
+            </>
           )}
         </div>
         <NotasQuitadas notas={quitadas} onChange={onChange} />

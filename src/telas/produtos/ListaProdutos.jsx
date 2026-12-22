@@ -1,8 +1,10 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { Search, PackageSearch } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { PillSelect } from "@/components/PillSelect";
 import { EstadoVazio } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { brl } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
 import { BarraCustoMini } from "@/telas/produtos/BarraCmv";
@@ -22,8 +24,20 @@ export function ordenar(lista, ordem) {
 
 /** Lista compacta de produtos (lado esquerdo): nome, SKU, CMV com a composição e a margem. */
 export function ListaProdutos({ lista, total, selId, sujo, podeEditar, skusDe, busca, onBusca, ordem, onOrdem, onEscolher, buscaRef, filtrando, onLimpar }) {
+  const pag = usePaginacao(lista, { chave: "produtos.lista", padrao: 25 });
+  const { setPagina } = pag;
+  // nova busca, ordem ou filtro: volta para a 1ª página
+  useEffect(() => { setPagina(1); }, [busca, ordem, filtrando, setPagina]);
+  const caixa = useRef(null);
+  const rolagem = useRef(null);
+  const irParaPagina = (n) => {
+    setPagina(n);
+    if (rolagem.current) rolagem.current.scrollTop = 0;
+    const el = caixa.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
-    <div className="space-y-2">
+    <div ref={caixa} className="space-y-2 scroll-mt-4">
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-neutro-400" />
         <Input ref={buscaRef} value={busca} onChange={(e) => onBusca(e.target.value)} placeholder="Buscar por nome ou SKU  ( / )" className="pl-8" data-testid="busca-produtos" />
@@ -34,20 +48,20 @@ export function ListaProdutos({ lista, total, selId, sujo, podeEditar, skusDe, b
         </span>
         <PillSelect opcoes={ORDENS} valor={ordem} onChange={onOrdem} rotulo="Ordenar por" testid="ordem-produtos" tamanho="sm" className="w-[210px]" />
       </div>
-      <ul className="space-y-1.5 lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto lg:pr-1 lg:-mr-1 pb-1" data-testid="produtos-table">
+      <ul ref={rolagem} className="space-y-1.5 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto lg:pr-1 lg:-mr-1 pb-1" data-testid="produtos-table">
         {!lista.length && (
           <li>
             <EstadoVazio compacto icone={PackageSearch} titulo="Nenhum produto encontrado" texto={filtrando ? "Tente outra busca ou limpe os filtros." : undefined}
               acao={filtrando ? <button type="button" onClick={onLimpar} className="text-sm font-medium text-brand-700 hover:underline" data-testid="limpar-filtros">Limpar filtros</button> : null} />
           </li>
         )}
-        {lista.map((p, i) => {
+        {pag.visiveis.map((p, i) => {
           const ativo = p.id === selId;
           const cods = skusDe(p.id);
           const e = entrada(i, { passo: 25, limite: 18, de: "left-3" });
           const m = p.margem?.percentual;
           return (
-            <li key={p.id} className={e.className} style={e.style} data-testid={`produto-row-${p.id}`}>
+            <li key={`${pag.pagina}-${p.id}`} className={e.className} style={e.style} data-testid={`produto-row-${p.id}`}>
               <button type="button" onClick={() => onEscolher(p.id)} data-testid={podeEditar ? `editar-produto-${p.id}` : `ver-produto-${p.id}`} aria-current={ativo || undefined}
                 className={`relative w-full overflow-hidden rounded-xl border px-3 py-2.5 text-left transition-all duration-300
                   ${ativo ? "border-brand-300 bg-white shadow-md shadow-brand-900/5 ring-1 ring-brand-200" : "bg-card hover:border-neutro-300 hover:shadow-sm"}`}>
@@ -80,6 +94,8 @@ export function ListaProdutos({ lista, total, selId, sujo, podeEditar, skusDe, b
           );
         })}
       </ul>
+      {/* na coluna estreita do computador o rodapé empilha */}
+      <Paginacao pag={{ ...pag, setPagina: irParaPagina }} rotulo="produtos" testid="produtos-paginacao" className="lg:!flex-col lg:!items-start" />
     </div>
   );
 }

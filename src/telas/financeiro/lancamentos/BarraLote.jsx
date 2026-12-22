@@ -11,7 +11,7 @@ import { APL } from "@/telas/financeiro/lancamentos/LinhaLancamento";
  * Barra flutuante da seleção múltipla: escolhe a categoria e aplica em todos os marcados de uma vez.
  * Só aparece para quem edita (a tela nem mostra as caixas de seleção para quem só vê).
  */
-export function BarraLote({ ids, soma, total, categorias, contasAplic, aplicando, onAplicar, onAplicacao, onTodos, onLimpar }) {
+export function BarraLote({ ids, soma, total, todosDaTela, categorias, contasAplic, aplicando, onAplicar, onAplicacao, onTodos, onLimpar }) {
   const n = ids.length;
   const visivel = n > 0;
   const [cat, setCat] = useState("");
@@ -29,7 +29,8 @@ export function BarraLote({ ids, soma, total, categorias, contasAplic, aplicando
         <span key={n} className="grid place-items-center h-8 min-w-8 px-2 rounded-full bg-argila-400 text-sm font-bold animate-in zoom-in-50 duration-300 tnum" data-testid="lanc-lote-qtd">{n}</span>
         <div className="min-w-0 flex-1 text-sm leading-tight">
           <div className="truncate text-white/90">{n === 1 ? "selecionado" : "selecionados"} · <span className={`tnum font-semibold ${soma < 0 ? "text-red-300" : "text-green-300"}`}>{brl(soma)}</span></div>
-          {n < total && (
+          {/* total = linhas da página visível; a seleção de outras páginas continua marcada */}
+          {(todosDaTela === undefined ? n < total : !todosDaTela && total > 0) && (
             <button type="button" className="text-xs text-white/60 underline hover:text-white" onClick={onTodos} data-testid="lanc-lote-todos">
               <ListChecks className="inline h-3 w-3 mr-0.5" />Marcar os {total} da tela
             </button>

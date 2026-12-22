@@ -7,7 +7,8 @@ import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { GraficoArea } from "@/components/graficos";
 import { useResource } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
-import { digitando, fmt } from "./comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { digitando, fmt, useTopoAoPaginar } from "./comum";
 
 const dc = (v) => (Math.abs(v) < 0.005 ? <span className="text-neutro-300">–</span> : <span className="tnum">{fmt(Math.abs(v))} <span className="text-[10px] text-neutro-400">{v >= 0 ? "D" : "C"}</span></span>);
 
@@ -68,8 +69,22 @@ export function RazaoPainel({ conta, p, posicao, total, onAnterior, onProxima, o
                   )}
                   {atual.itens.length <= 1 && atual.itens[0]?.inicial
                     ? <EstadoVazio compacto titulo="Nenhum lançamento no período" texto={`Saldo anterior: ${brl(Math.abs(atual.itens[0].saldo))} ${atual.itens[0].saldo >= 0 ? "D" : "C"}`} />
-                    : (
-                      <>
+                    : <RazaoLista itens={atual.itens} />}
+                  {atual.total_itens > atual.itens.length && <p className="p-3 text-xs text-neutro-500">Mostrando os primeiros {atual.itens.length} de {atual.total_itens} lançamentos. Diminua o período para ver todos.</p>}
+                </div>
+              )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/** Lançamentos da conta, paginados. Montado de novo a cada conta (key), então volta para a 1ª página ao trocar de conta. */
+function RazaoLista({ itens }) {
+  const pag = usePaginacao(itens, { chave: "contab.razao", padrao: 50 });
+  const topo = useTopoAoPaginar(pag.pagina);
+  return (
+                      <div ref={topo}>
                         <table className="hidden sm:table w-full text-sm">
                           <thead className="sticky top-0 bg-neutro-50 z-10">
                             <tr className="text-xs text-neutro-500 border-b">
@@ -79,8 +94,8 @@ export function RazaoPainel({ conta, p, posicao, total, onAnterior, onProxima, o
                             </tr>
                           </thead>
                           <tbody>
-                            {atual.itens.map((i, k) => (
-                              <tr key={k} className={`border-b ${i.inicial ? "bg-neutro-50 font-medium" : ""}`}>
+                            {pag.visiveis.map((i, k) => (
+                              <tr key={pag.inicio + k} className={`border-b ${i.inicial ? "bg-neutro-50 font-medium" : ""}`}>
                                 <td className="px-4 py-1.5 tnum text-neutro-600">{dataBR(i.data)}</td>
                                 <td className="px-3 py-1.5 text-neutro-800"><div className="line-clamp-2">{i.historico}</div></td>
                                 <td className="px-3 py-1.5 text-xs text-neutro-500">{i.contrapartida ? <><span className="font-mono">{i.contrapartida}</span> {i.contrapartida_nome}</> : ""}</td>
@@ -93,8 +108,8 @@ export function RazaoPainel({ conta, p, posicao, total, onAnterior, onProxima, o
                         </table>
                         {/* celular: um cartão por lançamento */}
                         <ul className="sm:hidden divide-y">
-                          {atual.itens.map((i, k) => (
-                            <li key={k} className={`px-4 py-2 text-sm ${i.inicial ? "bg-neutro-50" : ""}`}>
+                          {pag.visiveis.map((i, k) => (
+                            <li key={pag.inicio + k} className={`px-4 py-2 text-sm ${i.inicial ? "bg-neutro-50" : ""}`}>
                               <div className="flex justify-between gap-3 text-xs text-neutro-500"><span className="tnum">{dataBR(i.data)}</span><span>saldo {dc(i.saldo)}</span></div>
                               <div className="text-neutro-800">{i.historico}</div>
                               {(i.debito > 0 || i.credito > 0) && (
@@ -104,13 +119,7 @@ export function RazaoPainel({ conta, p, posicao, total, onAnterior, onProxima, o
                             </li>
                           ))}
                         </ul>
-                      </>
-                    )}
-                  {atual.total_itens > atual.itens.length && <p className="p-3 text-xs text-neutro-500">Mostrando os primeiros {atual.itens.length} de {atual.total_itens} lançamentos. Diminua o período para ver todos.</p>}
-                </div>
-              )}
-        </div>
-      </SheetContent>
-    </Sheet>
+                        <div className="px-3 pb-3"><Paginacao pag={pag} rotulo="lançamentos" testid="razao-paginacao" /></div>
+                      </div>
   );
 }

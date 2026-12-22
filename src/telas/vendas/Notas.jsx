@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SkeletonLinhas } from "@/components/ui/skeleton";
 import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { Contador } from "@/components/Contador";
+import { Paginacao } from "@/components/Paginacao";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
@@ -17,7 +18,12 @@ import { useFiltrosUrl } from "./useFiltrosUrl";
 import { NotaLinha, fmtDoc } from "./NotaLinha";
 
 const num = (v) => new Intl.NumberFormat("pt-BR").format(Number(v) || 0);
-const POR_PAGINA = 100;
+// notas por página: mesma chave/formato do <Paginacao> (fica guardado neste navegador)
+const PADRAO = 25;
+const LS_TAMANHO = "fh-pag:vendas.notas";
+const lerTamanho = () => {
+  try { const n = Number(localStorage.getItem(LS_TAMANHO)); return n >= 1 && n <= 1000 ? n : PADRAO; } catch { return PADRAO; }
+};
 // filtros que vão para a URL (o valor padrão fica de fora)
 const EXTRAS = { tipo: "todos", situacao: "todos", canal: "todos", busca: "", uf: "", produto: "" };
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -132,7 +138,6 @@ function FiltroAtivo({ rotulo, valor, onTirar, testid }) {
 }
 
 export default function Notas() {
-  const api = useApi();
   const podeEditar = useEdicao();
   const [f, mudar] = useFiltrosUrl(EXTRAS);
   const [busca, setBusca] = useState(f.busca);
@@ -143,38 +148,40 @@ export default function Notas() {
     ...(f.tipo !== "todos" && { tipo: f.tipo }), ...(f.situacao !== "todos" && { situacao: f.situacao }), ...(f.canal !== "todos" && { canal: f.canal }),
     ...(f.busca.trim() && { busca: f.busca.trim() }), ...(f.uf && { uf: f.uf }), ...(f.produto && { produto: f.produto }),
   };
-  const { data, error, reload } = useResource("/vendas/notas", { ...params, limite: POR_PAGINA });
   const set = (k) => (v) => mudar({ [k]: v });
 
-  // páginas seguintes (rolagem que carrega mais)
-  const [mais, setMais] = useState([]);
-  const [carregando, setCarregando] = useState(false);
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const ocupado = useRef(false);
-  useEffect(() => { setMais([]); }, [data]);
-  const todas = data ? [...data.notas, ...mais] : [];
-  const temMais = !!data && todas.length < data.total;
-  const carregarMais = async () => {
-    if (ocupado.current || !data || !temMais) return;
-    const base = data;
-    ocupado.current = true; setCarregando(true);
-    try {
-      const r = await api("get", "/vendas/notas", null, { ...params, limite: POR_PAGINA, offset: todas.length });
-      if (dataRef.current === base) setMais((m) => [...m, ...r.notas]);
-    } catch (e) { toast.error(errMsg(e)); }
-    ocupado.current = false; setCarregando(false);
+  // paginação no servidor: a API recebe limite/offset e devolve o total do filtro
+  const [tamanho, setTam] = useState(PADRAO);
+  const [pagina, setPagina] = useState(1);
+  useEffect(() => { setTam(lerTamanho()); }, []);
+  // filtro mudou: volta para a 1ª página já neste render (não pede à API a página antiga do filtro novo)
+  const chaveFiltro = JSON.stringify(params);
+  const [filtroAnterior, setFiltroAnterior] = useState(chaveFiltro);
+  if (filtroAnterior !== chaveFiltro) { setFiltroAnterior(chaveFiltro); setPagina(1); }
+  const offset = (pagina - 1) * tamanho;
+  const { data, error, reload } = useResource("/vendas/notas", { ...params, limite: tamanho, offset });
+  // contagens dos chips, totais por dia e "sem canal" só vêm na 1ª página: guarda a última que chegou
+  const resumo = useRef(null);
+  if (data && data.offset === 0) resumo.current = data;
+  const extras = resumo.current || {};
+  const todas = data?.notas || [];
+  const total = data?.total || 0;
+  const paginas = Math.max(1, Math.ceil(total / tamanho));
+  useEffect(() => { if (data && pagina > paginas) setPagina(paginas); }, [data, pagina, paginas]);
+  const trocandoPagina = !!data && (data.offset !== offset || data.limite !== tamanho);
+  const setTamanho = (n) => {
+    const v = Math.min(1000, Math.max(1, Math.round(Number(n) || PADRAO)));
+    setTam(v); setPagina(1);
+    try { localStorage.setItem(LS_TAMANHO, String(v)); } catch { /* sem localStorage */ }
   };
-  const maisRef = useRef(carregarMais);
-  maisRef.current = carregarMais;
-  const sentinela = useRef(null);
-  useEffect(() => {
-    const el = sentinela.current;
-    if (!el || !temMais) return;
-    const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) maisRef.current(); }, { rootMargin: "600px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [temMais, todas.length]);
+  // trocou de página: se o topo da lista saiu da tela, rola suavemente até ele
+  const topo = useRef(null);
+  const irPara = (p) => {
+    setPagina(p); setAberta(null);
+    const el = topo.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const pag = { total, pagina: Math.min(pagina, paginas), paginas, tamanho, setPagina: irPara, setTamanho };
 
   // uma nota aberta por vez (caixa de entrada); Esc fecha
   const [aberta, setAberta] = useState(null);
@@ -191,8 +198,8 @@ export default function Notas() {
     const g = grupos[grupos.length - 1];
     if (g && g.data === x.data_emissao) g.notas.push(x); else grupos.push({ data: x.data_emissao, notas: [x] });
   }
-  const infoDia = new Map((data?.dias || []).map((d) => [d.data, d]));
-  const c = data?.contagens;
+  const infoDia = new Map((extras.dias || []).map((d) => [d.data, d]));
+  const c = extras.contagens;
   const exportar = `/api/vendas/exportar.zip?${new URLSearchParams(params).toString()}`;
   let k = 0; // índice para a cascata de entrada
 
@@ -201,10 +208,10 @@ export default function Notas() {
       <Periodo valor={{ inicio: f.inicio, fim: f.fim }} onChange={(v) => mudar(v)} fixo />
 
       {/* alerta de notas sem canal: sempre à vista enquanto houver */}
-      {data?.sem_canal > 0 && f.canal !== "direta" && (
+      {extras.sem_canal > 0 && f.canal !== "direta" && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 animate-in fade-in slide-in-from-top-2 duration-300" data-testid="alerta-sem-canal">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-          <span className="flex-1 min-w-[200px]"><b className="tnum">{num(data.sem_canal)}</b> nota(s) de venda ou devolução sem canal neste período.</span>
+          <span className="flex-1 min-w-[200px]"><b className="tnum">{num(extras.sem_canal)}</b> nota(s) de venda ou devolução sem canal neste período.</span>
           <Button size="sm" variant="outline" className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100" onClick={() => mudar({ canal: "direta" })} data-testid="resolver-sem-canal">
             {podeEditar ? "Resolver" : "Ver quais são"}
           </Button>
@@ -247,15 +254,15 @@ export default function Notas() {
       </div>
 
       {f.canal === "direta" && data?.total > 0 && (podeEditar
-        ? <DefinirCanal params={params} canais={canais} total={data.total} onFeito={() => { reload(); reloadCanais(); }} />
+        ? <DefinirCanal params={params} canais={canais} total={data.total} onFeito={() => { if (pagina === 1) reload(); else setPagina(1); reloadCanais(); }} />
         : <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900" data-testid="sem-canal-so-ver">Estas notas não informam o intermediador. Quem pode editar a aba consegue definir o canal delas.</p>
       )}
 
       {error && !data ? <EstadoErro erro={error} onTentar={reload} /> : !data ? <SkeletonLinhas n={8} colunas={5} /> : (
-        <Card className="shadow-none min-w-0 overflow-hidden">
+        <Card ref={topo} className="shadow-none min-w-0 overflow-hidden scroll-mt-20">
           <CardContent className="p-0">
             {error && <div className="p-3"><EstadoErro compacto erro={error} onTentar={reload} /></div>}
-            {!data.notas.length ? (
+            {!data.total ? (
               <EstadoVazio icone={Inbox} titulo={f.canal === "direta" ? "Nenhuma nota sem canal neste filtro" : "Nenhuma nota no filtro"}
                 texto="Mude o período ou tire algum filtro." testid="notas-vazio"
                 acao={(f.tipo !== "todos" || f.situacao !== "todos" || f.canal !== "todos" || f.busca || f.uf || f.produto) && (
@@ -264,7 +271,10 @@ export default function Notas() {
             ) : (
               <>
                 <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-2.5 border-b text-sm text-neutro-600">
-                  <span data-testid="notas-contagem"><Contador valor={data.total} formato={num} /> nota(s){data.total > todas.length ? ` · mostrando ${num(todas.length)}` : ""}</span>
+                  <span data-testid="notas-contagem" className="inline-flex items-center gap-2">
+                    <span><Contador valor={data.total} formato={num} /> nota(s)</span>
+                    {trocandoPagina && <Loader2 className="h-3.5 w-3.5 animate-spin text-neutro-400" aria-label="Carregando a página" data-testid="notas-carregando-pagina" />}
+                  </span>
                   <span>Total autorizado: <b className="tnum text-neutro-900"><Contador valor={data.valor} formato={brl} /></b></span>
                 </div>
                 <div data-testid="tabela-vendas">
@@ -301,13 +311,9 @@ export default function Notas() {
                     );
                   })}
                 </div>
-                {temMais && (
-                  <div ref={sentinela} className="flex justify-center border-t p-3">
-                    <Button variant="ghost" size="sm" onClick={carregarMais} disabled={carregando} data-testid="notas-carregar-mais">
-                      {carregando ? <><Loader2 className="h-4 w-4 animate-spin" />Carregando mais notas</> : `Carregar mais (${num(data.total - todas.length)} restantes)`}
-                    </Button>
-                  </div>
-                )}
+                <div className="px-3 pb-3">
+                  <Paginacao pag={pag} rotulo="notas" testid="notas-paginacao" />
+                </div>
               </>
             )}
           </CardContent>

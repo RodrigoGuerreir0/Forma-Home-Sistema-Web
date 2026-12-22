@@ -15,6 +15,8 @@ import { entrada } from "@/lib/movimento";
 import { IncluirDialog, ImportarDialog, LancarDialog, SEM, descricaoBoleto } from "@/telas/financeiro/boletos/DialogosBoleto";
 import { FichaBoleto } from "@/telas/financeiro/boletos/FichaBoleto";
 import { EntradaBoletos } from "@/telas/financeiro/boletos/EntradaBoletos";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { rolandoAoTopo } from "@/telas/financeiro/cartoes/util";
 
 const FILTROS = [["pendente", "A lançar"], ["lancado", "Lançados"], ["ignorado", "Ignorados"], ["todos", "Todos"]];
 const simples = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -63,14 +65,19 @@ export default function Boletos() {
     });
   }, [data, busca]);
   const visiveis = useMemo(() => itens.filter((b) => !saindo.has(b.id)), [itens, saindo]);
+  // paginação: as fichas da página; foco, J/K e "próxima a lançar" andam dentro dela
+  const listaRef = useRef(null);
+  const pagBase = usePaginacao(itens, { chave: "fin.boletos", padrao: 25 });
+  const pag = rolandoAoTopo(pagBase, listaRef);
+  const naPagina = useMemo(() => pagBase.visiveis.filter((b) => !saindo.has(b.id)), [pagBase.visiveis, saindo]);
 
   // dados novos: as fichas que saíram já não estão na lista
   useEffect(() => { setSaindo(new Set()); }, [data]);
-  // mantém o foco numa ficha que existe (a primeira a lançar, se nada estiver escolhido)
+  // mantém o foco numa ficha que existe na página (a primeira a lançar, se nada estiver escolhido)
   useEffect(() => {
-    if (!visiveis.length) { if (foco) setFoco(null); return; }
-    if (!visiveis.some((b) => b.id === foco)) setFoco((visiveis.find((b) => b.status === "pendente") || visiveis[0]).id);
-  }, [visiveis, foco]);
+    if (!naPagina.length) { if (foco) setFoco(null); return; }
+    if (!naPagina.some((b) => b.id === foco)) setFoco((naPagina.find((b) => b.status === "pendente") || naPagina[0]).id);
+  }, [naPagina, foco]);
   useEffect(() => {
     if (foco) fichas.current[foco]?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [foco]);
@@ -84,8 +91,8 @@ export default function Boletos() {
     try {
       await fn();
       if (filtro !== "todos") {
-        const i = visiveis.findIndex((x) => x.id === b.id);
-        const prox = visiveis.slice(i + 1).find((x) => x.status === "pendente") || visiveis.slice(0, Math.max(0, i)).reverse().find((x) => x.status === "pendente");
+        const i = naPagina.findIndex((x) => x.id === b.id);
+        const prox = naPagina.slice(i + 1).find((x) => x.status === "pendente") || naPagina.slice(0, Math.max(0, i)).reverse().find((x) => x.status === "pendente");
         setFoco(prox?.id || null);
         setSaindo((s) => new Set(s).add(b.id));
       }
@@ -95,7 +102,7 @@ export default function Boletos() {
       toast.error(errMsg(e));
     }
     setOcupado(null);
-  }, [filtro, visiveis, reload]);
+  }, [filtro, naPagina, reload]);
 
   const restaurarApi = (b) => api("post", `/boletos/${b.id}/restaurar`);
   const lancar = useCallback((b, cat) => {
@@ -122,14 +129,29 @@ export default function Boletos() {
       const antes = ultimaTecla.current;
       ultimaTecla.current = { k, t: Date.now() };
       if (antes.k === "g" && Date.now() - antes.t < 1200) return; // "g"+letra é navegação global
-      const i = visiveis.findIndex((b) => b.id === foco);
+      const i = naPagina.findIndex((b) => b.id === foco);
       if (k === "j" || k === "k") {
         e.preventDefault();
-        const n = visiveis[Math.max(0, Math.min(visiveis.length - 1, i + (k === "j" ? 1 : -1)))];
+        const passo = k === "j" ? 1 : -1;
+        const alvo = i + passo;
+        // na ponta da página, J/K viram a página (próxima: a primeira ficha; anterior: a última)
+        if (alvo >= naPagina.length && pagBase.pagina < pagBase.paginas) {
+          const n = itens.slice(pagBase.inicio + pagBase.tamanho).find((x) => !saindo.has(x.id));
+          pagBase.setPagina(pagBase.pagina + 1);
+          setFoco(n?.id || null);
+          return;
+        }
+        if (alvo < 0 && pagBase.pagina > 1) {
+          const n = itens.slice(0, pagBase.inicio).reverse().find((x) => !saindo.has(x.id));
+          pagBase.setPagina(pagBase.pagina - 1);
+          setFoco(n?.id || null);
+          return;
+        }
+        const n = naPagina[Math.max(0, Math.min(naPagina.length - 1, alvo))];
         if (n) setFoco(n.id);
         return;
       }
-      const b = visiveis[i];
+      const b = naPagina[i];
       if (!b || b.status !== "pendente" || !podeEditar || ocupado) return;
       if (k === "l") { e.preventDefault(); lancar(b, catDe(b)); }
       else if (k === "v") { e.preventDefault(); jaPago(b); }
@@ -182,18 +204,19 @@ export default function Boletos() {
         </p>
       )}
 
-      <div data-testid="tabela-boletos" key={filtro}>
+      <div data-testid="tabela-boletos" key={filtro} ref={listaRef} className="scroll-mt-20">
         {visiveis.length === 0 ? (
           filtro === "pendente" && !busca
             ? <EstadoVazio icone={PartyPopper} titulo="Caixa de entrada zerada" texto="Nenhum boleto esperando. Os novos aparecem aqui quando chegam pela NF-e ou pelo DDA." testid="boletos-vazio" />
             : <EstadoVazio icone={Inbox} titulo="Nenhum boleto aqui" texto={busca ? "Nada com essa busca." : undefined} testid="boletos-vazio" />
-        ) : itens.map((b, i) => (
+        ) : pagBase.visiveis.map((b, i) => (
           <FichaBoleto key={b.id} ref={(el) => { fichas.current[b.id] = el; }} b={b} foco={foco === b.id} saindo={saindo.has(b.id)} ocupado={ocupado === b.id}
             categoria={escolhas[b.id]} nomesCat={nomesCat} opcoesCat={opcoesCat} anim={entrada(i, { passo: 35, limite: 12 })}
             onFocar={() => setFoco(b.id)} onCategoria={(v) => setEscolhas((x) => ({ ...x, [b.id]: v }))}
             onLancar={(cat) => lancar(b, cat)} onJaPago={() => jaPago(b)} onIgnorar={() => ignorar(b)} onRestaurar={() => restaurar(b)}
             onEditar={() => setDialogo({ tipo: "lancar", boleto: b, categoria: catDe(b) === SEM ? null : catDe(b) })} />
         ))}
+        {visiveis.length > 0 && <Paginacao pag={pag} rotulo="boletos" testid="boletos-paginacao" className="mt-3" />}
       </div>
 
       {dialogo?.tipo === "lancar" && <LancarDialog boleto={dialogo.boleto} categorias={categorias} categoriaInicial={dialogo.categoria} onClose={fechar} onSaved={salvo} />}

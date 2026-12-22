@@ -1,13 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { brl } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
 import { fmtCnpj } from "@/telas/fiscal/Certificado";
 import { Trilha } from "@/telas/fiscal/Trilha";
 
-const POR_PAGINA = 150;
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -45,16 +44,38 @@ export const SeloTipo = ({ d }) => (
  * novas: Set de ids que acabaram de chegar da SEFAZ (entram em cascata com o selo "nova").
  */
 export function ListaNotas({ lista, novas, onAbrir, acoes }) {
-  const [limite, setLimite] = useState(POR_PAGINA);
+  // pagina a lista já filtrada; só as notas da página são agrupadas por dia
+  const pag = usePaginacao(lista, { chave: "fiscal.notas", padrao: 25 });
   const dias = useMemo(() => {
     const m = new Map();
-    for (const d of lista.slice(0, limite)) {
+    for (const d of pag.visiveis) {
       const k = d.data_emissao || "";
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(d);
     }
     return [...m.entries()];
-  }, [lista, limite]);
+  }, [pag.visiveis]);
+  // cabeçalho do dia: quantas e quanto no dia inteiro (não só na página)
+  const porDia = useMemo(() => {
+    const m = new Map();
+    for (const d of lista) {
+      const k = d.data_emissao || "";
+      const x = m.get(k) || { n: 0, soma: 0 };
+      x.n++;
+      if (d.situacao === "autorizada") x.soma += d.valor;
+      m.set(k, x);
+    }
+    return m;
+  }, [lista]);
+  // trocou de página: se o topo da lista saiu da tela, rola suavemente até ele
+  const topo = useRef(null);
+  const paginaAntes = useRef(pag.pagina);
+  useEffect(() => {
+    if (paginaAntes.current === pag.pagina) return;
+    paginaAntes.current = pag.pagina;
+    const el = topo.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [pag.pagina]);
   const ordemNova = useMemo(() => {
     const o = new Map();
     lista.forEach((d) => { if (novas.has(d.id)) o.set(d.id, o.size); });
@@ -62,15 +83,15 @@ export function ListaNotas({ lista, novas, onAbrir, acoes }) {
   }, [lista, novas]);
 
   return (
-    <div className="space-y-4" data-testid="fiscal-tabela">
+    <div ref={topo} className="space-y-4 scroll-mt-20" data-testid="fiscal-tabela">
       {dias.map(([dia, docs], gi) => {
-        const soma = docs.filter((d) => d.situacao === "autorizada").reduce((s, d) => s + d.valor, 0);
+        const { n, soma } = porDia.get(dia) || { n: docs.length, soma: 0 };
         const g = entrada(gi, { passo: 50, limite: 8, de: "bottom-2" });
         return (
           <section key={dia || "sem-data"} className={g.className} style={g.style} data-testid={`fiscal-dia-${dia || "sem-data"}`}>
             <div className="flex items-baseline justify-between px-1 mb-1.5">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-neutro-500">{nomeDia(dia)}</h3>
-              <span className="text-xs text-neutro-500 tnum">{docs.length} nota(s) · {brl(soma)}</span>
+              <span className="text-xs text-neutro-500 tnum">{n} nota(s) · {brl(soma)}</span>
             </div>
             <ul className="rounded-2xl border bg-card divide-y overflow-hidden">
               {docs.map((d) => {
@@ -108,13 +129,7 @@ export function ListaNotas({ lista, novas, onAbrir, acoes }) {
           </section>
         );
       })}
-      {lista.length > limite && (
-        <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => setLimite((l) => l + POR_PAGINA)} data-testid="fiscal-mostrar-mais">
-            Mostrar mais {Math.min(POR_PAGINA, lista.length - limite)} de {lista.length - limite}
-          </Button>
-        </div>
-      )}
+      <Paginacao pag={pag} rotulo="notas" testid="fiscal-paginacao" />
     </div>
   );
 }

@@ -23,7 +23,8 @@ import { COR, brlC, brlCurto, Legenda } from "@/components/graficos";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
-import { nomeMes } from "@/telas/contabilidade/comum";
+import { nomeMes, useTopoAoPaginar } from "@/telas/contabilidade/comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 
 const ORIGEM = {
   banco: ["Extrato bancário", Landmark, "bg-brand-50 text-brand-800 border-brand-200"],
@@ -359,6 +360,8 @@ export default function Imobilizado() {
       (situacao === TODOS || (situacao === "revisar" ? !i.editado && i.situacao === "ativo" : i.situacao === situacao)) &&
       (!t || [i.descricao, i.fornecedor, i.numero_patrimonio, i.localizacao, i.origem_descricao, i.nota_fiscal].some((x) => (x || "").toLowerCase().includes(t))));
   }, [itens, busca, tipo, situacao]);
+  const pag = usePaginacao(lista, { chave: "contab.imobilizado", padrao: 25 });
+  const topo = useTopoAoPaginar(pag.pagina);
 
   const desfazerBaixa = async (b) => {
     try { await api("delete", `/contabil/imobilizado/${b.id}/baixa`); toast.success("Baixa desfeita"); reload(); } catch (e) { toast.error(errMsg(e)); }
@@ -474,7 +477,7 @@ export default function Imobilizado() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div ref={topo} className="flex flex-wrap items-end gap-3 scroll-mt-20">
         <div className="relative w-full sm:w-72"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutro-400" /><Input className="pl-9 bg-card" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar bem, fornecedor, patrimônio..." /></div>
         <Select value={tipo} onValueChange={setTipo}>
           <SelectTrigger className="w-full sm:w-60 bg-card"><SelectValue /></SelectTrigger>
@@ -493,7 +496,7 @@ export default function Imobilizado() {
       )}
       {/* celular: um cartão por bem */}
       <ul className="sm:hidden space-y-2" data-testid="imob-cartoes">
-        {lista.map((b, i) => {
+        {pag.visiveis.map((b, i) => {
           const e = entrada(i, { passo: 40, limite: 12 });
           return (
             <li key={b.id} className={`rounded-2xl border bg-card p-3 ${b.situacao === "baixado" ? "opacity-60" : ""} ${e.className}`} style={e.style} data-testid={`imob-cartao-${b.id}`}>
@@ -531,7 +534,7 @@ export default function Imobilizado() {
                   texto={itens.length ? "Troque a situação ou o tipo." : <>Classifique um pagamento numa categoria de imobilizado (ex.: "Imobilizado - Impressora 3D"){podeEditar && <> ou clique em <b>Novo bem</b></>}.</>} />
               </TableCell></TableRow>
             )}
-            {lista.map((b) => {
+            {pag.visiveis.map((b) => {
               const baixado = b.situacao === "baixado";
               const pct = b.dep.percentual;
               return (
@@ -558,6 +561,7 @@ export default function Imobilizado() {
           </TableBody>
         </Table>
       </Card>
+      <Paginacao pag={pag} rotulo="bens" testid="imob-paginacao" />
 
       {podeEditar && fila && <RevisarFila bens={fila} contas={data.contas} origens={ORIGEM} onClose={(feitos) => { setFila(null); if (feitos) { toast.success(`${feitos} bem(ns) revisado(s)`); reload(); } }} />}
       {editar && <BemDialog bem={editar} contas={data.contas} onClose={() => setEditar(null)} onSaved={() => { setEditar(null); reload(); }} />}

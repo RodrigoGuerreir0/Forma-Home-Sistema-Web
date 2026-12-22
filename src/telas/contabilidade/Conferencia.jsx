@@ -10,7 +10,8 @@ import { COR } from "@/components/graficos";
 import { useResource } from "@/lib/api";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
-import { PeriodoContabil, usePeriodoContabil, nomeMes, somaMeses } from "./comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { PeriodoContabil, usePeriodoContabil, nomeMes, somaMeses, useTopoAoPaginar } from "./comum";
 import { MapaTarifas, alertaTarifa } from "./MapaTarifas";
 
 /** Barras lado a lado para comparar valores (crescem ao aparecer). */
@@ -29,6 +30,19 @@ function Comparadas({ itens, testid }) {
           <b className={`tnum text-right ${i.valor < 0 ? "text-red-600" : "text-neutro-900"}`}>{brl(i.valor)}</b>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Clientes com saldo a receber: cresce com as vendas diretas, então é paginado. */
+function ClientesSaldo({ clientes }) {
+  const pag = usePaginacao(clientes, { chave: "contab.conferencia.clientes", padrao: 10 });
+  const topo = useTopoAoPaginar(pag.pagina);
+  return (
+    <div ref={topo} className="space-y-2 scroll-mt-20" data-testid="conf-clientes">
+      {pag.visiveis.map((c) => <div key={c.conta} className="flex justify-between text-sm"><span>{c.nome}</span><span className="tnum font-medium">{brl(c.saldo)}</span></div>)}
+      {/* poucos clientes: sem rodapé (só aparece se houver mais de uma página ou mais que o menor tamanho) */}
+      {(pag.paginas > 1 || clientes.length > 10) && <Paginacao pag={pag} rotulo="clientes" testid="conf-clientes-paginacao" />}
     </div>
   );
 }
@@ -158,7 +172,7 @@ export default function Conferencia() {
       id: "clientes", titulo: "Clientes a receber (saldo)", ok: true, status: `${clientes.length} com saldo em aberto`,
       corpo: (
         <>
-          {clientes.map((c) => <div key={c.conta} className="flex justify-between text-sm"><span>{c.nome}</span><span className="tnum font-medium">{brl(c.saldo)}</span></div>)}
+          <ClientesSaldo clientes={clientes} />
           <p className="text-xs text-neutro-500">Vendas diretas (sem marketplace) ficam a receber até a entrada correspondente no banco ser classificada.</p>
         </>
       ),

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Trash2, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Paginacao } from "@/components/Paginacao";
 import { brl, brl4 } from "@/lib/format";
 import { SoEdicao } from "@/lib/edicao";
 import { entrada } from "@/lib/movimento";
@@ -91,26 +92,20 @@ function Operacao({ g, aberta, onToggle, onExcluir, i }) {
   );
 }
 
-/** Extrato por dia: cabeçalho fixo com entradas e saídas do dia; carrega mais sozinho ao chegar no fim. */
-export function Extrato({ ops, total, aberta, onAbrir, onExcluir, onMais, carregandoMais }) {
-  const fim = useRef(null);
-  const mais = useRef(onMais);
-  mais.current = onMais;
-  const falta = total > ops.length;
-  useEffect(() => {
-    if (!falta || !fim.current || typeof IntersectionObserver === "undefined") return;
-    const ob = new IntersectionObserver(([e]) => { if (e.isIntersecting) mais.current(); }, { rootMargin: "400px 0px" });
-    ob.observe(fim.current);
-    return () => ob.disconnect();
-  }, [falta, ops.length]);
+/**
+ * Extrato por dia (uma página de operações vinda do servidor): cabeçalho fixo com entradas e saídas do dia.
+ * Os totais do dia somam as operações desta página (um dia pode continuar na página seguinte).
+ */
+export function Extrato({ ops, pag, carregando, aberta, onAbrir, onExcluir }) {
   const dias = porDia(ops);
   let n = 0;
   return (
-    <div data-testid="tabela-operacoes">
+    <div data-testid="tabela-operacoes" aria-busy={carregando || undefined}
+      className={`transition-opacity duration-200 ${carregando ? "opacity-60" : ""}`}>
       {dias.map((d) => {
         const { semana, dia } = nomeDia(d.data);
         return (
-          <section key={d.data} className="rounded-2xl border bg-card mb-3" data-testid={`mov-dia-${d.data}`}>
+          <section key={`${pag.pagina}-${d.data}`} className="rounded-2xl border bg-card mb-3" data-testid={`mov-dia-${d.data}`}>
             <header className="sticky top-14 md:top-0 z-10 flex items-center justify-between gap-3 rounded-t-2xl border-b bg-neutro-50/95 px-3 sm:px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-neutro-50/80">
               <div className="min-w-0">
                 <span className="text-sm font-semibold text-neutro-900 capitalize">{semana}</span>
@@ -128,13 +123,8 @@ export function Extrato({ ops, total, aberta, onAbrir, onExcluir, onMais, carreg
           </section>
         );
       })}
-      <div ref={fim} className="flex items-center justify-between gap-3 px-1 py-2 text-sm text-neutro-500" data-testid="mov-rodape">
-        <span>Mostrando {num(ops.length, 0)} de {num(total, 0)} operações</span>
-        {falta && (
-          <Button variant="outline" size="sm" onClick={() => onMais()} disabled={carregandoMais} data-testid="mov-mostrar-mais">
-            {carregandoMais ? <><Loader2 className="h-4 w-4 animate-spin" />Carregando...</> : "Mostrar mais"}
-          </Button>
-        )}
+      <div data-testid="mov-rodape">
+        <Paginacao pag={pag} rotulo="operações" testid="mov-paginacao" />
       </div>
     </div>
   );

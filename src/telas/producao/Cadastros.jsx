@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Check, X, Shapes, Palette, Printer, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +10,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { SkeletonCartoes } from "@/components/ui/skeleton";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { entrada } from "@/lib/movimento";
-import { Bolinha } from "./comum";
+import { Bolinha, useTopoAoPaginar } from "./comum";
 import { situacaoDe } from "./impressoras-util";
 import { PONTO } from "./CardImpressora";
 
@@ -76,6 +77,13 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda, icone
   };
   const alternar = (i, v) => run(() => api("put", `/producao/cadastros/${tabela}/${i.id}`, { nome: i.nome, hex: i.hex || "", ativo: v }));
   const ordenados = [...itens].sort((a, b) => Number(b[campoAtivo]) - Number(a[campoAtivo]) || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+  // modelos e cores crescem com o uso: paginados. As impressoras são as 18 fixas da fábrica: lista inteira.
+  const paginar = variante !== "impressoras";
+  const pag = usePaginacao(ordenados, { chave: `prod.cad.${tabela}`, padrao: 25 });
+  const exibidos = paginar ? pag.visiveis : ordenados;
+  const topo = useTopoAoPaginar(pag.pagina);
+  const rolagem = useRef(null);
+  useEffect(() => { rolagem.current?.scrollTo?.({ top: 0 }); }, [pag.pagina, pag.tamanho]);
 
   const acoes = (i) => (
     <>
@@ -101,7 +109,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda, icone
   );
 
   return (
-    <Card className="shadow-none min-w-0" data-testid={`cadastro-${tabela}`}>
+    <Card ref={topo} className="shadow-none min-w-0 scroll-mt-24" data-testid={`cadastro-${tabela}`}>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">{Icone && <Icone className="h-4 w-4 text-neutro-400" />}{titulo}<span className="text-sm font-normal text-neutro-400 tnum">{itens.length}</span></CardTitle>
         {ajuda && <p className="text-xs text-neutro-500">{ajuda}</p>}
@@ -117,8 +125,8 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda, icone
         </div>}
 
         {!itens.length ? <EstadoVazio compacto icone={Icone} titulo="Nada cadastrado ainda" /> : variante === "cores" ? (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[460px] overflow-y-auto p-0.5">
-            {ordenados.map((i, n) => {
+          <ul ref={rolagem} className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[460px] overflow-y-auto p-0.5">
+            {exibidos.map((i, n) => {
               const e = entrada(n, { passo: 25, limite: 18 });
               return (
                 <li key={i.id} className={`rounded-xl border p-2 ${editando?.id === i.id ? "col-span-2 sm:col-span-3" : ""} ${i[campoAtivo] ? "" : "opacity-50"} ${e.className}`} style={e.style} data-testid="cor-amostra">
@@ -135,8 +143,8 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda, icone
             })}
           </ul>
         ) : (
-          <ul className="divide-y max-h-[460px] overflow-y-auto">
-            {ordenados.map((i) => {
+          <ul ref={rolagem} className="divide-y max-h-[460px] overflow-y-auto">
+            {exibidos.map((i) => {
               const s = variante === "impressoras" && estados?.get(i.id);
               return (
                 <li key={i.id} className={`py-2 ${i[campoAtivo] ? "" : "opacity-50"}`}>
@@ -156,6 +164,7 @@ function Lista({ titulo, tabela, itens, campoAtivo, comCor, reload, ajuda, icone
             })}
           </ul>
         )}
+        {paginar && <Paginacao pag={pag} rotulo={tabela === "cores" ? "cores" : "modelos"} testid={`cadastro-${tabela}-paginacao`} className="sm:!flex-col sm:!items-start" />}
       </CardContent>
 
       <ConfirmarExclusao alvo={excluir} onFechar={() => setExcluir(null)} onConfirmar={confirmarExclusao}
@@ -171,6 +180,8 @@ function RegrasImpressao() {
   const podeEditar = useEdicao();
   const { data: regras, error, reload } = useResource("/producao/regras-impressao");
   const [excluir, setExcluir] = useState(null);
+  const pag = usePaginacao(regras, { chave: "prod.cad.regras", padrao: 25 });
+  const topo = useTopoAoPaginar(pag.pagina);
   if (error && !regras) return <EstadoErro compacto erro={error} onTentar={reload} />;
   if (!regras) return null;
   const apagar = async () => {
@@ -180,7 +191,7 @@ function RegrasImpressao() {
     catch (e) { toast.error(errMsg(e)); }
   };
   return (
-    <Card className="shadow-none min-w-0" data-testid="regras-impressao">
+    <Card ref={topo} className="shadow-none min-w-0 scroll-mt-24" data-testid="regras-impressao">
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2"><FileText className="h-4 w-4 text-neutro-400" />Arquivos de impressão lembrados</CardTitle>
         <p className="text-xs text-neutro-500">Impressões destes arquivos entram na produção sozinhas. Para criar, marque “Lembrar” ao confirmar uma impressão na aba Impressoras.</p>
@@ -188,7 +199,7 @@ function RegrasImpressao() {
       <CardContent>
         {!regras.length ? <EstadoVazio compacto icone={FileText} titulo="Nenhum arquivo lembrado ainda" /> : (
           <ul className="divide-y">
-            {regras.map((r) => (
+            {pag.visiveis.map((r) => (
               <li key={r.id} className="py-2 flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-0.5 text-sm">
                 <span className="flex-1 min-w-0 truncate" title={r.titulo}>{r.titulo}</span>
                 <span className="text-neutro-500 truncate sm:max-w-[45%] order-3 sm:order-none w-full sm:w-auto text-xs sm:text-sm">{r.quantidade}× {r.modelo} · {r.cor || "cor do filamento"}</span>
@@ -201,6 +212,7 @@ function RegrasImpressao() {
             ))}
           </ul>
         )}
+        <Paginacao pag={pag} rotulo="arquivos lembrados" testid="regras-paginacao" className="mt-1" />
       </CardContent>
       <ConfirmarExclusao alvo={excluir} onFechar={() => setExcluir(null)} onConfirmar={apagar}
         titulo="Esquecer este arquivo?" texto={`As próximas impressões de "${excluir?.titulo || ""}" vão voltar a pedir confirmação. O que já foi lançado não muda.`} />

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, errMsg } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { casaBusca, diffFicha } from "@/telas/produtos/calculo";
@@ -22,7 +23,9 @@ export function ReplicarDialog({ origem, produtos, onClose, onSaved }) {
   const [comMao, setComMao] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const outros = produtos.filter((p) => p.id !== origem.id);
-  const visiveis = outros.filter((p) => casaBusca(busca, `${p.nome} ${p.sku}`));
+  const encontrados = outros.filter((p) => casaBusca(busca, `${p.nome} ${p.sku}`));
+  const pag = usePaginacao(encontrados, { chave: "produtos.replicar", padrao: 25 });
+  const visiveis = pag.visiveis;
   const marcados = sel.map((id) => outros.find((p) => p.id === id)).filter(Boolean);
   const comFicha = marcados.filter((p) => p.ficha.length).length;
   const alterna = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -48,7 +51,7 @@ export function ReplicarDialog({ origem, produtos, onClose, onSaved }) {
               <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto ou SKU" className="pl-8" data-testid="replicar-busca" />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setSel([...new Set([...sel, ...visiveis.map((p) => p.id)])])}>Marcar os da lista</Button>
+              <Button variant="outline" size="sm" onClick={() => setSel([...new Set([...sel, ...visiveis.map((p) => p.id)])])}>Marcar os {visiveis.length} da tela</Button>
               <Button variant="outline" size="sm" onClick={() => setSel([...new Set([...sel, ...outros.filter((p) => !p.ficha.length).map((p) => p.id)])])}>Marcar os sem ficha</Button>
               {sel.length > 0 && <Button variant="ghost" size="sm" onClick={() => setSel([])}>Limpar</Button>}
             </div>
@@ -65,6 +68,7 @@ export function ReplicarDialog({ origem, produtos, onClose, onSaved }) {
               ))}
               {!visiveis.length && <p className="px-3 py-4 text-sm text-neutro-500">Nenhum produto encontrado.</p>}
             </div>
+            <Paginacao pag={pag} rotulo="produtos" testid="replicar-paginacao" className="md:!flex-col md:!items-start" />
           </div>
 
           {/* prévia por destino */}

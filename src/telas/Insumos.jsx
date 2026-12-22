@@ -10,6 +10,7 @@ import { PillSelect } from "@/components/PillSelect";
 import { Contador } from "@/components/Contador";
 import { BarraAlteracoes } from "@/components/BarraAlteracoes";
 import { EstadoErro, EstadoVazio } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { useEdicao, SoEdicao } from "@/lib/edicao";
@@ -142,6 +143,16 @@ export default function Insumos() {
     .filter((i) => !termo || i.nome.toLowerCase().includes(termo))
     .filter((i) => filtro === "todos" || nivel(i) === NIVEL_DO_FILTRO[filtro])
     .sort(ORDENS[ordem]);
+  const pag = usePaginacao(lista, { chave: "insumos.lista", padrao: 25 });
+  const { setPagina } = pag;
+  // trocou de grupo, filtro, busca ou ordem: volta para a 1ª página
+  useEffect(() => { setPagina(1); }, [grupo, filtro, termo, ordem, setPagina]);
+  const topoLista = useRef(null);
+  const irParaPagina = (p) => {
+    setPagina(p);
+    const el = topoLista.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const atencaoTotal = todos.filter((i) => nivel(i) === "atencao").length;
   const alternarFiltro = (f) => setFiltro((x) => (x === f ? "todos" : f));
 
@@ -228,8 +239,11 @@ export default function Insumos() {
               texto={filtro === "baixo" && !termo ? "Nenhum insumo abaixo do mínimo neste grupo." : "Mude a busca ou o filtro."}
               acao={<Button size="sm" variant="outline" onClick={() => { setBusca(""); setFiltro("todos"); }} data-testid="insumos-limpar-filtros">Limpar filtros</Button>} />
           ) : (
-            <ListaInsumos itens={lista} modo={modo} cascata={`${grupo}-${filtro}-${ordem}-${modo}`}
-              minimoDe={minimoDe} valorMin={valorMin} mudou={mudou} onMudarMin={mudarMin} onAbrir={abrir} onExcluir={setExcluindo} />
+            <div ref={topoLista} className="scroll-mt-4">
+              <ListaInsumos itens={pag.visiveis} modo={modo} cascata={`${grupo}-${filtro}-${ordem}-${modo}-${pag.pagina}`}
+                minimoDe={minimoDe} valorMin={valorMin} mudou={mudou} onMudarMin={mudarMin} onAbrir={abrir} onExcluir={setExcluindo} />
+              <Paginacao pag={{ ...pag, setPagina: irParaPagina }} rotulo="insumos" testid="insumos-paginacao" className="mt-3" />
+            </div>
           )}
         </>
       )}

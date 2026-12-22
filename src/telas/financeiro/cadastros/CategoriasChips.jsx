@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { PillSelect } from "@/components/PillSelect";
 import { Estado } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, errMsg } from "@/lib/api";
 import { useCategorias } from "@/lib/categorias";
 import { useEdicao } from "@/lib/edicao";
@@ -91,6 +92,9 @@ export function CategoriasChips() {
     const xs = (data || []).filter((c) => ps.every((p) => simples(c.nome).includes(p)));
     return [...xs].sort((a, b) => (ordem === "uso" ? (b.usos || 0) - (a.usos || 0) : 0) || a.nome.localeCompare(b.nome, "pt-BR"));
   }, [data, busca, ordem]);
+  // chips só paginam quando a lista fica longa (mais de 50 ou mais que a quantidade escolhida)
+  const pag = usePaginacao(lista, { chave: "fin.categorias", padrao: 50 });
+  const longa = lista.length > Math.min(50, pag.tamanho);
   const max = Math.max(1, ...(data || []).map((c) => c.usos || 0));
   const semUso = (data || []).filter((c) => !c.usos).length;
 
@@ -117,12 +121,15 @@ export function CategoriasChips() {
         <Estado data={data} error={error} reload={reload}
           vazio={data?.length === 0 && { icone: Tags, titulo: "Nenhuma categoria criada", texto: podeEditar ? "Crie a primeira acima (ex.: Aluguel)." : undefined, compacto: true }}>
           {() => (
-            <div className="flex flex-wrap items-center gap-2" data-testid="categorias-chips">
-              {lista.map((c, i) => (
-                <Chip key={c.id} c={c} nivel={tamanhoDe(c.usos || 0, max)} editando={editando === c.id} anim={entrada(i, { passo: 15, limite: 40, de: "nada" })}
-                  onEditar={() => setEditando(c.id)} onCancelar={() => setEditando(null)} onSalvar={(novo) => renomear(c, novo)} onExcluir={() => setApagar(c)} />
-              ))}
-              {!lista.length && <span className="text-sm text-neutro-500">Nada com essa busca.</span>}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2" data-testid="categorias-chips">
+                {(longa ? pag.visiveis : lista).map((c, i) => (
+                  <Chip key={c.id} c={c} nivel={tamanhoDe(c.usos || 0, max)} editando={editando === c.id} anim={entrada(i, { passo: 15, limite: 40, de: "nada" })}
+                    onEditar={() => setEditando(c.id)} onCancelar={() => setEditando(null)} onSalvar={(novo) => renomear(c, novo)} onExcluir={() => setApagar(c)} />
+                ))}
+                {!lista.length && <span className="text-sm text-neutro-500">Nada com essa busca.</span>}
+              </div>
+              {longa && <Paginacao pag={pag} rotulo="categorias" testid="categorias-paginacao" />}
             </div>
           )}
         </Estado>

@@ -197,14 +197,17 @@ export function Comandos({ onAlternarMenu }) {
 }
 
 /** Botão "Buscar... Ctrl K" para o menu lateral. */
-export function BotaoComandos({ compacto = false }) {
+export function BotaoComandos({ compacto = false, fino = false }) {
   const abrir = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+  // compacto: em tela média só o ícone; em tela grande também só o ícone quando o menu está recolhido (fino)
+  const esconde = compacto ? (fino ? "hidden" : "hidden xl:inline") : "";
+  const alinha = compacto ? (fino ? "justify-center px-0" : "justify-center px-0 xl:justify-start xl:px-3") : "px-3";
   return (
-    <button type="button" onClick={abrir} data-testid="abrir-comandos" title="Buscar (Ctrl K)"
-      className={`mb-4 flex w-full items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-lateral-texto transition-colors hover:bg-white/10 hover:text-white ${compacto ? "justify-center xl:justify-start" : ""}`}>
+    <button type="button" onClick={abrir} data-testid="abrir-comandos" title="Buscar (Ctrl K)" aria-label="Buscar (Ctrl K)"
+      className={`mb-4 flex h-10 w-full items-center gap-2 rounded-lg border border-white/10 bg-white/5 text-sm text-lateral-texto transition-colors hover:bg-white/10 hover:text-white ${alinha}`}>
       <Search className="h-4 w-4 shrink-0" />
-      <span className={`flex-1 text-left ${compacto ? "hidden xl:inline" : ""}`}>Buscar...</span>
-      <kbd className={`rounded border border-white/15 px-1 text-[10px] font-semibold ${compacto ? "hidden xl:inline" : ""}`}>Ctrl K</kbd>
+      <span className={`flex-1 text-left ${esconde}`}>Buscar...</span>
+      <kbd className={`rounded border border-white/15 px-1 text-[10px] font-semibold ${esconde}`}>Ctrl K</kbd>
     </button>
   );
 }

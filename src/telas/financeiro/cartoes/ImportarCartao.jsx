@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useApi, errMsg } from "@/lib/api";
 import { brl, dataBR } from "@/lib/format";
 import { lerArquivo, analisarCSV, analisarOFX, ehOFX, montarLancamentos } from "@/lib/extrato";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { mesBR } from "@/telas/financeiro/cartoes/util";
 
 const RE_PAG = /pagamento|pagto|pgto/i;
@@ -70,6 +71,9 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
     if (!arquivo) return [];
     return montarLancamentos(arquivo.linhas, mapa).map((l) => ({ ...l, valor: inverter ? -l.valor : l.valor }));
   }, [arquivo, mapa, inverter]);
+  // prévia paginada; guarda o índice original (as marcações de duplicada/junta vêm por índice)
+  const linhasIdx = useMemo(() => linhas.map((l, i) => ({ l, i })), [linhas]);
+  const pag = usePaginacao(linhasIdx, { chave: "fin.cartao.importar-previa", padrao: 25 });
 
   useEffect(() => {
     if (!linhas.length) { setDups(new Set()); setJuntar({}); return; }
@@ -178,11 +182,12 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
             {linhas.length === 0 ? (
               <p className="text-sm text-amber-700 flex items-center gap-2"><AlertTriangle className="h-4 w-4" />Nenhuma linha válida. Confira as colunas de data, descrição e valor.</p>
             ) : (
-              <div className="rounded-md border max-h-72 overflow-y-auto">
+              <div className="space-y-2">
+              <div className="rounded-md border max-h-96 overflow-y-auto">
                 <Table className="text-[12.5px]">
                   <TableHeader><TableRow className="bg-neutro-50"><TableHead className="w-24">Data</TableHead><TableHead>Descrição</TableHead><TableHead className="w-28">Fatura</TableHead><TableHead className="w-28 text-right">Valor</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {linhas.slice(0, 300).map((l, i) => (
+                    {pag.visiveis.map(({ l, i }) => (
                       <TableRow key={i} className={dups.has(i) ? "opacity-45" : ""}>
                         <TableCell className="tnum">{dataBR(l.data)}</TableCell>
                         <TableCell>{l.descricao}{dups.has(i) && <Badge variant="outline" className="ml-2 text-[10px] py-0">já importada</Badge>}{juntar[i] && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-violet-50 text-violet-800 border-violet-200" title={`Lançamento manual: ${juntar[i]}`}>junta com lançamento manual</Badge>}{l.valor > 0 && RE_PAG.test(l.descricao) && <Badge variant="outline" className="ml-2 text-[10px] py-0 bg-neutro-100">pagamento da fatura</Badge>}</TableCell>
@@ -192,7 +197,8 @@ export function ImportarCartaoDialog({ cartao, onClose, onDone }) {
                     ))}
                   </TableBody>
                 </Table>
-                {linhas.length > 300 && <p className="text-xs text-neutro-500 p-2">Mostrando as primeiras 300 linhas de {linhas.length}.</p>}
+              </div>
+              <Paginacao pag={pag} rotulo="linhas" testid="importar-cartao-paginacao" />
               </div>
             )}
           </div>

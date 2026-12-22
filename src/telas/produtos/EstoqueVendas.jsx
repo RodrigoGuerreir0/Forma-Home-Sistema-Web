@@ -7,6 +7,7 @@ import { SelectBusca } from "@/components/ui/select-busca";
 import { DateField } from "@/components/DateField";
 import { Contador } from "@/components/Contador";
 import { EstadoErro } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { dataBR } from "@/lib/format";
@@ -83,6 +84,7 @@ function TodosSkus({ skus, produtos, podeEditar, onMudou }) {
   const api = useApi();
   const [salvando, setSalvando] = useState(null);
   const opcoes = [["", "Sem produto"], ...produtos.map((p) => [p.id, p.nome])];
+  const pag = usePaginacao(skus, { chave: "produtos.todos-skus", padrao: 25 });
   const ligar = async (codigo, produto_id) => {
     setSalvando(codigo);
     try {
@@ -93,19 +95,35 @@ function TodosSkus({ skus, produtos, podeEditar, onMudou }) {
     setSalvando(null);
   };
   return (
-    <div className="rounded-xl border divide-y max-h-[420px] overflow-y-auto">
-      {skus.map((s) => (
-        <div key={s.codigo} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_24px] items-center px-3 py-2">
-          <div className="min-w-0">
-            <div className="font-mono text-xs text-neutro-800">{s.codigo}</div>
-            <div className="text-xs text-neutro-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
+    <div className="space-y-2">
+      <div className="rounded-xl border divide-y" data-testid="todos-skus">
+        {pag.visiveis.map((s) => (
+          <div key={s.codigo} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_260px_24px] items-center px-3 py-2">
+            <div className="min-w-0">
+              <div className="font-mono text-xs text-neutro-800">{s.codigo}</div>
+              <div className="text-xs text-neutro-500 truncate" title={s.descricao}>{s.descricao || "—"} · {num(s.quantidade)} un. em {num(s.notas)} nota(s)</div>
+            </div>
+            {podeEditar
+              ? <SelectBusca value={s.produto_id || ""} onChange={(v) => ligar(s.codigo, v)} opcoes={opcoes} placeholder="Ligar a um produto" testid={`sku-todos-${s.codigo}`} />
+              : <span className={`text-sm truncate ${s.produto_id ? "text-neutro-800" : "text-amber-700"}`}>{produtos.find((p) => p.id === s.produto_id)?.nome || "Sem produto"}</span>}
+            <span>{salvando === s.codigo && <Loader2 className="h-4 w-4 animate-spin text-neutro-400" />}</span>
           </div>
-          {podeEditar
-            ? <SelectBusca value={s.produto_id || ""} onChange={(v) => ligar(s.codigo, v)} opcoes={opcoes} placeholder="Ligar a um produto" testid={`sku-todos-${s.codigo}`} />
-            : <span className={`text-sm truncate ${s.produto_id ? "text-neutro-800" : "text-amber-700"}`}>{produtos.find((p) => p.id === s.produto_id)?.nome || "Sem produto"}</span>}
-          <span>{salvando === s.codigo && <Loader2 className="h-4 w-4 animate-spin text-neutro-400" />}</span>
-        </div>
-      ))}
+        ))}
+      </div>
+      <Paginacao pag={pag} rotulo="SKUs" testid="todos-skus-paginacao" />
+    </div>
+  );
+}
+
+/** Devoluções já analisadas, paginadas. */
+function Analisadas({ lista, podeEditar, insumos, onMudou }) {
+  const pag = usePaginacao(lista, { chave: "produtos.devolucoes-analisadas", padrao: 10 });
+  return (
+    <div className="space-y-2">
+      <div className="rounded-xl border divide-y" data-testid="devolucoes-analisadas">
+        {pag.visiveis.map((d) => <DevolucaoLinha key={d.id} d={d} aberta={false} onAbrir={() => {}} podeEditar={podeEditar} insumos={insumos} onMudou={onMudou} />)}
+      </div>
+      <Paginacao pag={pag} rotulo="devoluções" testid="devolucoes-analisadas-paginacao" />
     </div>
   );
 }
@@ -178,9 +196,7 @@ export default function EstoqueVendas({ produtos, insumos, onCriarProduto, versa
                 </Dobra>
                 {analisadas.length > 0 && (
                   <Dobra titulo={`Devoluções já analisadas (${analisadas.length})`} testid="ver-devolucoes-analisadas">
-                    <div className="rounded-xl border divide-y max-h-80 overflow-y-auto">
-                      {analisadas.map((d) => <DevolucaoLinha key={d.id} d={d} aberta={false} onAbrir={() => {}} podeEditar={podeEditar} insumos={insumos} onMudou={recarregar} />)}
-                    </div>
+                    <Analisadas lista={analisadas} podeEditar={podeEditar} insumos={insumos} onMudou={recarregar} />
                   </Dobra>
                 )}
               </div>

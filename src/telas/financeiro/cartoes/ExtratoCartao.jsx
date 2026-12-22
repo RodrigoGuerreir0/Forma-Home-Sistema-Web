@@ -17,7 +17,8 @@ import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { entrada } from "@/lib/movimento";
-import { mesBR } from "@/telas/financeiro/cartoes/util";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { mesBR, rolandoAoTopo } from "@/telas/financeiro/cartoes/util";
 import { faturaDaData, ImportarCartaoDialog } from "@/telas/financeiro/cartoes/ImportarCartao";
 import { AnexosDialog, ImportacoesDialog, ManualDialog, NotasDialog } from "@/telas/financeiro/cartoes/DialogosCartao";
 import { CabecalhoLista, LinhaCompra, catSalva } from "@/telas/financeiro/cartoes/LinhaCompra";
@@ -102,11 +103,20 @@ export function ExtratoCartao({ cartao }) {
 
   const itens = useMemo(() => todos.filter((i) => (faturaSel === TODAS || i.fatura === faturaSel) && (!f.inicio || i.data >= f.inicio) && (!f.fim || i.data <= f.fim)), [todos, faturaSel, f.inicio, f.fim]);
   const params = useMemo(() => ({ ...(faturaSel !== TODAS ? { fatura: faturaSel } : {}), ...(f.inicio ? { inicio: f.inicio } : {}), ...(f.fim ? { fim: f.fim } : {}) }), [faturaSel, f.inicio, f.fim]);
-  const grupos = useMemo(() => {
+  // grupos por fatura: totais com o mês inteiro; linhas só as da página visível
+  const gruposTodos = useMemo(() => {
     const g = {};
     for (const i of itens) (g[i.fatura || "sem"] ||= []).push(i);
     return Object.keys(g).sort().map((mes) => ({ mes, linhas: g[mes], r: resumir(g[mes]), status: mes === atual ? "aberta" : mes < atual ? "fechada" : "futura" }));
   }, [itens, atual]);
+  const ordenados = useMemo(() => gruposTodos.flatMap((g) => g.linhas), [gruposTodos]);
+  const listaRef = useRef(null);
+  const pagBase = usePaginacao(ordenados, { chave: "fin.cartao.compras", padrao: 50 });
+  const pag = rolandoAoTopo(pagBase, listaRef);
+  const grupos = useMemo(() => {
+    const vis = new Set(pagBase.visiveis.map((l) => l.id));
+    return gruposTodos.map((g) => ({ ...g, visiveis: g.linhas.filter((l) => vis.has(l.id)) })).filter((g) => g.visiveis.length);
+  }, [gruposTodos, pagBase.visiveis]);
 
   const resumoFiltro = resumir(itens);
   const mesAtual = meses.find((x) => x.mes === atual);
@@ -329,26 +339,28 @@ export function ExtratoCartao({ cartao }) {
             acao={filtrando && todos.length ? <Button variant="outline" size="sm" onClick={() => setF({ fatura: TODAS, inicio: "", fim: "" })}>Ver todas as faturas</Button> : undefined} />
         </Card>
       )}
-      <div className="space-y-4" key={`${faturaSel}|${f.inicio}|${f.fim}`}>
+      <div className="space-y-4 scroll-mt-20" key={`${faturaSel}|${f.inicio}|${f.fim}`} ref={listaRef}>
         {grupos.map((g) => {
           const [rotSt, corSt] = STATUS[g.status];
-          const todasG = g.linhas.every((l) => marcadas.has(l.id));
+          const todasG = g.visiveis.every((l) => marcadas.has(l.id));
+          const parcial = g.visiveis.length < g.linhas.length;
+          const rotMarcar = parcial ? `Marcar as ${g.visiveis.length} deste mês que estão na tela` : "Selecionar todas deste mês";
           return (
             <Card key={g.mes} className="shadow-none overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid={`cartao-mes-${g.mes}`}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 border-b bg-neutro-50/70">
-                {podeEditar && <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={todasG} onChange={() => marcarGrupo(g.linhas)} title="Selecionar todas deste mês" aria-label="Selecionar todas deste mês" />}
+                {podeEditar && <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={todasG} onChange={() => marcarGrupo(g.visiveis)} title={rotMarcar} aria-label={rotMarcar} />}
                 <span className="text-[15px] font-semibold text-neutro-900 capitalize">Fatura {nomeMesLongo(g.mes)}</span>
                 <Badge variant="outline" className={`px-2 py-0 text-[11px] ${corSt}`}>{rotSt}</Badge>
                 {g.mes !== "sem" && <span className="text-xs text-neutro-500">vence {dataBR(vencimentoDe(cartao, g.mes))}</span>}
                 <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutro-500">
-                  <span>{g.r.n} lançamento(s)</span>
+                  <span>{g.r.n} lançamento(s){parcial && <span className="text-neutro-400"> · {g.visiveis.length} nesta página</span>}</span>
                   {g.r.semCat > 0 && <span className="text-amber-700">{g.r.semCat} sem categoria</span>}
                   {g.r.creditos > 0 && <span className="text-green-700 tnum">estornos {brl(g.r.creditos)}</span>}
                   <span className="text-base font-semibold text-neutro-900"><Contador valor={g.r.total} formato={brl} /></span>
                 </span>
               </div>
               <CabecalhoLista />
-              <div>{g.linhas.map(linha)}</div>
+              <div>{g.visiveis.map(linha)}</div>
               <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t bg-neutro-50/60 px-4 py-2 text-xs text-neutro-600">
                 <span>Compras <b className="tnum text-neutro-900">{brl(g.r.compras)}</b></span>
                 {g.r.creditos > 0 && <span>Estornos/créditos <b className="tnum text-green-700">{brl(g.r.creditos)}</b></span>}
@@ -358,6 +370,7 @@ export function ExtratoCartao({ cartao }) {
             </Card>
           );
         })}
+        <Paginacao pag={pag} rotulo="lançamentos" testid="extrato-cartao-paginacao" />
       </div>
 
       {podeEditar && (

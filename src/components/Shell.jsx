@@ -89,16 +89,39 @@ function NavItems({ onClick, compacto = false }) {
   );
 }
 
-function Brand({ compacto = false }) {
+/**
+ * Logo no topo do menu. Em tela grande, o botão de recolher fica ao lado da logo; com o menu recolhido,
+ * passar o mouse na logo transforma ela no botão de abrir (como no ChatGPT).
+ */
+function Brand({ compacto = false, onAlternar }) {
   const fino = useContext(FinoCtx);
   const esconde = useEsconde(compacto);
+  const logo = <LogoFormaHome className="h-10 w-10 xl:h-11 xl:w-11" traco={1.4} />;
+  if (compacto && fino) {
+    return (
+      <div className="mb-5 flex justify-center px-1">
+        <span title="Gestão Forma Home" className="text-white xl:hidden">{logo}</span>
+        <button type="button" onClick={onAlternar} data-testid="recolher-menu" title="Abrir o menu (Ctrl B)" aria-label="Abrir o menu"
+          className="group relative hidden xl:grid h-11 w-11 place-items-center rounded-xl text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+          <span className="transition-all duration-200 group-hover:scale-75 group-hover:opacity-0 group-focus-visible:opacity-0">{logo}</span>
+          <PanelLeftOpen className="absolute h-5 w-5 scale-75 opacity-0 transition-all duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:opacity-100" />
+        </button>
+      </div>
+    );
+  }
   return (
-  <div className={`mb-5 flex items-center gap-2.5 ${compacto ? (fino ? "justify-center px-1" : "justify-center xl:justify-start px-1 xl:px-3") : "px-3"}`}>
-    <span title="Gestão Forma Home" className="shrink-0 text-white"><LogoFormaHome className="h-10 w-10 xl:h-11 xl:w-11" traco={1.4} /></span>
-    <div className={`min-w-0 ${esconde.replace("xl:inline", "xl:block")}`}>
+  <div className={`mb-5 flex items-center gap-2.5 ${compacto ? "justify-center xl:justify-start px-1 xl:pl-3 xl:pr-0" : "px-3"}`}>
+    <span title="Gestão Forma Home" className="shrink-0 text-white">{logo}</span>
+    <div className={`min-w-0 flex-1 ${esconde.replace("xl:inline", "xl:block")}`}>
       <div className="text-xs font-medium text-lateral-texto leading-tight">Gestão</div>
       <div className="text-base font-bold text-white leading-tight">Forma Home</div>
     </div>
+    {compacto && (
+      <button type="button" onClick={onAlternar} data-testid="recolher-menu" title="Recolher o menu (Ctrl B)" aria-label="Recolher o menu"
+        className="hidden xl:grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lateral-texto transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+        <PanelLeftClose className="h-[18px] w-[18px]" />
+      </button>
+    )}
   </div>
   );
 }
@@ -197,14 +220,9 @@ function Moldura({ children }) {
       <Toaster richColors position="top-right" />
       <Comandos onAlternarMenu={alternar} />
       <aside className={`hidden md:flex w-[68px] ${fino ? "" : "xl:w-60"} shrink-0 flex-col border-r border-lateral-borda bg-lateral p-3 ${fino ? "" : "xl:p-4"} sticky top-0 h-screen transition-[width] duration-300`} data-testid="menu-lateral" data-fino={fino ? "1" : "0"}>
-        <Brand compacto />
-        <BotaoComandos compacto />
+        <Brand compacto onAlternar={alternar} />
+        <BotaoComandos compacto fino={fino} />
         <div className="-mx-1 flex-1 overflow-y-auto px-1 [scrollbar-width:none]"><NavItems compacto /></div>
-        <button type="button" onClick={alternar} data-testid="recolher-menu" title={fino ? "Abrir o menu (Ctrl B)" : "Recolher o menu (Ctrl B)"}
-          className={`mt-2 hidden xl:flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-lateral-texto hover:bg-white/5 hover:text-white ${fino ? "justify-center" : ""}`}>
-          {fino ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          {!fino && <span>Recolher menu</span>}
-        </button>
         <div className={`pt-3 border-t border-lateral-borda ${fino ? "" : "xl:px-1"}`}><Conta compacto /></div>
       </aside>
       <div className="flex-1 min-w-0">

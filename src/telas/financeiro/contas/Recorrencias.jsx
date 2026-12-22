@@ -8,6 +8,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Estado } from "@/components/Estado";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR } from "@/lib/format";
@@ -76,39 +77,47 @@ export function RecorrenciasDialog({ onClose, onChange }) {
         <DialogHeader><DialogTitle>Recorrências ativas</DialogTitle></DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
           <Estado data={data} error={error} reload={reload} vazio={data?.length === 0 && { icone: Repeat, titulo: "Nenhuma recorrência cadastrada", texto: "Crie uma conta com repetição Recorrente (aluguel, energia...)." }}>
-            {(lista) => (
-              <ul className="divide-y rounded-xl border">
-                {lista.map((r, i) => {
-                  const a = entrada(i, { passo: 30 });
-                  return (
-                    <li key={r.id} data-testid={`recorrencia-row-${r.id}`} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 ${a.className}`} style={a.style}>
-                      <div className="min-w-0 flex-1 basis-48">
-                        <div className="text-sm font-medium">{r.descricao}</div>
-                        <div className="text-xs text-neutro-500">{r.fornecedor ? `${r.fornecedor} · ` : ""}{PERIODO[r.periodicidade]} · dia {r.dia}
-                          {r.status === "pausada" && <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-800 border-amber-200">Pausada</Badge>}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="tnum text-sm font-semibold whitespace-nowrap">{brl(r.valor_previsto)}</div>
-                        <div className="text-xs text-neutro-500 whitespace-nowrap">{r.tipo_valor === "variavel" ? "estimado · " : ""}próx. {r.proximo_vencimento ? dataBR(r.proximo_vencimento) : "—"}</div>
-                      </div>
-                      {podeEditar && (
-                        <div className="flex gap-1 ml-auto">
-                          {r.status === "ativa"
-                            ? <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => agir(r, "pausar")} data-testid={`recorrencia-pausar-${r.id}`}>Pausar</Button>
-                            : <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => agir(r, "retomar")} data-testid={`recorrencia-retomar-${r.id}`}>Retomar</Button>}
-                          <Button size="sm" variant="ghost" className="text-red-700" disabled={ocupado === r.id} onClick={() => agir(r, "encerrar")} data-testid={`recorrencia-encerrar-${r.id}`}>Encerrar</Button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            {(lista) => <ListaRecorrencias lista={lista} podeEditar={podeEditar} agir={agir} ocupado={ocupado} />}
           </Estado>
         </div>
         <DialogFooter><Button variant="outline" onClick={onClose} data-testid="recorrencias-fechar-btn">Fechar</Button></DialogFooter>
         {confirmacao}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ListaRecorrencias({ lista, podeEditar, agir, ocupado }) {
+  const pag = usePaginacao(lista, { chave: "fin.contas.recorrencias", padrao: 25 });
+  return (
+    <div className="space-y-2">
+      <ul className="divide-y rounded-xl border">
+        {pag.visiveis.map((r, i) => {
+          const a = entrada(i, { passo: 30 });
+          return (
+            <li key={r.id} data-testid={`recorrencia-row-${r.id}`} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 ${a.className}`} style={a.style}>
+              <div className="min-w-0 flex-1 basis-48">
+                <div className="text-sm font-medium">{r.descricao}</div>
+                <div className="text-xs text-neutro-500">{r.fornecedor ? `${r.fornecedor} · ` : ""}{PERIODO[r.periodicidade]} · dia {r.dia}
+                  {r.status === "pausada" && <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-800 border-amber-200">Pausada</Badge>}</div>
+              </div>
+              <div className="text-right">
+                <div className="tnum text-sm font-semibold whitespace-nowrap">{brl(r.valor_previsto)}</div>
+                <div className="text-xs text-neutro-500 whitespace-nowrap">{r.tipo_valor === "variavel" ? "estimado · " : ""}próx. {r.proximo_vencimento ? dataBR(r.proximo_vencimento) : "—"}</div>
+              </div>
+              {podeEditar && (
+                <div className="flex gap-1 ml-auto">
+                  {r.status === "ativa"
+                    ? <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => agir(r, "pausar")} data-testid={`recorrencia-pausar-${r.id}`}>Pausar</Button>
+                    : <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => agir(r, "retomar")} data-testid={`recorrencia-retomar-${r.id}`}>Retomar</Button>}
+                  <Button size="sm" variant="ghost" className="text-red-700" disabled={ocupado === r.id} onClick={() => agir(r, "encerrar")} data-testid={`recorrencia-encerrar-${r.id}`}>Encerrar</Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Paginacao pag={pag} rotulo="recorrências" testid="recorrencias-paginacao" />
+    </div>
   );
 }

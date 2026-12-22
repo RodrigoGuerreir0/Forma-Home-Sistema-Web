@@ -9,11 +9,12 @@ import { PillSelect } from "@/components/PillSelect";
 import { Contador } from "@/components/Contador";
 import { EstadoErro, EstadoVazio } from "@/components/Estado";
 import { SkeletonLinhas } from "@/components/ui/skeleton";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useApi, useResource, errMsg } from "@/lib/api";
 import { useEdicao } from "@/lib/edicao";
 import { entrada } from "@/lib/movimento";
 import { hojeISO, dataBR } from "@/lib/format";
-import { Campo, num, Bolinha } from "./comum";
+import { Campo, num, Bolinha, useTopoAoPaginar } from "./comum";
 
 const menos = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const TIPOS = [{ valor: "todos", label: "Tudo" }, { valor: "entrada", label: "Produção" }, { valor: "baixa", label: "Baixas" }];
@@ -51,16 +52,32 @@ export default function Historico() {
     });
   }, [movs, escondidos, busca]);
 
-  const dias = useMemo(() => {
+  // pagina os lançamentos e agrupa por dia só os da página; o cabeçalho de cada dia soma o dia inteiro
+  const pag = usePaginacao(visiveis, { chave: "prod.historico", padrao: 50 });
+  const topo = useTopoAoPaginar(pag.pagina);
+  const somaDia = useMemo(() => {
     const g = new Map();
     for (const m of visiveis) {
-      if (!g.has(m.data)) g.set(m.data, { data: m.data, itens: [], entrada: 0, baixa: 0 });
-      const d = g.get(m.data);
-      d.itens.push(m);
-      d[m.tipo] += m.quantidade;
+      if (!g.has(m.data)) g.set(m.data, { entrada: 0, baixa: 0 });
+      g.get(m.data)[m.tipo] += m.quantidade;
+    }
+    return g;
+  }, [visiveis]);
+  const dias = useMemo(() => {
+    const g = new Map();
+    for (const m of pag.visiveis) {
+      if (!g.has(m.data)) g.set(m.data, { data: m.data, itens: [], ...somaDia.get(m.data) });
+      g.get(m.data).itens.push(m);
     }
     return [...g.values()];
-  }, [visiveis]);
+  }, [pag.visiveis, somaDia]);
+  // apagar (ou desfazer) muda o total e a paginação voltaria para a 1ª página: fica na página em que a pessoa estava
+  const paginaAtual = useRef(pag.pagina);
+  paginaAtual.current = pag.pagina;
+  const manter = useRef(null);
+  useEffect(() => {
+    if (manter.current != null) { pag.setPagina(manter.current); manter.current = null; }
+  }, [pag.total]); // eslint-disable-line react-hooks/exhaustive-deps
   const tot = useMemo(() => ({
     entrada: visiveis.filter((m) => m.tipo === "entrada").reduce((a, m) => a + m.quantidade, 0),
     baixa: visiveis.filter((m) => m.tipo === "baixa").reduce((a, m) => a + m.quantidade, 0),
@@ -74,6 +91,7 @@ export default function Historico() {
     mostrar(id); // apagado: já não vem mais da API; com erro: volta para a lista
   };
   const apagar = (m) => {
+    manter.current = paginaAtual.current;
     setEscondidos((s) => new Set(s).add(m.id));
     timers.current.set(m.id, setTimeout(() => executar(m.id), DESFAZER_MS));
     toast(`${m.tipo === "entrada" ? "Produção" : "Baixa"} de ${num(m.quantidade)} ${m.modelo} ${m.cor} apagada`, {
@@ -84,6 +102,7 @@ export default function Historico() {
         onClick: () => {
           clearTimeout(timers.current.get(m.id));
           timers.current.delete(m.id);
+          manter.current = paginaAtual.current;
           mostrar(m.id);
         },
       },
@@ -114,7 +133,7 @@ export default function Historico() {
         <Card className="shadow-none"><EstadoVazio icone={History} titulo={busca ? "Nada encontrado" : "Nenhum lançamento no período"}
           texto={busca ? "Tente outra palavra ou aumente o período." : "Mude as datas para ver lançamentos mais antigos."} /></Card>
       ) : (
-        <div className="space-y-4" data-testid="historico-producao">
+        <div ref={topo} className="space-y-4 scroll-mt-24" data-testid="historico-producao">
           {dias.map((d, n) => {
             const e = entrada(n, { passo: 50, limite: 8 });
             return (
@@ -151,6 +170,7 @@ export default function Historico() {
               </Card>
             );
           })}
+          <Paginacao pag={pag} rotulo="lançamentos" testid="hist-paginacao" />
         </div>
       )}
     </div>

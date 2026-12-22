@@ -5,6 +5,35 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectBusca } from "@/components/ui/select-busca";
 import { MOLA_SUAVE } from "@/lib/movimento";
+import { usePaginacao } from "@/components/Paginacao";
+
+/**
+ * usePaginacao que não volta para a 1ª página quando a lista muda de tamanho (a atualização automática a cada minuto traz itens
+ * novos; lançar/ignorar tira itens): fica na página em que a pessoa estava (ou na última que ainda existir).
+ * Quando `reiniciar` muda (ex.: outro período escolhido), volta para a 1ª.
+ */
+export function usePaginacaoFixa(itens, opcoes, reiniciar) {
+  const pag = usePaginacao(itens, opcoes);
+  const atual = useRef(pag.pagina);
+  atual.current = pag.pagina;
+  const { setPagina, total } = pag;
+  useEffect(() => { setPagina(atual.current); }, [total]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPagina(1); }, [reiniciar]); // eslint-disable-line react-hooks/exhaustive-deps
+  return pag;
+}
+
+/** Ao trocar de página numa lista paginada, rola suavemente até o topo dela se ele saiu da tela. Devolve o ref para pôr na lista. */
+export function useTopoAoPaginar(pagina) {
+  const ref = useRef(null);
+  const antes = useRef(pagina);
+  useEffect(() => {
+    if (antes.current === pagina) return;
+    antes.current = pagina;
+    const el = ref.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [pagina]);
+  return ref;
+}
 
 export const num = (v) => new Intl.NumberFormat("pt-BR").format(Number(v) || 0);
 export const novaLinha = () => ({ k: Math.random().toString(36).slice(2), modelo_id: "", cor_id: "", quantidade: "" });

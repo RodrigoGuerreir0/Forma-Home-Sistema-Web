@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, ChevronRight, Eye, Link2, Loader2, MoreHorizontal, Paperclip, Pencil, Sparkles, Trash2, Undo2, Wallet, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Contador } from "@/components/Contador";
 import { useEdicao } from "@/lib/edicao";
 import { brl, dataBR, hojeISO } from "@/lib/format";
 import { entrada, MOLA_SUAVE } from "@/lib/movimento";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { rolandoAoTopo } from "@/telas/financeiro/cartoes/util";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const maisDias = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -174,25 +176,35 @@ export function ListaContas({ contas, onAcao, onPagar1, estados, pagasFechadas }
   const grupos = agrupar(contas);
   const [fechados, setFechados] = useState(() => new Set(pagasFechadas ? ["pagas"] : []));
   const alternar = (k) => setFechados((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  let i = 0;
   return (
     <div className="space-y-4" data-testid="contas-tabela">
-      {grupos.map((g) => {
-        const fechado = fechados.has(g.chave);
-        const total = g.contas.reduce((s, c) => s + (c.status === "paga" ? c.valor_pago || 0 : c.valor), 0);
-        return (
-          <section key={g.chave} className="rounded-2xl border bg-card overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid={`contas-grupo-${g.chave}`}>
-            <button type="button" onClick={() => alternar(g.chave)} aria-expanded={!fechado}
-              className="flex w-full items-center gap-2 border-b bg-neutro-50/70 px-3 sm:px-4 py-2.5 text-left hover:bg-neutro-50">
-              <ChevronRight className={`h-4 w-4 text-neutro-400 transition-transform duration-300 ${fechado ? "" : "rotate-90"}`} />
-              <span className={`text-sm font-semibold ${g.cor}`}>{g.titulo}</span>
-              <span className="rounded-full bg-white px-2 text-xs font-semibold text-neutro-600 ring-1 ring-neutro-200 tnum">{g.contas.length}</span>
-              <span className="ml-auto text-sm font-semibold text-neutro-900"><Contador valor={total} formato={brl} /></span>
-            </button>
-            {!fechado && g.contas.map((c) => <ContaItem key={c.id} c={c} onAcao={onAcao} onPagar1={onPagar1} estado={estados[c.id]} anim={entrada(i++, { passo: 25, limite: 18 })} />)}
-          </section>
-        );
-      })}
+      {grupos.map((g, k) => (
+        <GrupoContas key={g.chave} g={g} fechado={fechados.has(g.chave)} onAlternar={() => alternar(g.chave)} base={k * 4}
+          onAcao={onAcao} onPagar1={onPagar1} estados={estados} />
+      ))}
     </div>
+  );
+}
+
+/** Um grupo (Vencidas, Hoje...) com paginação própria: o total do cabeçalho soma o grupo inteiro; as linhas são as da página. */
+function GrupoContas({ g, fechado, onAlternar, base, onAcao, onPagar1, estados }) {
+  const ref = useRef(null);
+  const pagBase = usePaginacao(g.contas, { chave: `fin.contas.${g.chave}`, padrao: 25 });
+  const pag = rolandoAoTopo(pagBase, ref);
+  const total = g.contas.reduce((s, c) => s + (c.status === "paga" ? c.valor_pago || 0 : c.valor), 0);
+  // o rodapé só aparece quando o grupo passa de 10 (a menor opção) ou da quantidade escolhida
+  const comRodape = g.contas.length > Math.min(10, pag.tamanho);
+  return (
+    <section ref={ref} className="scroll-mt-20 rounded-2xl border bg-card overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid={`contas-grupo-${g.chave}`}>
+      <button type="button" onClick={onAlternar} aria-expanded={!fechado}
+        className="flex w-full items-center gap-2 border-b bg-neutro-50/70 px-3 sm:px-4 py-2.5 text-left hover:bg-neutro-50">
+        <ChevronRight className={`h-4 w-4 text-neutro-400 transition-transform duration-300 ${fechado ? "" : "rotate-90"}`} />
+        <span className={`text-sm font-semibold ${g.cor}`}>{g.titulo}</span>
+        <span className="rounded-full bg-white px-2 text-xs font-semibold text-neutro-600 ring-1 ring-neutro-200 tnum">{g.contas.length}</span>
+        <span className="ml-auto text-sm font-semibold text-neutro-900"><Contador valor={total} formato={brl} /></span>
+      </button>
+      {!fechado && pag.visiveis.map((c, i) => <ContaItem key={c.id} c={c} onAcao={onAcao} onPagar1={onPagar1} estado={estados[c.id]} anim={entrada(base + i, { passo: 25, limite: 18 })} />)}
+      {!fechado && comRodape && <div className="-mt-px px-3 sm:px-4 pb-3"><Paginacao pag={pag} rotulo="contas" testid={`contas-grupo-${g.chave}-paginacao`} /></div>}
+    </section>
   );
 }

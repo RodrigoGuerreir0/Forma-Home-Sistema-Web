@@ -13,7 +13,8 @@ import { useEdicao } from "@/lib/edicao";
 import { useSessao } from "@/lib/sessao";
 import { entrada } from "@/lib/movimento";
 import { hojeISO, dataBR } from "@/lib/format";
-import { Campo, ItensEditor, novaLinha, linhasValidas, num, Bolinha, useLocal, lerParametros } from "./comum";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { Campo, ItensEditor, novaLinha, linhasValidas, num, Bolinha, useLocal, lerParametros, useTopoAoPaginar } from "./comum";
 import { Balcao, SeletorModo, RodapeSalvar, BotaoRepetir, useModo, ultimoLancamento } from "./Balcao";
 
 const SEM = "__sem__";
@@ -39,13 +40,16 @@ export function SemCadastro({ cad }) {
 
 export function UltimosDoDia({ tipo, data, versao }) {
   const { data: movs } = useResource("/producao/movimentos", { inicio: data, fim: data, tipo, v: versao });
+  // um dia cheio de lançamentos vira páginas; o "Total do dia" continua somando todos
+  const pag = usePaginacao(movs, { chave: tipo === "entrada" ? "prod.lancar.dia" : "prod.baixa.dia", padrao: 10 });
+  const topo = useTopoAoPaginar(pag.pagina);
   if (!movs?.length) return null;
   return (
-    <Card className="shadow-none" data-testid="ultimos-do-dia">
+    <Card ref={topo} className="shadow-none scroll-mt-24" data-testid="ultimos-do-dia">
       <CardHeader className="pb-2"><CardTitle className="text-base">{tipo === "entrada" ? "Produção lançada" : "Baixas lançadas"} em {dataBR(data)}</CardTitle></CardHeader>
       <CardContent>
         <ul className="divide-y text-sm">
-          {movs.map((m, i) => {
+          {pag.visiveis.map((m, i) => {
             const e = entrada(i, { passo: 30, limite: 12, de: "right-4" });
             return (
               <li key={m.id} className={`flex items-center gap-3 py-2 ${e.className}`} style={e.style}>
@@ -61,6 +65,7 @@ export function UltimosDoDia({ tipo, data, versao }) {
           <span className="text-neutro-500">Total do dia</span>
           <span className="font-semibold tnum">{num(movs.reduce((a, m) => a + m.quantidade, 0))}</span>
         </div>
+        <Paginacao pag={pag} rotulo="lançamentos" testid={tipo === "entrada" ? "ultimos-do-dia-paginacao" : "ultimas-baixas-paginacao"} className="mt-3" />
       </CardContent>
     </Card>
   );

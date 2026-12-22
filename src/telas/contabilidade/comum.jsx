@@ -57,6 +57,42 @@ export function useLargura(minimo = 240) {
   return [ref, w];
 }
 
+/**
+ * Ao trocar de página na paginação, rola suavemente até o topo da lista se ele saiu da vista
+ * (funciona também dentro de painéis com rolagem própria). Devolve o ref para pôr no topo da lista.
+ */
+export function useTopoAoPaginar(pagina) {
+  const ref = useRef(null);
+  const anterior = useRef(pagina);
+  useEffect(() => {
+    if (anterior.current === pagina) return;
+    anterior.current = pagina;
+    const el = ref.current;
+    if (!el) return;
+    let pai = el.parentElement;
+    while (pai && !(/(auto|scroll)/.test(getComputedStyle(pai).overflowY) && pai.scrollHeight > pai.clientHeight)) pai = pai.parentElement;
+    const limite = pai ? pai.getBoundingClientRect().top : 0;
+    if (el.getBoundingClientRect().top < limite) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [pagina]);
+  return ref;
+}
+
+/**
+ * A paginação volta para a 1ª página quando a lista muda de tamanho. Aqui isso só deve acontecer quando a busca muda;
+ * abrir um ramo da árvore ou mover uma categoria de conta não pode jogar a pessoa de volta para o começo.
+ * Chame logo depois de usePaginacao (o efeito precisa rodar depois do dele).
+ */
+export function useManterPagina(pag, busca) {
+  const total = useRef(pag.total);
+  const filtro = useRef(busca);
+  useEffect(() => {
+    const mudou = total.current !== pag.total && filtro.current === busca;
+    total.current = pag.total;
+    filtro.current = busca;
+    if (mudou) pag.setPagina(pag.pagina);
+  }, [pag.total, busca]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** O foco está num campo de texto? (atalhos de teclado da tela devem ignorar) */
 export const digitando = (e) => {
   const t = e.target;

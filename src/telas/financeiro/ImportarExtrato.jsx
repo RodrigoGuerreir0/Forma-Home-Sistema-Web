@@ -17,6 +17,8 @@ import { MOLA } from "@/lib/movimento";
 import { lerArquivo, analisarCSV, analisarOFX, ehOFX, montarLancamentos, CAMPOS, contaDoOfx, lembrarContaOfx } from "@/lib/extrato";
 import { useEdicao } from "@/lib/edicao";
 import { RaioX, ConferenciaSaldo, tipoLinha } from "@/telas/financeiro/lancamentos/RaioX";
+import { Paginacao } from "@/components/Paginacao";
+import { usePaginacaoRolando } from "@/telas/financeiro/lancamentos/paginacao";
 
 const NENHUMA = "-1";
 const PASSOS = ["Arquivo", "Conferir", "Pronto"];
@@ -45,15 +47,20 @@ const SugestaoManual = ({ m, ativo, onToggle, i }) => (
   </label>
 );
 
-const Previa = ({ linhas, status, categorias, semMescla, onToggle, atrib }) => (
-  <div className="overflow-x-auto max-h-[480px] rounded-xl border">
+// prévia paginada: o índice original de cada linha (status, sugestão de vínculo) é mantido
+function Previa({ linhas, status, categorias, semMescla, onToggle, atrib }) {
+  const indexadas = useMemo(() => linhas.map((l, i) => ({ l, i })), [linhas]);
+  const { pag, ref } = usePaginacaoRolando(indexadas, { chave: "fin.extrato-previa", padrao: 25 });
+  return (
+  <div ref={ref} className="scroll-mt-20">
+  <div className="overflow-x-auto rounded-xl border">
     <Table data-testid="extrato-previa">
       <TableHeader><TableRow className="bg-neutro-50">
         <TableHead>Data</TableHead><TableHead>Descrição</TableHead><TableHead className="hidden sm:table-cell">Documento</TableHead>
         <TableHead className="text-right">Valor</TableHead><TableHead>Situação</TableHead>
       </TableRow></TableHeader>
       <TableBody>
-        {linhas.map((l, i) => {
+        {pag.visiveis.map(({ l, i }) => {
           const st = status?.[i];
           const cat = categorias.find((c) => c.id === st?.categoria_id);
           return (
@@ -72,7 +79,10 @@ const Previa = ({ linhas, status, categorias, semMescla, onToggle, atrib }) => (
       </TableBody>
     </Table>
   </div>
-);
+  <Paginacao pag={pag} rotulo="linhas" testid="extrato-previa-paginacao" className="mt-3" />
+  </div>
+  );
+}
 
 /** Passos do assistente com a pílula andando até o passo atual. */
 function Passos({ atual }) {
